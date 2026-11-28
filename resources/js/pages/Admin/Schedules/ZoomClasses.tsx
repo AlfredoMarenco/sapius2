@@ -1,5 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import {
     ArrowLeft,
@@ -87,6 +87,7 @@ export default function ZoomClasses({
     apiConfigured,
     sdkConfigured,
 }: ZoomClassesProps) {
+    const { errors } = usePage<{ errors?: Record<string, string> }>().props;
     const [cohortQuery, setCohortQuery] = useState('');
     const [classSearch, setClassSearch] = useState('');
     const [moduleFilter, setModuleFilter] = useState<string>('all');
@@ -433,6 +434,13 @@ export default function ZoomClasses({
                             </div>
 
                             <form onSubmit={handleSubmit} className="space-y-4">
+                                {errors && Object.keys(errors).length > 0 && (
+                                    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                                        {Object.values(errors).map((err, i) => (
+                                            <p key={i}>{err}</p>
+                                        ))}
+                                    </div>
+                                )}
                                 <div className="space-y-1">
                                     <Label className="text-xs">Modo de Creación</Label>
                                     <div className="grid grid-cols-2 gap-2">

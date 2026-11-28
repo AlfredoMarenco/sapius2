@@ -115,10 +115,14 @@ class ZoomService
         ];
     }
 
-    public function getAccessToken(): string
+    public function getAccessToken(bool $forceRefresh = false): string
     {
         if (! $this->isApiConfigured()) {
             throw new RuntimeException('Zoom Server-to-Server OAuth credentials are not configured.');
+        }
+
+        if ($forceRefresh) {
+            Cache::forget('zoom_s2s_access_token');
         }
 
         return Cache::remember('zoom_s2s_access_token', 2900, function () {
@@ -154,27 +158,35 @@ class ZoomService
      */
     public function createMeeting(array $payload): array
     {
-        $token = $this->getAccessToken();
         $host = (string) (config('services.zoom.default_host_email') ?: 'me');
+        $body = [
+            'topic' => $payload['title'],
+            'type' => 2,
+            'start_time' => Carbon::parse($payload['scheduled_at'])->toIso8601String(),
+            'duration' => (int) ($payload['duration_minutes'] ?? 60),
+            'timezone' => config('app.timezone', 'America/Mexico_City'),
+            'agenda' => (string) ($payload['description'] ?? ''),
+            'settings' => [
+                'host_video' => true,
+                'participant_video' => false,
+                'join_before_host' => false,
+                'mute_upon_entry' => true,
+                'waiting_room' => false,
+                'approval_type' => 2,
+            ],
+        ];
 
+        $token = $this->getAccessToken();
         $response = Http::withToken($token)
             ->timeout(15)
-            ->post("https://api.zoom.us/v2/users/{$host}/meetings", [
-                'topic' => $payload['title'],
-                'type' => 2,
-                'start_time' => Carbon::parse($payload['scheduled_at'])->toIso8601String(),
-                'duration' => (int) ($payload['duration_minutes'] ?? 60),
-                'timezone' => config('app.timezone', 'America/Mexico_City'),
-                'agenda' => (string) ($payload['description'] ?? ''),
-                'settings' => [
-                    'host_video' => true,
-                    'participant_video' => false,
-                    'join_before_host' => false,
-                    'mute_upon_entry' => true,
-                    'waiting_room' => false,
-                    'approval_type' => 2,
-                ],
-            ]);
+            ->post("https://api.zoom.us/v2/users/{$host}/meetings", $body);
+
+        if (! $response->successful()) {
+            $freshToken = $this->getAccessToken(true);
+            $response = Http::withToken($freshToken)
+                ->timeout(15)
+                ->post("https://api.zoom.us/v2/users/{$host}/meetings", $body);
+        }
 
         if (! $response->successful()) {
             throw new RuntimeException('Error al crear la reunión en Zoom: '.$response->body());

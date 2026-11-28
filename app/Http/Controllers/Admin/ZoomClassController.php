@@ -154,12 +154,18 @@ class ZoomClassController extends Controller
                 ]);
             }
 
-            $created = $this->zoomService->createMeeting([
-                'title' => $validated['title'],
-                'description' => $validated['description'] ?? '',
-                'scheduled_at' => $validated['scheduled_at'],
-                'duration_minutes' => (int) $validated['duration_minutes'],
-            ]);
+            try {
+                $created = $this->zoomService->createMeeting([
+                    'title' => $validated['title'],
+                    'description' => $validated['description'] ?? '',
+                    'scheduled_at' => $validated['scheduled_at'],
+                    'duration_minutes' => (int) $validated['duration_minutes'],
+                ]);
+            } catch (\Throwable $e) {
+                throw ValidationException::withMessages([
+                    'creation_mode' => $e->getMessage(),
+                ]);
+            }
 
             $meetingNumber = $created['meeting_number'];
             $passcode = $created['passcode'];
