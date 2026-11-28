@@ -101,11 +101,11 @@ class ZoomClass extends Model
 
     public function isJoinableNow(?Carbon $referenceTime = null): bool
     {
-        if (! $this->is_active || $this->status === 'cancelled' || $this->status === 'ended') {
+        if (! $this->is_active || in_array($this->status, ['cancelled', 'ended'], true)) {
             return false;
         }
 
-        return $this->computedStatus($referenceTime) === 'live';
+        return true;
     }
 
     public function toStudentArray(?Carbon $referenceTime = null): array

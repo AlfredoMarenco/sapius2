@@ -84,6 +84,7 @@ class ZoomRoomController extends Controller
                 'lesson_title' => $zoomClass->lesson?->title,
                 'lesson_id' => $zoomClass->leccion_id,
                 'scheduled_id' => $zoomClass->curso_programado_id,
+                'join_url' => $zoomClass->join_url ?: ("https://zoom.us/j/{$zoomClass->meeting_number}".($zoomClass->passcode ? "?pwd={$zoomClass->passcode}" : '')),
             ],
             'viewerRole' => $viewerRole,
             'sdkConfigured' => $this->zoomService->isSdkConfigured(),

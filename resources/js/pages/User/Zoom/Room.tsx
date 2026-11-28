@@ -1,6 +1,5 @@
 import AppLayout from '@/layouts/app-layout';
-import { useAntiCheat } from '@/hooks/useAntiCheat';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import axios from 'axios';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -8,10 +7,10 @@ import {
     ArrowLeft,
     Calendar,
     Clock,
+    ExternalLink,
     Loader2,
     Lock,
     Radio,
-    ShieldCheck,
     Video,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -37,6 +36,7 @@ interface ZoomRoomProps {
         lesson_title?: string | null;
         lesson_id?: number | null;
         scheduled_id: number;
+        join_url?: string | null;
     };
     viewerRole: 'alumno' | 'instructor' | 'admin';
     sdkConfigured: boolean;
@@ -98,15 +98,6 @@ export default function ZoomRoom({
     signatureUrl,
     backUrl,
 }: ZoomRoomProps) {
-    const { auth } = usePage<{ auth?: { user?: { email?: string; username?: string } } }>().props;
-    const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno Sapius';
-
-    const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
-        enabled: viewerRole === 'alumno',
-        watermarkText: userEmail,
-        allowTextInputs: true,
-    });
-
     const zoomContainerRef = useRef<HTMLDivElement | null>(null);
     const zoomClientRef = useRef<ReturnType<NonNullable<Window['ZoomMtgEmbedded']>['createClient']> | null>(null);
 
@@ -189,14 +180,8 @@ export default function ZoomRoom({
     return (
         <>
             <Head title={`Clase en Vivo: ${zoomClass.title}`} />
-            {viewerRole === 'alumno' && <StrikeAlert />}
 
-            <div
-                className={`mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6 ${
-                    isBlurred ? 'pointer-events-none blur-xl' : ''
-                }`}
-                onContextMenu={viewerRole === 'alumno' ? (e) => e.preventDefault() : undefined}
-            >
+            <div className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Button asChild variant="ghost" size="sm" className="-ml-2 text-neutral-600">
                         <Link href={backUrl}>
@@ -241,12 +226,6 @@ export default function ZoomRoom({
                                     <span>Instructor: {zoomClass.instructor_name}</span>
                                 </CardDescription>
                             </div>
-                            {viewerRole === 'alumno' && (
-                                <div className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-blue-100">
-                                    <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                                    <span>Sala Protegida Sapius</span>
-                                </div>
-                            )}
                         </div>
                     </CardHeader>
 
@@ -283,42 +262,51 @@ export default function ZoomRoom({
                                     </p>
                                 )}
 
-                                <div className="mt-5">
+                                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                                     {zoomClass.is_joinable ? (
-                                        <Button
-                                            type="button"
-                                            size="lg"
-                                            disabled={joining || !sdkConfigured}
-                                            onClick={handleJoinMeeting}
-                                            className="bg-blue-600 px-6 font-semibold text-white hover:bg-blue-700"
-                                        >
-                                            {joining ? (
-                                                <>
-                                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Conectando con Zoom...
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Video className="mr-2 h-4 w-4" /> Unirse a la Clase en Vivo
-                                                </>
+                                        <>
+                                            {zoomClass.join_url && (
+                                                <Button
+                                                    asChild
+                                                    size="lg"
+                                                    className="bg-blue-600 px-6 font-semibold text-white hover:bg-blue-700"
+                                                >
+                                                    <a href={zoomClass.join_url} target="_blank" rel="noopener noreferrer">
+                                                        <ExternalLink className="mr-2 h-4 w-4" /> Entrar a la Reunión en Zoom
+                                                    </a>
+                                                </Button>
                                             )}
-                                        </Button>
+                                            <Button
+                                                type="button"
+                                                size="lg"
+                                                variant={zoomClass.join_url ? 'outline' : 'default'}
+                                                disabled={joining || !sdkConfigured}
+                                                onClick={handleJoinMeeting}
+                                                className={zoomClass.join_url ? 'px-6 font-semibold' : 'bg-blue-600 px-6 font-semibold text-white hover:bg-blue-700'}
+                                            >
+                                                {joining ? (
+                                                    <>
+                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Conectando con Zoom...
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Video className="mr-2 h-4 w-4" /> Conectar Sala Embebida aquí
+                                                    </>
+                                                )}
+                                            </Button>
+                                        </>
                                     ) : (
                                         <Button type="button" disabled variant="outline">
-                                            <Lock className="mr-2 h-4 w-4" /> Disponible 15 min antes del inicio
+                                            <Lock className="mr-2 h-4 w-4" /> Clase finalizada o cancelada
                                         </Button>
                                     )}
                                 </div>
                             </div>
                         )}
 
-                        {/* Contenedor del Zoom Meeting SDK Embedded + Watermark */}
+                        {/* Contenedor del Zoom Meeting SDK Embedded */}
                         <div className="relative min-h-[560px] w-full overflow-hidden rounded-xl bg-slate-950">
                             <div ref={zoomContainerRef} id="sapius-zoom-embedded-root" className="h-full min-h-[560px] w-full" />
-                            {viewerRole === 'alumno' && (
-                                <div className="pointer-events-none absolute inset-0 z-30 overflow-hidden">
-                                    <Watermark />
-                                </div>
-                            )}
                         </div>
                     </CardContent>
                 </Card>

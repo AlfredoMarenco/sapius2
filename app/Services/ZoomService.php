@@ -169,7 +169,7 @@ class ZoomService
             'settings' => [
                 'host_video' => true,
                 'participant_video' => false,
-                'join_before_host' => false,
+                'join_before_host' => true,
                 'mute_upon_entry' => true,
                 'waiting_room' => false,
                 'approval_type' => 2,
