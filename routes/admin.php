@@ -174,6 +174,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::delete('/zoom-classes/{zoomClass}', [ZoomClassController::class, 'destroy'])->name('zoom.destroy');
     Route::get('/zoom-classes/{zoomClass}/host-launch', [ZoomClassController::class, 'hostLaunch'])->name('zoom.host-launch');
     Route::get('/zoom-classes/{zoomClass}/room', [ZoomRoomController::class, 'show'])->name('zoom.room');
+    Route::get('/zoom-classes/{zoomClass}/embed', [ZoomRoomController::class, 'embed'])->name('zoom.embed');
     Route::post('/zoom-classes/{zoomClass}/signature', [ZoomRoomController::class, 'signature'])->name('zoom.signature');
 
     // Programación de Contenido por Cohorte (Legacy: /admin/registro/contenido)

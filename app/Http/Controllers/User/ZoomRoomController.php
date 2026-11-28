@@ -57,6 +57,12 @@ class ZoomRoomController extends Controller
             default => "/alumno/clases-en-vivo/{$zoomClass->id}/signature",
         };
 
+        $embedUrl = match ($viewerRole) {
+            'admin' => "/admin/zoom-classes/{$zoomClass->id}/embed",
+            'instructor' => "/instructor/zoom-classes/{$zoomClass->id}/embed",
+            default => "/alumno/clases-en-vivo/{$zoomClass->id}/embed",
+        };
+
         $backUrl = match ($viewerRole) {
             'admin' => "/admin/schedules/{$zoomClass->curso_programado_id}/zoom-classes",
             'instructor' => "/instructor/schedules/{$zoomClass->curso_programado_id}/zoom-classes",
@@ -84,13 +90,39 @@ class ZoomRoomController extends Controller
                 'lesson_title' => $zoomClass->lesson?->title,
                 'lesson_id' => $zoomClass->leccion_id,
                 'scheduled_id' => $zoomClass->curso_programado_id,
-                'join_url' => $zoomClass->join_url ?: ("https://zoom.us/j/{$zoomClass->meeting_number}".($zoomClass->passcode ? "?pwd={$zoomClass->passcode}" : '')),
             ],
             'viewerRole' => $viewerRole,
             'sdkConfigured' => $this->zoomService->isSdkConfigured(),
             'signatureUrl' => $signatureUrl,
+            'embedUrl' => $embedUrl,
             'backUrl' => $backUrl,
         ]);
+    }
+
+    public function embed(Request $request, ZoomClass $zoomClass)
+    {
+        $user = $request->user();
+        $viewerRole = $this->authorizeRoomAccess($user, $zoomClass);
+
+        $signatureUrl = match ($viewerRole) {
+            'admin' => "/admin/zoom-classes/{$zoomClass->id}/signature",
+            'instructor' => "/instructor/zoom-classes/{$zoomClass->id}/signature",
+            default => "/alumno/clases-en-vivo/{$zoomClass->id}/signature",
+        };
+
+        $embedUrl = match ($viewerRole) {
+            'admin' => "/admin/zoom-classes/{$zoomClass->id}/embed",
+            'instructor' => "/instructor/zoom-classes/{$zoomClass->id}/embed",
+            default => "/alumno/clases-en-vivo/{$zoomClass->id}/embed",
+        };
+
+        return response()
+            ->view('zoom.embed', [
+                'title' => $zoomClass->title,
+                'signatureUrl' => $signatureUrl,
+                'embedUrl' => $embedUrl,
+            ])
+            ->header('X-Frame-Options', 'SAMEORIGIN');
     }
 
     public function signature(Request $request, ZoomClass $zoomClass)

@@ -1,16 +1,14 @@
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
-import axios from 'axios';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
-    AlertTriangle,
     ArrowLeft,
     Calendar,
     Clock,
-    ExternalLink,
-    Loader2,
     Lock,
+    Maximize2,
     Radio,
+    UserCheck,
     Video,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -36,144 +34,25 @@ interface ZoomRoomProps {
         lesson_title?: string | null;
         lesson_id?: number | null;
         scheduled_id: number;
-        join_url?: string | null;
     };
     viewerRole: 'alumno' | 'instructor' | 'admin';
     sdkConfigured: boolean;
-    signatureUrl: string;
+    embedUrl: string;
     backUrl: string;
-}
-
-declare global {
-    interface Window {
-        ZoomMtgEmbedded?: {
-            createClient: () => {
-                init: (config: Record<string, unknown>) => Promise<void>;
-                join: (config: Record<string, unknown>) => Promise<void>;
-                leaveMeeting?: () => Promise<void>;
-            };
-        };
-    }
-}
-
-const ZOOM_SDK_VERSION = '3.11.2';
-const ZOOM_CDN_SCRIPTS = [
-    `https://source.zoom.us/${ZOOM_SDK_VERSION}/lib/vendor/react.min.js`,
-    `https://source.zoom.us/${ZOOM_SDK_VERSION}/lib/vendor/react-dom.min.js`,
-    `https://source.zoom.us/${ZOOM_SDK_VERSION}/lib/vendor/redux.min.js`,
-    `https://source.zoom.us/${ZOOM_SDK_VERSION}/lib/vendor/redux-thunk.min.js`,
-    `https://source.zoom.us/${ZOOM_SDK_VERSION}/lib/vendor/lodash.min.js`,
-    `https://source.zoom.us/${ZOOM_SDK_VERSION}/zoom-meeting-embedded-${ZOOM_SDK_VERSION}.min.js`,
-];
-
-function loadScriptOnce(src: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const existing = document.querySelector(`script[src="${src}"]`) as HTMLScriptElement | null;
-        if (existing) {
-            if (existing.dataset.loaded === 'true') {
-                resolve();
-                return;
-            }
-            existing.addEventListener('load', () => resolve(), { once: true });
-            existing.addEventListener('error', () => reject(new Error(`No se pudo cargar ${src}`)), { once: true });
-            return;
-        }
-
-        const script = document.createElement('script');
-        script.src = src;
-        script.async = false;
-        script.onload = () => {
-            script.dataset.loaded = 'true';
-            resolve();
-        };
-        script.onerror = () => reject(new Error(`No se pudo cargar ${src}`));
-        document.body.appendChild(script);
-    });
 }
 
 export default function ZoomRoom({
     zoomClass,
-    viewerRole,
     sdkConfigured,
-    signatureUrl,
+    embedUrl,
     backUrl,
 }: ZoomRoomProps) {
-    const zoomContainerRef = useRef<HTMLDivElement | null>(null);
-    const zoomClientRef = useRef<ReturnType<NonNullable<Window['ZoomMtgEmbedded']>['createClient']> | null>(null);
+    const [connected, setConnected] = useState(false);
+    const frameContainerRef = useRef<HTMLDivElement | null>(null);
 
-    const [joining, setJoining] = useState(false);
-    const [joined, setJoined] = useState(false);
-    const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-    useEffect(() => {
-        return () => {
-            if (zoomClientRef.current && typeof zoomClientRef.current.leaveMeeting === 'function') {
-                zoomClientRef.current.leaveMeeting().catch(() => {});
-            }
-        };
-    }, []);
-
-    const handleJoinMeeting = async () => {
-        if (!sdkConfigured) {
-            setErrorMsg('El servidor aún no tiene configuradas las credenciales de Zoom Meeting SDK.');
-            return;
-        }
-
-        setJoining(true);
-        setErrorMsg(null);
-
-        try {
-            const sigResponse = await axios.post(signatureUrl);
-            const { signature, sdkKey, meetingNumber, password, userName, userEmail: sigEmail } = sigResponse.data;
-
-            for (const src of ZOOM_CDN_SCRIPTS) {
-                await loadScriptOnce(src);
-            }
-
-            if (!window.ZoomMtgEmbedded || !zoomContainerRef.current) {
-                throw new Error('No se pudo inicializar el cliente embebido de Zoom.');
-            }
-
-            const client = window.ZoomMtgEmbedded.createClient();
-            zoomClientRef.current = client;
-
-            await client.init({
-                zoomAppRoot: zoomContainerRef.current,
-                language: 'es-ES',
-                patchJsMedia: true,
-                leaveOnPageUnload: true,
-                customize: {
-                    video: {
-                        isResizable: true,
-                        viewSizes: {
-                            default: {
-                                width: Math.min(960, Math.max(320, zoomContainerRef.current.clientWidth - 24)),
-                                height: 540,
-                            },
-                        },
-                    },
-                },
-            });
-
-            await client.join({
-                sdkKey,
-                signature,
-                meetingNumber,
-                password: password || '',
-                userName,
-                userEmail: sigEmail,
-            });
-
-            setJoined(true);
-        } catch (err: unknown) {
-            const axiosErr = err as { response?: { data?: { message?: string } }; message?: string };
-            setErrorMsg(
-                axiosErr?.response?.data?.message ||
-                    axiosErr?.message ||
-                    'Ocurrió un error al conectar con la sala de Zoom.',
-            );
-        } finally {
-            setJoining(false);
+    const handleFullscreen = () => {
+        if (frameContainerRef.current && frameContainerRef.current.requestFullscreen) {
+            frameContainerRef.current.requestFullscreen().catch(() => {});
         }
     };
 
@@ -181,15 +60,15 @@ export default function ZoomRoom({
         <>
             <Head title={`Clase en Vivo: ${zoomClass.title}`} />
 
-            <div className="mx-auto w-full max-w-6xl space-y-5 p-4 sm:p-6">
+            <div className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Button asChild variant="ghost" size="sm" className="-ml-2 text-neutral-600">
                         <Link href={backUrl}>
-                            <ArrowLeft className="mr-1.5 h-4 w-4" /> Volver
+                            <ArrowLeft className="mr-1.5 h-4 w-4" /> Volver al curso
                         </Link>
                     </Button>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="outline" className="border-blue-200 bg-blue-50 text-blue-700">
                             {zoomClass.cohort_identifier}
                         </Badge>
@@ -202,17 +81,22 @@ export default function ZoomRoom({
                                 {zoomClass.status === 'ended' ? 'Finalizada' : 'Programada'}
                             </Badge>
                         )}
+                        {connected && (
+                            <Button type="button" size="sm" variant="outline" onClick={handleFullscreen}>
+                                <Maximize2 className="mr-1.5 h-3.5 w-3.5" /> Pantalla completa
+                            </Button>
+                        )}
                     </div>
                 </div>
 
                 <Card className="overflow-hidden border-neutral-200/80 shadow-sm dark:border-neutral-800">
-                    <CardHeader className="border-b bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 text-white">
+                    <CardHeader className="border-b bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-950 py-4 text-white">
                         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
                             <div>
                                 <p className="text-xs font-semibold tracking-wider text-blue-200 uppercase">
                                     {zoomClass.course_title}
                                 </p>
-                                <CardTitle className="mt-1 text-xl font-bold text-white sm:text-2xl">
+                                <CardTitle className="mt-0.5 text-lg font-bold text-white sm:text-xl">
                                     {zoomClass.title}
                                 </CardTitle>
                                 <CardDescription className="mt-1 flex flex-wrap items-center gap-3 text-xs text-blue-100/80">
@@ -226,88 +110,65 @@ export default function ZoomRoom({
                                     <span>Instructor: {zoomClass.instructor_name}</span>
                                 </CardDescription>
                             </div>
+                            <div className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-blue-100">
+                                <UserCheck className="h-4 w-4 text-emerald-400" />
+                                <span>Ingreso identificado con tu cuenta Sapius</span>
+                            </div>
                         </div>
                     </CardHeader>
 
-                    <CardContent className="p-4 sm:p-6">
-                        {errorMsg && (
-                            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-                                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
-                                <div>
-                                    <p className="font-semibold">No se pudo iniciar la sala</p>
-                                    <p className="mt-0.5 text-xs">{errorMsg}</p>
-                                </div>
-                            </div>
-                        )}
-
-                        {!joined && (
-                            <div className="mb-4 flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-300 bg-neutral-50/70 p-8 text-center dark:border-neutral-700 dark:bg-neutral-900/50">
+                    <CardContent className="p-0">
+                        {!connected ? (
+                            <div className="flex flex-col items-center justify-center bg-neutral-50/70 p-10 text-center dark:bg-neutral-900/50">
                                 <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-blue-600">
                                     <Video className="h-8 w-8" />
                                 </div>
                                 <h3 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
                                     {zoomClass.is_joinable
-                                        ? 'La sala de clase en vivo está lista'
-                                        : 'Sala aún no disponible para alumnos'}
+                                        ? 'Clase en vivo lista dentro de Sapius'
+                                        : 'Clase finalizada o cancelada'}
                                 </h3>
                                 <p className="mt-1 max-w-md text-xs text-neutral-500">
                                     {zoomClass.is_joinable
-                                        ? 'Al unirte, la transmisión de Zoom se cargará directamente dentro de Sapius con tu nombre oficial y marca de agua.'
-                                        : 'Podrás ingresar a la sala desde 15 minutos antes de la hora programada.'}
+                                        ? 'Al hacer clic en el botón, la reunión de Zoom se abrirá aquí mismo sin salir de Sapius y aparecerás con tu nombre completo y correo oficial.'
+                                        : 'Esta sesión ya concluyó o fue cancelada por el instructor.'}
                                 </p>
 
                                 {zoomClass.description && (
-                                    <p className="mt-3 max-w-lg rounded-lg bg-white p-3 text-xs text-neutral-600 shadow-xs dark:bg-neutral-800 dark:text-neutral-300">
+                                    <p className="mt-3 max-w-lg rounded-lg border bg-white p-3 text-xs text-neutral-600 shadow-xs dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-300">
                                         {zoomClass.description}
                                     </p>
                                 )}
 
-                                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                                <div className="mt-6">
                                     {zoomClass.is_joinable ? (
-                                        <>
-                                            {zoomClass.join_url && (
-                                                <Button
-                                                    asChild
-                                                    size="lg"
-                                                    className="bg-blue-600 px-6 font-semibold text-white hover:bg-blue-700"
-                                                >
-                                                    <a href={zoomClass.join_url} target="_blank" rel="noopener noreferrer">
-                                                        <ExternalLink className="mr-2 h-4 w-4" /> Entrar a la Reunión en Zoom
-                                                    </a>
-                                                </Button>
-                                            )}
-                                            <Button
-                                                type="button"
-                                                size="lg"
-                                                variant={zoomClass.join_url ? 'outline' : 'default'}
-                                                disabled={joining || !sdkConfigured}
-                                                onClick={handleJoinMeeting}
-                                                className={zoomClass.join_url ? 'px-6 font-semibold' : 'bg-blue-600 px-6 font-semibold text-white hover:bg-blue-700'}
-                                            >
-                                                {joining ? (
-                                                    <>
-                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Conectando con Zoom...
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Video className="mr-2 h-4 w-4" /> Conectar Sala Embebida aquí
-                                                    </>
-                                                )}
-                                            </Button>
-                                        </>
+                                        <Button
+                                            type="button"
+                                            size="lg"
+                                            disabled={!sdkConfigured}
+                                            onClick={() => setConnected(true)}
+                                            className="bg-blue-600 px-8 font-semibold text-white hover:bg-blue-700"
+                                        >
+                                            <Video className="mr-2 h-4 w-4" /> Unirse a la Clase en Vivo aquí
+                                        </Button>
                                     ) : (
                                         <Button type="button" disabled variant="outline">
-                                            <Lock className="mr-2 h-4 w-4" /> Clase finalizada o cancelada
+                                            <Lock className="mr-2 h-4 w-4" /> Sesión no disponible
                                         </Button>
                                     )}
                                 </div>
                             </div>
+                        ) : (
+                            <div ref={frameContainerRef} className="w-full bg-slate-950">
+                                <iframe
+                                    src={embedUrl}
+                                    title={`Sala Zoom: ${zoomClass.title}`}
+                                    className="h-[680px] w-full border-0"
+                                    allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-read; clipboard-write"
+                                    allowFullScreen
+                                />
+                            </div>
                         )}
-
-                        {/* Contenedor del Zoom Meeting SDK Embedded */}
-                        <div className="relative min-h-[560px] w-full overflow-hidden rounded-xl bg-slate-950">
-                            <div ref={zoomContainerRef} id="sapius-zoom-embedded-root" className="h-full min-h-[560px] w-full" />
-                        </div>
                     </CardContent>
                 </Card>
             </div>

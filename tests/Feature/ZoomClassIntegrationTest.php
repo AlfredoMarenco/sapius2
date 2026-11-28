@@ -278,12 +278,20 @@ test('enrolled student can open embedded zoom room and obtain sdk signature whil
         ->assertOk();
 
     $this->actingAs($enrolledStudent)
+        ->get("/alumno/clases-en-vivo/{$zoomClass->id}/embed")
+        ->assertOk();
+
+    $this->actingAs($enrolledStudent)
         ->postJson("/alumno/clases-en-vivo/{$zoomClass->id}/signature")
         ->assertOk()
         ->assertJsonStructure(['signature', 'sdkKey', 'meetingNumber', 'password', 'userName', 'userEmail']);
 
     $this->actingAs($outsiderStudent)
         ->get("/alumno/clases-en-vivo/{$zoomClass->id}/sala")
+        ->assertForbidden();
+
+    $this->actingAs($outsiderStudent)
+        ->get("/alumno/clases-en-vivo/{$zoomClass->id}/embed")
         ->assertForbidden();
 
     $this->actingAs($outsiderStudent)

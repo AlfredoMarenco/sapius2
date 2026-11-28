@@ -123,6 +123,7 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
 
             // Clases en Vivo Zoom Embebidas
             Route::get('/clases-en-vivo/{zoomClass}/sala', [ZoomRoomController::class, 'show'])->name('alumno.zoom.room');
+            Route::get('/clases-en-vivo/{zoomClass}/embed', [ZoomRoomController::class, 'embed'])->name('alumno.zoom.embed');
             Route::post('/clases-en-vivo/{zoomClass}/signature', [ZoomRoomController::class, 'signature'])->name('alumno.zoom.signature');
         });
     });
