@@ -34,7 +34,7 @@ export function ProductBookHero({
         <section
             className={`relative overflow-hidden bg-white ${
                 flushBottom
-                    ? 'pt-24 pb-0 sm:pt-28 lg:pt-30'
+                    ? 'pt-14 pb-0 sm:pt-16 lg:pt-18'
                     : 'pt-24 pb-12 sm:pt-28 lg:pt-30 lg:pb-16'
             }`}
         >
@@ -87,20 +87,26 @@ export function ProductBookHero({
                         whileInView={{ opacity: 1, x: 0 }}
                         viewport={{ once: true }}
                         transition={{ duration: 0.45, ease: 'easeOut' }}
-                        className={`lg:col-span-5 ${
+                        className={
                             flushBottom
-                                ? 'pt-4 pb-10 lg:self-center lg:py-14'
-                                : ''
-                        }`}
+                                ? 'pt-2 pb-12 lg:col-span-6 lg:self-center lg:pt-0 lg:pb-24 xl:pb-28'
+                                : 'lg:col-span-5'
+                        }
                     >
-                        <p className="text-lg font-normal text-[#101E33] sm:text-[22px]">
+                        <p
+                            className={`font-normal text-[#101E33] ${
+                                flushBottom
+                                    ? 'text-xl sm:text-[25px] lg:text-[27px]'
+                                    : 'text-lg sm:text-[22px]'
+                            }`}
+                        >
                             {eyebrow}
                         </p>
 
                         <h1
                             className={`mt-0.5 font-display text-5xl font-extrabold tracking-tight text-[#101E33] sm:text-6xl ${
                                 flushBottom
-                                    ? 'leading-[0.98] lg:text-[4.85rem] xl:text-[5.1rem]'
+                                    ? 'leading-[0.96] lg:text-[5.5rem] xl:text-[6.1rem]'
                                     : 'leading-[1.0] lg:text-[4.45rem]'
                             }`}
                         >
@@ -110,14 +116,20 @@ export function ProductBookHero({
                         </h1>
 
                         <p
-                            className={`mt-4 text-base leading-[1.35] font-normal text-[#101E33]/90 sm:text-[20px] ${
-                                flushBottom ? 'max-w-[310px]' : 'max-w-[340px]'
+                            className={`leading-[1.35] font-normal text-[#101E33]/90 ${
+                                flushBottom
+                                    ? 'mt-5 max-w-[400px] text-lg sm:text-[22px] lg:text-[24px]'
+                                    : 'mt-4 max-w-[340px] text-base sm:text-[20px]'
                             }`}
                         >
                             {subtitle}
                         </p>
 
-                        <div className="mt-8 flex w-full flex-col gap-3.5 sm:w-[290px]">
+                        <div
+                            className={`mt-8 flex w-full flex-col gap-3.5 ${
+                                flushBottom ? 'sm:w-[320px]' : 'sm:w-[290px]'
+                            }`}
+                        >
                             {actions}
                         </div>
                     </motion.div>
@@ -127,9 +139,11 @@ export function ProductBookHero({
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
                         transition={{ duration: 0.5, delay: 0.08, ease: 'easeOut' }}
-                        className={`lg:col-span-7 ${
-                            flushBottom ? 'self-end' : ''
-                        }`}
+                        className={
+                            flushBottom
+                                ? 'self-end lg:col-span-6'
+                                : 'lg:col-span-7'
+                        }
                     >
                         {customVisual ?? (
                             <BookMockup3D

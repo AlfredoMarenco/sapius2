@@ -77,7 +77,7 @@ export default function ProductsHub({ scheduledCourses = [] }: ProductsHubProps)
                             href={groupsWhatsappHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex w-full items-center justify-center rounded-full bg-[#FF6B52] px-8 py-3.5 text-[16px] font-medium text-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#F0563C] sm:w-[285px]"
+                            className="inline-flex w-full items-center justify-center rounded-full bg-[#FF6B52] px-9 py-4 text-[17px] font-medium text-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#F0563C] sm:w-[320px] sm:text-[18px]"
                         >
                             Hablar con un asesor
                         </a>
