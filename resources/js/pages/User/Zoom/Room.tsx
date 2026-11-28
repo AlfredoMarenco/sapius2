@@ -1,12 +1,13 @@
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     ArrowLeft,
     Calendar,
     Clock,
     Lock,
     Maximize2,
+    Minimize2,
     Radio,
     UserCheck,
     Video,
@@ -48,10 +49,21 @@ export default function ZoomRoom({
     backUrl,
 }: ZoomRoomProps) {
     const [connected, setConnected] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
     const frameContainerRef = useRef<HTMLDivElement | null>(null);
 
-    const handleFullscreen = () => {
-        if (frameContainerRef.current && frameContainerRef.current.requestFullscreen) {
+    useEffect(() => {
+        const onFullscreenChange = () => {
+            setIsFullscreen(Boolean(document.fullscreenElement));
+        };
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+    }, []);
+
+    const handleToggleFullscreen = () => {
+        if (document.fullscreenElement) {
+            document.exitFullscreen().catch(() => {});
+        } else if (frameContainerRef.current?.requestFullscreen) {
             frameContainerRef.current.requestFullscreen().catch(() => {});
         }
     };
@@ -82,7 +94,7 @@ export default function ZoomRoom({
                             </Badge>
                         )}
                         {connected && (
-                            <Button type="button" size="sm" variant="outline" onClick={handleFullscreen}>
+                            <Button type="button" size="sm" variant="outline" onClick={handleToggleFullscreen}>
                                 <Maximize2 className="mr-1.5 h-3.5 w-3.5" /> Pantalla completa
                             </Button>
                         )}
@@ -159,11 +171,29 @@ export default function ZoomRoom({
                                 </div>
                             </div>
                         ) : (
-                            <div ref={frameContainerRef} className="w-full bg-slate-950">
+                            <div
+                                ref={frameContainerRef}
+                                className={`relative w-full bg-slate-950 ${
+                                    isFullscreen ? 'flex h-screen w-screen flex-col' : ''
+                                }`}
+                            >
+                                {isFullscreen && (
+                                    <button
+                                        type="button"
+                                        onClick={handleToggleFullscreen}
+                                        className="absolute top-3 right-3 z-50 inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-slate-900/85 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-sm hover:bg-slate-800"
+                                    >
+                                        <Minimize2 className="h-3.5 w-3.5" /> Salir de pantalla completa
+                                    </button>
+                                )}
                                 <iframe
                                     src={embedUrl}
                                     title={`Sala Zoom: ${zoomClass.title}`}
-                                    className="h-[680px] w-full border-0"
+                                    className={
+                                        isFullscreen
+                                            ? 'h-full w-full flex-1 border-0'
+                                            : 'h-[78vh] min-h-[680px] w-full border-0'
+                                    }
                                     allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-read; clipboard-write"
                                     allowFullScreen
                                 />

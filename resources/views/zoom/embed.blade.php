@@ -17,10 +17,10 @@
             color: #ffffff;
         }
         #meetingSDKElement {
-            width: 100%;
-            height: 100%;
+            width: 100vw;
+            height: 100vh;
             display: flex;
-            align-items: center;
+            align-items: stretch;
             justify-content: center;
         }
         .sapius-status-bar {
@@ -199,8 +199,37 @@
                 setStatus('2/3 Inicializando reproductor Zoom...');
                 var root = document.getElementById('meetingSDKElement');
                 var client = ZoomMtgEmbedded.createClient();
-                var w = Math.max(320, (window.innerWidth || 960) - 24);
-                var h = Math.max(420, (window.innerHeight || 640) - 24);
+                var joined = false;
+
+                function getViewportSize() {
+                    var width = Math.max(320, (window.innerWidth || 960) - 16);
+                    var height = Math.max(360, (window.innerHeight || 640) - 72);
+                    return { width: width, height: height };
+                }
+
+                var initialSize = getViewportSize();
+
+                var resizeTimer = null;
+                window.addEventListener('resize', function () {
+                    if (!joined || typeof client.updateVideoOptions !== 'function') return;
+                    clearTimeout(resizeTimer);
+                    resizeTimer = setTimeout(function () {
+                        var nextSize = getViewportSize();
+                        try {
+                            client.updateVideoOptions({
+                                viewSizes: {
+                                    default: nextSize,
+                                    ribbon: {
+                                        width: Math.min(300, nextSize.width),
+                                        height: nextSize.height
+                                    }
+                                }
+                            });
+                        } catch (e) {
+                            console.warn('Zoom resize update skipped:', e);
+                        }
+                    }, 150);
+                });
 
                 return client.init({
                     zoomAppRoot: root,
@@ -209,11 +238,15 @@
                     leaveOnPageUnload: true,
                     customize: {
                         video: {
-                            isResizable: false,
+                            isResizable: true,
+                            popper: {
+                                disableDraggable: true
+                            },
                             viewSizes: {
-                                default: {
-                                    width: w,
-                                    height: h
+                                default: initialSize,
+                                ribbon: {
+                                    width: Math.min(300, initialSize.width),
+                                    height: initialSize.height
                                 }
                             }
                         }
@@ -228,6 +261,8 @@
                         userName: data.userName,
                         userEmail: data.userEmail || ''
                     });
+                }).then(function () {
+                    joined = true;
                 });
             })
             .then(function () {
