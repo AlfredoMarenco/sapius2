@@ -24,8 +24,9 @@ class ScheduledCourseController extends Controller
     {
         $cursoId = $request->input('curso_id');
         $search = trim((string) $request->input('search', ''));
-        $status = (string) $request->input('status', 'all');
+        $status = (string) $request->input('status', 'vigentes');
         $instructorId = $request->input('instructor_id');
+        $now = now();
 
         $query = ScheduledCourse::with(['course', 'instructor'])->withCount('enrollments');
 
@@ -41,7 +42,11 @@ class ScheduledCourseController extends Controller
             $query->where('user_id', $instructorId);
         }
 
-        if ($status === 'active') {
+        if ($status === 'vigentes') {
+            $query->where('activo', 'si')->where('fecha_fin', '>=', $now);
+        } elseif ($status === 'expired') {
+            $query->where('fecha_fin', '<', $now);
+        } elseif ($status === 'active') {
             $query->where('activo', 'si');
         } elseif ($status === 'inactive') {
             $query->where('activo', 'no');
@@ -79,7 +84,9 @@ class ScheduledCourseController extends Controller
             });
         }
 
-        $schedules = $query->orderBy('id', 'desc')->paginate(15)->withQueryString()->through(function ($s) {
+        $schedules = $query->orderBy('id', 'desc')->paginate(15)->withQueryString()->through(function ($s) use ($now) {
+            $isExpired = $s->fecha_fin ? $s->fecha_fin->lt($now) : false;
+
             return [
                 'id' => $s->id,
                 'course_id' => $s->curso_id,
@@ -95,6 +102,7 @@ class ScheduledCourseController extends Controller
                 'students_count' => $s->enrollments_count,
                 'zoom_classes_count' => (int) ($s->zoom_classes_count ?? 0),
                 'is_active' => $s->activo === 'si',
+                'is_expired' => $isExpired,
             ];
         });
 
@@ -124,7 +132,7 @@ class ScheduledCourseController extends Controller
             'filters' => [
                 'search' => $search,
                 'curso_id' => $cursoId ? (int) $cursoId : null,
-                'status' => in_array($status, ['all', 'active', 'inactive'], true) ? $status : 'all',
+                'status' => in_array($status, ['vigentes', 'expired', 'all', 'active', 'inactive'], true) ? $status : 'vigentes',
                 'instructor_id' => $instructorId ? (int) $instructorId : null,
             ],
         ]);

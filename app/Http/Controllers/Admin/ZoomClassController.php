@@ -43,7 +43,13 @@ class ZoomClassController extends Controller
 
         $schedule->load(['course', 'instructor']);
 
+        $now = now();
         $availableCohortsQuery = ScheduledCourse::with('course:id,titulo')
+            ->where(function ($q) use ($schedule, $now) {
+                $q->where(function ($vigente) use ($now) {
+                    $vigente->where('activo', 'si')->where('fecha_fin', '>=', $now);
+                })->orWhere('id', $schedule->id);
+            })
             ->orderByDesc('id');
 
         if (! $user->hasRole('admin')) {

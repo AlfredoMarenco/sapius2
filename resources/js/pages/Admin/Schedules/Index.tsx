@@ -35,6 +35,7 @@ interface Schedule {
     students_count: number;
     zoom_classes_count?: number;
     is_active: boolean;
+    is_expired?: boolean;
 }
 
 interface PaginationLink {
@@ -57,7 +58,7 @@ interface SchedulesIndexProps {
     filters?: {
         search?: string;
         curso_id?: number | null;
-        status?: 'all' | 'active' | 'inactive';
+        status?: 'vigentes' | 'expired' | 'all' | 'active' | 'inactive';
         instructor_id?: number | null;
     };
 }
@@ -73,7 +74,7 @@ export default function SchedulesIndex({
     const [courseFilter, setCourseFilter] = useState<string>(
         filters.curso_id ? String(filters.curso_id) : selectedCourseId ? String(selectedCourseId) : '',
     );
-    const [statusFilter, setStatusFilter] = useState<string>(filters.status ?? 'all');
+    const [statusFilter, setStatusFilter] = useState<string>(filters.status ?? 'vigentes');
     const [instructorFilter, setInstructorFilter] = useState<string>(
         filters.instructor_id ? String(filters.instructor_id) : '',
     );
@@ -104,7 +105,7 @@ export default function SchedulesIndex({
         const params: Record<string, string> = {};
         if (nextSearch.trim() !== '') params.search = nextSearch.trim();
         if (nextCourse !== '') params.curso_id = nextCourse;
-        if (nextStatus !== '' && nextStatus !== 'all') params.status = nextStatus;
+        if (nextStatus !== '' && nextStatus !== 'vigentes') params.status = nextStatus;
         if (nextInstructor !== '') params.instructor_id = nextInstructor;
 
         router.get('/admin/registro/programacion', params, {
@@ -116,7 +117,7 @@ export default function SchedulesIndex({
     const handleResetFilters = () => {
         setSearchText('');
         setCourseFilter('');
-        setStatusFilter('all');
+        setStatusFilter('vigentes');
         setInstructorFilter('');
         router.get('/admin/registro/programacion', {}, { preserveState: true });
     };
@@ -124,7 +125,7 @@ export default function SchedulesIndex({
     const hasActiveFilters =
         searchText.trim() !== '' ||
         courseFilter !== '' ||
-        (statusFilter !== '' && statusFilter !== 'all') ||
+        (statusFilter !== '' && statusFilter !== 'vigentes') ||
         instructorFilter !== '';
 
     const handleToggleActive = (id: number) => {
@@ -225,9 +226,10 @@ export default function SchedulesIndex({
                                 applyFilters({ status: e.target.value });
                             }}
                         >
-                            <option value="all">Todos los estatus</option>
-                            <option value="active">Solo activos</option>
-                            <option value="inactive">Solo inactivos</option>
+                            <option value="vigentes">Solo vigentes (Por fecha)</option>
+                            <option value="expired">Finalizados / Vencidos</option>
+                            <option value="inactive">Desactivados</option>
+                            <option value="all">Todos (Incluye históricos)</option>
                         </select>
                     </div>
 
@@ -293,10 +295,10 @@ export default function SchedulesIndex({
                                         </h3>
                                     </div>
                                     <Badge
-                                        variant={item.is_active ? 'outline' : 'destructive'}
-                                        className={item.is_active ? 'border-emerald-300 text-emerald-700 text-[11px]' : 'text-[11px]'}
+                                        variant={!item.is_active ? 'destructive' : item.is_expired ? 'secondary' : 'outline'}
+                                        className={!item.is_active ? 'text-[11px]' : item.is_expired ? 'text-[11px] text-neutral-500' : 'border-emerald-300 text-emerald-700 text-[11px]'}
                                     >
-                                        {item.is_active ? 'Activo' : 'Inactivo'}
+                                        {!item.is_active ? 'Inactivo' : item.is_expired ? 'Finalizado' : 'Vigente'}
                                     </Badge>
                                 </div>
 
@@ -398,10 +400,10 @@ export default function SchedulesIndex({
                                         </TableCell>
                                         <TableCell className="text-center whitespace-nowrap">
                                             <Badge
-                                                variant={item.is_active ? 'outline' : 'destructive'}
-                                                className={item.is_active ? 'border-emerald-300 text-emerald-700 text-[11px]' : 'text-[11px]'}
+                                                variant={!item.is_active ? 'destructive' : item.is_expired ? 'secondary' : 'outline'}
+                                                className={!item.is_active ? 'text-[11px]' : item.is_expired ? 'text-[11px] text-neutral-500' : 'border-emerald-300 text-emerald-700 text-[11px]'}
                                             >
-                                                {item.is_active ? 'Activo' : 'Inactivo'}
+                                                {!item.is_active ? 'Inactivo' : item.is_expired ? 'Finalizado' : 'Vigente'}
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right whitespace-nowrap">

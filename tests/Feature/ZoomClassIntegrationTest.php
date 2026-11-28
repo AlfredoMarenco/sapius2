@@ -329,20 +329,48 @@ test('admin schedules index supports search, status and course filters and zoom 
     ScheduledCourse::create([
         'course_id' => $courseB->id,
         'instructor_id' => $admin->id,
+        'start_date' => now()->subMonths(2),
+        'end_date' => now()->subDays(5),
+        'price' => 2000,
+        'internal_id' => 'VENCIDO-2026',
+        'is_active' => true,
+    ]);
+    ScheduledCourse::create([
+        'course_id' => $courseB->id,
+        'instructor_id' => $admin->id,
         'start_date' => now()->subMonth(),
-        'end_date' => now()->subDay(),
+        'end_date' => now()->addMonth(),
         'price' => 2000,
         'internal_id' => 'ENE-2026-EXANI',
         'is_active' => false,
     ]);
 
+    // Default /admin/registro/programacion shows only vigentes (active + end_date >= now)
     $this->actingAs($admin)
-        ->get('/admin/registro/programacion?search=alimenticios&status=active')
+        ->get('/admin/registro/programacion')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Admin/Schedules/Index')
             ->has('schedules.data', 1)
             ->where('schedules.data.0.internal_id', 'DIC-2026-ALIM')
+        );
+
+    $this->actingAs($admin)
+        ->get('/admin/registro/programacion?search=alimenticios')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Admin/Schedules/Index')
+            ->has('schedules.data', 1)
+            ->where('schedules.data.0.internal_id', 'DIC-2026-ALIM')
+        );
+
+    $this->actingAs($admin)
+        ->get('/admin/registro/programacion?status=expired')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Admin/Schedules/Index')
+            ->has('schedules.data', 1)
+            ->where('schedules.data.0.internal_id', 'VENCIDO-2026')
         );
 
     $this->actingAs($admin)
@@ -359,7 +387,7 @@ test('admin schedules index supports search, status and course filters and zoom 
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('Admin/Schedules/ZoomClasses')
-            ->has('availableCohorts', 2)
+            ->has('availableCohorts', 1)
         );
 });
 

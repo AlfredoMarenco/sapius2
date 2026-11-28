@@ -16,11 +16,29 @@
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             color: #ffffff;
         }
-        #zmmtg-root {
-            width: 100% !important;
-            height: 100% !important;
-            position: relative !important;
-            display: block !important;
+        #meetingSDKElement {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sapius-status-bar {
+            position: fixed;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            color: #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 9999px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
         }
         .sapius-overlay {
             position: fixed;
@@ -35,7 +53,7 @@
             text-align: center;
         }
         .sapius-card {
-            max-width: 460px;
+            max-width: 480px;
             width: 100%;
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.14);
@@ -43,14 +61,13 @@
             padding: 28px 24px;
             backdrop-filter: blur(10px);
         }
-        .spinner {
-            width: 42px;
-            height: 42px;
-            border: 3px solid rgba(255, 255, 255, 0.2);
-            border-top-color: #3b82f6;
+        .spinner-sm {
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-top-color: #60a5fa;
             border-radius: 50%;
-            margin: 0 auto 16px;
-            animation: spin 0.9s linear infinite;
+            animation: spin 0.8s linear infinite;
         }
         @keyframes spin {
             to { transform: rotate(360deg); }
@@ -99,22 +116,25 @@
         </div>
     </div>
 @else
-    <div id="loading-overlay" class="sapius-overlay">
+    <div id="status-bar" class="sapius-status-bar">
+        <div class="spinner-sm"></div>
+        <span id="status-text">1/3 Validando acceso en Sapius...</span>
+    </div>
+
+    <div id="error-overlay" class="sapius-overlay" style="display: none;">
         <div class="sapius-card">
-            <div class="spinner" id="spinner"></div>
-            <h2 id="status-title" style="margin: 0 0 8px; font-size: 18px;">Conectando con la clase en vivo...</h2>
-            <p id="status-desc" style="margin: 0; font-size: 13px; color: #cbd5e1;">
-                Validando tu acceso en Sapius e inicializando la sala de Zoom.
+            <h2 id="error-title" style="margin: 0 0 8px; font-size: 18px;">No se pudo conectar la sala de Zoom</h2>
+            <p id="error-desc" style="margin: 0; font-size: 13px; color: #cbd5e1;">
+                Revisa el detalle técnico del SDK abajo.
             </p>
-            <div id="err-box" class="err-box" style="display: none;"></div>
-            <button id="retry-btn" type="button" class="btn" style="display: none;" onclick="window.location.reload()">
+            <div id="err-box" class="err-box"></div>
+            <button type="button" class="btn" onclick="window.location.reload()">
                 Reintentar conexión
             </button>
         </div>
     </div>
 
-    <div id="zmmtg-root"></div>
-    <div id="aria-notify-area"></div>
+    <div id="meetingSDKElement"></div>
 
     <script src="https://source.zoom.us/6.10.5/lib/vendor/react.min.js"></script>
     <script src="https://source.zoom.us/6.10.5/lib/vendor/react-dom.min.js"></script>
@@ -122,39 +142,39 @@
     <script src="https://source.zoom.us/6.10.5/lib/vendor/redux-thunk.min.js"></script>
     <script src="https://source.zoom.us/6.10.5/lib/vendor/react-redux.min.js"></script>
     <script src="https://source.zoom.us/6.10.5/lib/vendor/lodash.min.js"></script>
-    <script src="https://source.zoom.us/6.10.5/zoom-meeting-6.10.5.min.js"></script>
+    <script src="https://source.zoom.us/6.10.5/zoom-meeting-embedded-6.10.5.min.js"></script>
 
     <script>
         (function () {
             var signatureUrl = @json($signatureUrl);
-            var leaveUrl = @json($embedUrl . '?left=1');
             var csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            var statusBar = document.getElementById('status-bar');
+            var statusText = document.getElementById('status-text');
+
+            function setStatus(msg) {
+                if (statusText) statusText.textContent = msg;
+            }
+
+            function hideStatus() {
+                if (statusBar) statusBar.style.display = 'none';
+            }
 
             function showError(title, detail) {
-                document.getElementById('spinner').style.display = 'none';
-                document.getElementById('status-title').textContent = title;
-                document.getElementById('status-desc').textContent = 'Verifica que la app General (Meeting SDK) tenga activado el switch Embed -> Meeting SDK en Zoom Marketplace.';
-                var box = document.getElementById('err-box');
-                box.style.display = 'block';
-                box.textContent = typeof detail === 'string' ? detail : JSON.stringify(detail, null, 2);
-                document.getElementById('retry-btn').style.display = 'inline-flex';
+                hideStatus();
+                document.getElementById('error-title').textContent = title;
+                document.getElementById('err-box').textContent =
+                    typeof detail === 'string' ? detail : JSON.stringify(detail, null, 2);
+                document.getElementById('error-overlay').style.display = 'flex';
             }
 
-            if (typeof ZoomMtg === 'undefined') {
-                showError('No se cargó el SDK de Zoom', 'Verifica la conexión con https://source.zoom.us/6.10.5');
-                return;
-            }
-
-            try {
-                ZoomMtg.setZoomJSLib('https://source.zoom.us/6.10.5/lib', '/av');
-                ZoomMtg.preLoadWasm();
-                ZoomMtg.prepareWebSDK();
-                if (ZoomMtg.i18n) {
-                    ZoomMtg.i18n.load('es-ES');
-                    ZoomMtg.i18n.reload('es-ES');
+            window.addEventListener('error', function (e) {
+                if (e && e.message && e.message.indexOf('ResizeObserver') === -1) {
+                    console.error('Zoom embed error:', e.message);
                 }
-            } catch (e) {
-                showError('Error al preparar Zoom Web SDK', e && e.message ? e.message : String(e));
+            });
+
+            if (typeof ZoomMtgEmbedded === 'undefined') {
+                showError('No se pudo cargar Zoom Meeting SDK', 'El navegador no pudo descargar zoom-meeting-embedded-6.10.5.min.js desde source.zoom.us.');
                 return;
             }
 
@@ -176,37 +196,48 @@
                 });
             })
             .then(function (data) {
-                ZoomMtg.init({
-                    leaveUrl: leaveUrl,
+                setStatus('2/3 Inicializando reproductor Zoom...');
+                var root = document.getElementById('meetingSDKElement');
+                var client = ZoomMtgEmbedded.createClient();
+                var w = Math.max(320, (window.innerWidth || 960) - 24);
+                var h = Math.max(420, (window.innerHeight || 640) - 24);
+
+                return client.init({
+                    zoomAppRoot: root,
+                    language: 'es-ES',
                     patchJsMedia: true,
                     leaveOnPageUnload: true,
-                    isSupportAV: true,
-                    disableInvite: true,
-                    disableCallOut: true,
-                    success: function () {
-                        ZoomMtg.join({
-                            sdkKey: data.sdkKey,
-                            signature: data.signature,
-                            meetingNumber: data.meetingNumber,
-                            passWord: data.password || '',
-                            userName: data.userName,
-                            userEmail: data.userEmail || '',
-                            success: function () {
-                                var overlay = document.getElementById('loading-overlay');
-                                if (overlay) overlay.style.display = 'none';
-                            },
-                            error: function (err) {
-                                showError('No se pudo unir a la reunión en Zoom', err);
+                    customize: {
+                        video: {
+                            isResizable: false,
+                            viewSizes: {
+                                default: {
+                                    width: w,
+                                    height: h
+                                }
                             }
-                        });
-                    },
-                    error: function (err) {
-                        showError('No se pudo inicializar la sala de Zoom', err);
+                        }
                     }
+                }).then(function () {
+                    setStatus('3/3 Entrando a la clase como ' + data.userName + '...');
+                    return client.join({
+                        sdkKey: data.sdkKey,
+                        signature: data.signature,
+                        meetingNumber: String(data.meetingNumber),
+                        password: data.password || '',
+                        userName: data.userName,
+                        userEmail: data.userEmail || ''
+                    });
                 });
             })
+            .then(function () {
+                hideStatus();
+            })
             .catch(function (err) {
-                showError('Error al obtener firma de acceso', err && err.message ? err.message : String(err));
+                showError(
+                    'No se pudo unir a la sala embebida',
+                    err && err.reason ? err : (err && err.message ? err.message : String(err))
+                );
             });
         })();
     </script>
