@@ -303,7 +303,7 @@ export function PublicPackagesManager({ packages = [], scheduledCourses = [] }: 
             </div>
 
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogContent className="sm:max-w-3xl lg:max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8">
                     <DialogHeader>
                         <DialogTitle>{editingPkg ? `Editar: ${editingPkg.title}` : 'Nuevo Paquete Comercial'}</DialogTitle>
                         <DialogDescription>Configura los textos, precio, cinta 3D y acción del botón.</DialogDescription>

@@ -230,7 +230,7 @@ export function PublicFaqsManager({ faqs = [] }: { faqs: AdminFaqItem[] }) {
             </div>
 
             <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
-                <DialogContent className="max-w-xl">
+                <DialogContent className="sm:max-w-2xl lg:max-w-3xl max-h-[90vh] overflow-y-auto p-6 sm:p-8">
                     <DialogHeader>
                         <DialogTitle>{editingFaq ? 'Editar Pregunta Frecuente' : 'Nueva Pregunta Frecuente'}</DialogTitle>
                         <DialogDescription>Se mostrará en la sección de dudas de la landing pública.</DialogDescription>

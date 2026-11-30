@@ -611,7 +611,7 @@ return path;
 
             {/* MODAL: Upload Slide */}
             <Dialog open={isUploadSlideOpen} onOpenChange={setIsUploadSlideOpen}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-xl">
                     <DialogHeader>
                         <DialogTitle>Subir Banner Principal</DialogTitle>
                         <DialogDescription>
@@ -644,7 +644,7 @@ return path;
 
             {/* MODAL: Pride (Create/Edit) */}
             <Dialog open={isPrideModalOpen} onOpenChange={setIsPrideModalOpen}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-xl">
                     <DialogHeader>
                         <DialogTitle>{editingPride ? 'Editar Orgullo Sapius' : 'Agregar Orgullo Sapius'}</DialogTitle>
                         <DialogDescription>
@@ -711,7 +711,7 @@ return path;
 
             {/* MODAL: Teacher (Create/Edit) */}
             <Dialog open={isTeacherModalOpen} onOpenChange={setIsTeacherModalOpen}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-xl">
                     <DialogHeader>
                         <DialogTitle>{editingTeacher ? 'Editar Docente' : 'Agregar Docente'}</DialogTitle>
                         <DialogDescription>
