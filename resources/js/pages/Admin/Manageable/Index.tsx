@@ -19,6 +19,13 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { normalizeOptionalRichHtml } from '@/lib/utils';
 
@@ -494,25 +501,33 @@ return;
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1">
                                         <Label className="text-xs">Sección</Label>
-                                        <select
-                                            className="w-full text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
+                                        <Select
                                             value={createForm.type}
-                                            onChange={(e) => setCreateForm({ ...createForm, type: e.target.value })}
+                                            onValueChange={(value) => setCreateForm({ ...createForm, type: value })}
                                         >
-                                            <option value="simuladores">Simuladores</option>
-                                            <option value="guias">Guías de Estudio</option>
-                                        </select>
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="simuladores">Simuladores</SelectItem>
+                                                <SelectItem value="guias">Guías de Estudio</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-xs">Categoría</Label>
-                                        <select
-                                            className="w-full text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
+                                        <Select
                                             value={createForm.category}
-                                            onChange={(e) => setCreateForm({ ...createForm, category: e.target.value })}
+                                            onValueChange={(value) => setCreateForm({ ...createForm, category: value })}
                                         >
-                                            <option value="medicina">Medicina</option>
-                                            <option value="nutricion">Nutrición</option>
-                                        </select>
+                                            <SelectTrigger className="w-full">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="medicina">Medicina</SelectItem>
+                                                <SelectItem value="nutricion">Nutrición</SelectItem>
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                 </div>
 

@@ -16,6 +16,14 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 
 export interface AdminPricingPackage {
@@ -309,30 +317,40 @@ export function PublicPackagesManager({ packages = [], scheduledCourses = [] }: 
                         <DialogDescription>Configura los textos, precio, cinta 3D y acción del botón.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
                                 <Label className="text-xs">Página</Label>
-                                <select
-                                    className="w-full mt-1 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
+                                <Select
                                     value={form.page_scope}
-                                    onChange={(e) => setForm({ ...form, page_scope: e.target.value })}
+                                    onValueChange={(value) => setForm({ ...form, page_scope: value })}
                                 >
-                                    {SCOPE_OPTIONS.map((opt) => (
-                                        <option key={opt.value} value={opt.value}>{opt.label}</option>
-                                    ))}
-                                </select>
+                                    <SelectTrigger className="mt-1 w-full">
+                                        <SelectValue placeholder="Selecciona página" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {SCOPE_OPTIONS.map((opt) => (
+                                            <SelectItem key={opt.value} value={opt.value}>
+                                                {opt.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div>
                                 <Label className="text-xs">Bloque</Label>
-                                <select
-                                    className="w-full mt-1 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
+                                <Select
                                     value={form.section_group}
-                                    onChange={(e) => setForm({ ...form, section_group: e.target.value })}
+                                    onValueChange={(value) => setForm({ ...form, section_group: value })}
                                 >
-                                    <option value="main">Principal</option>
-                                    <option value="top">Superior (Nutrición)</option>
-                                    <option value="bottom">Inferior (Cursos Completos)</option>
-                                </select>
+                                    <SelectTrigger className="mt-1 w-full">
+                                        <SelectValue placeholder="Selecciona bloque" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="main">Principal</SelectItem>
+                                        <SelectItem value="top">Superior (Nutrición)</SelectItem>
+                                        <SelectItem value="bottom">Inferior (Cursos Completos)</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div>
                                 <Label className="text-xs">Posición</Label>
@@ -382,60 +400,81 @@ export function PublicPackagesManager({ packages = [], scheduledCourses = [] }: 
                             <Textarea rows={4} placeholder="10 semanas&#10;Videoclases&#10;Guía digital" value={form.features_text} onChange={(e) => setForm({ ...form, features_text: e.target.value })} className="mt-1" />
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                             <div>
                                 <Label className="text-xs">Texto del Botón</Label>
-                                <select
-                                    className="w-full mt-1 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
+                                <Select
                                     value={form.cta_label}
-                                    onChange={(e) => setForm({ ...form, cta_label: e.target.value })}
+                                    onValueChange={(value) => setForm({ ...form, cta_label: value })}
                                 >
-                                    <option value="Comprar">Comprar</option>
-                                    <option value="Preventa">Preventa</option>
-                                    <option value="Lista de espera">Lista de espera</option>
-                                </select>
+                                    <SelectTrigger className="mt-1 w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Comprar">Comprar</SelectItem>
+                                        <SelectItem value="Preventa">Preventa</SelectItem>
+                                        <SelectItem value="Lista de espera">Lista de espera</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div>
                                 <Label className="text-xs">Modo de Acción</Label>
-                                <select
-                                    className="w-full mt-1 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
+                                <Select
                                     value={form.cta_mode}
-                                    onChange={(e) => setForm({ ...form, cta_mode: e.target.value })}
+                                    onValueChange={(value) => setForm({ ...form, cta_mode: value })}
                                 >
-                                    <option value="buy">Compra directa (Checkout)</option>
-                                    <option value="presale">Preventa (WhatsApp)</option>
-                                    <option value="waitlist">Lista de espera (WhatsApp)</option>
-                                    <option value="whatsapp">WhatsApp directo</option>
-                                </select>
+                                    <SelectTrigger className="mt-1 w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="buy">Compra directa (Checkout)</SelectItem>
+                                        <SelectItem value="presale">Preventa (WhatsApp)</SelectItem>
+                                        <SelectItem value="waitlist">Lista de espera (WhatsApp)</SelectItem>
+                                        <SelectItem value="whatsapp">WhatsApp directo</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div>
                                 <Label className="text-xs">Borde de Tarjeta</Label>
-                                <select
-                                    className="w-full mt-1 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
+                                <Select
                                     value={form.border_variant}
-                                    onChange={(e) => setForm({ ...form, border_variant: e.target.value })}
+                                    onValueChange={(value) => setForm({ ...form, border_variant: value })}
                                 >
-                                    <option value="coral">Coral (#FF6B52)</option>
-                                    <option value="navy">Azul Marino (#101E33)</option>
-                                </select>
+                                    <SelectTrigger className="mt-1 w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="coral">Coral (#FF6B52)</SelectItem>
+                                        <SelectItem value="navy">Azul Marino (#101E33)</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <Label className="text-xs">Cohorte Programada (Vínculo directo opcional)</Label>
-                                <select
-                                    className="w-full mt-1 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
-                                    value={form.scheduled_course_id}
-                                    onChange={(e) => setForm({ ...form, scheduled_course_id: e.target.value })}
+                                <Label className="text-xs">Cohorte Programada (Solo vigentes y activas)</Label>
+                                <Select
+                                    value={form.scheduled_course_id || '__auto__'}
+                                    onValueChange={(value) =>
+                                        setForm({
+                                            ...form,
+                                            scheduled_course_id: value === '__auto__' ? '' : value,
+                                        })
+                                    }
                                 >
-                                    <option value="">-- Detectar por palabras clave --</option>
-                                    {scheduledCourses.map((c) => (
-                                        <option key={c.id} value={c.id}>
-                                            #{c.id} {c.course_title} ({c.identificador})
-                                        </option>
-                                    ))}
-                                </select>
+                                    <SelectTrigger className="mt-1 w-full">
+                                        <SelectValue placeholder="-- Detectar por palabras clave --" />
+                                    </SelectTrigger>
+                                    <SelectContent className="max-h-72">
+                                        <SelectItem value="__auto__">-- Detectar por palabras clave --</SelectItem>
+                                        {scheduledCourses.map((c) => (
+                                            <SelectItem key={c.id} value={String(c.id)}>
+                                                #{c.id} {c.course_title} ({c.identificador})
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div>
                                 <Label className="text-xs">Palabras clave (separadas por coma)</Label>
@@ -443,12 +482,11 @@ export function PublicPackagesManager({ packages = [], scheduledCourses = [] }: 
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                            <input
+                        <div className="flex items-center gap-2.5 pt-1">
+                            <Switch
                                 id="pkg_active"
-                                type="checkbox"
                                 checked={form.is_active}
-                                onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                                onCheckedChange={(checked) => setForm({ ...form, is_active: checked })}
                             />
                             <Label htmlFor="pkg_active" className="text-xs cursor-pointer">Paquete visible públicamente</Label>
                         </div>

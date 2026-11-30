@@ -20,9 +20,26 @@ class MiniTestConfigController extends Controller
 
         try {
             if (Schema::hasTable('cursos_programados') && Schema::hasTable('cursos')) {
-                $scheduledCourses = ScheduledCourse::with('course')
+                $now = now();
+                $query = ScheduledCourse::with('course')
                     ->where('activo', 'si')
-                    ->whereHas('course', fn ($q) => $q->where('activo', 'si'))
+                    ->whereHas('course', fn ($q) => $q->where('activo', 'si'));
+
+                if (Schema::hasColumn('cursos_programados', 'fecha_fin')) {
+                    $query->where(function ($q) use ($now) {
+                        $q->whereNull('fecha_fin')->orWhere('fecha_fin', '>=', $now);
+                    });
+                }
+
+                if (Schema::hasColumn('cursos_programados', 'fecha_inicio_venta') && Schema::hasColumn('cursos_programados', 'fecha_fin_venta')) {
+                    $query->where(function ($q) use ($now) {
+                        $q->whereNull('fecha_inicio_venta')->orWhere('fecha_inicio_venta', '<=', $now);
+                    })->where(function ($q) use ($now) {
+                        $q->whereNull('fecha_fin_venta')->orWhere('fecha_fin_venta', '>=', $now);
+                    });
+                }
+
+                $scheduledCourses = $query
                     ->orderByDesc('id')
                     ->get()
                     ->map(fn (ScheduledCourse $scheduled): array => [

@@ -15,6 +15,14 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 
 export interface AdminFaqItem {
@@ -236,18 +244,24 @@ export function PublicFaqsManager({ faqs = [] }: { faqs: AdminFaqItem[] }) {
                         <DialogDescription>Se mostrará en la sección de dudas de la landing pública.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <Label className="text-xs">Bloque</Label>
-                                <select
-                                    className="w-full mt-1 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
+                                <Select
                                     value={form.group_key}
-                                    onChange={(e) => setForm({ ...form, group_key: e.target.value })}
+                                    onValueChange={(value) => setForm({ ...form, group_key: value })}
                                 >
-                                    {Object.entries(GROUP_LABELS).map(([k, lbl]) => (
-                                        <option key={k} value={k}>{lbl}</option>
-                                    ))}
-                                </select>
+                                    <SelectTrigger className="mt-1 w-full">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {Object.entries(GROUP_LABELS).map(([k, lbl]) => (
+                                            <SelectItem key={k} value={k}>
+                                                {lbl}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div>
                                 <Label className="text-xs">Categoría</Label>
@@ -266,12 +280,11 @@ export function PublicFaqsManager({ faqs = [] }: { faqs: AdminFaqItem[] }) {
                         </div>
 
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <input
+                            <div className="flex items-center gap-2.5">
+                                <Switch
                                     id="faq_active"
-                                    type="checkbox"
                                     checked={form.is_active}
-                                    onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
+                                    onCheckedChange={(checked) => setForm({ ...form, is_active: checked })}
                                 />
                                 <Label htmlFor="faq_active" className="text-xs cursor-pointer">Activa públicamente</Label>
                             </div>
