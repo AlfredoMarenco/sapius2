@@ -5,12 +5,20 @@ use App\Models\PublicFaq;
 use App\Models\PublicPrideSubmission;
 use App\Models\PublicPricingPackage;
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 
-uses(RefreshDatabase::class);
-
 beforeEach(function () {
+    foreach ([
+        'database/migrations/0001_01_01_000000_create_users_table.php',
+        'database/migrations/2026_04_04_051336_create_landing_prides_table.php',
+        'database/migrations/2026_11_29_150000_create_public_pricing_packages_table.php',
+        'database/migrations/2026_11_29_150001_create_public_faqs_table.php',
+        'database/migrations/2026_11_29_150002_create_public_site_settings_table.php',
+        'database/migrations/2026_11_29_150003_create_public_pride_submissions_table.php',
+    ] as $migrationPath) {
+        $this->artisan('migrate', ['--path' => $migrationPath]);
+    }
+
     $this->admin = User::factory()->create([
         'role' => 'admin',
         'activo' => 'si',

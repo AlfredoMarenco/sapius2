@@ -34,7 +34,7 @@ export function PublicSiteSettingsManager({ settings }: { settings: SiteSettings
         setSaving(true);
         router.post(
             '/admin/configuraciones/site-settings',
-            { group_key: groupKey, payload: payload as Record<string, unknown> },
+            { group_key: groupKey, payload: payload as any },
             {
                 preserveScroll: true,
                 onSuccess: () => toast.success('Configuración guardada correctamente.'),
