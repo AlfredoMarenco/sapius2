@@ -289,24 +289,35 @@ return null;
 export function resolvePurchaseTarget(
     scheduledCourses: ScheduledCourseCandidate[] | undefined,
     keywords: string[],
-    mode: 'buy' | 'waitlist' | 'presale',
+    mode: 'buy' | 'waitlist' | 'presale' | 'whatsapp',
     packageLabel: string,
+    explicitScheduledCourseId?: number | string | null,
+    whatsappPhone: string = WHATSAPP_PHONE,
 ): PurchaseTargetResult {
+    const phone = (whatsappPhone || WHATSAPP_PHONE).replace(/\D/g, '') || WHATSAPP_PHONE;
+
     if (mode === 'waitlist') {
         const message = `Hola equipo Sapius, me interesa anotarme en la lista de espera de: ${packageLabel}. ¿Me podrían avisar en cuanto esté disponible?`;
 
         return {
-            href: `https://api.whatsapp.com/send?phone=${WHATSAPP_PHONE}&text=${encodeURIComponent(message)}`,
+            href: `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`,
             isExternal: true,
         };
     }
 
-    if (mode === 'presale') {
+    if (mode === 'presale' || mode === 'whatsapp') {
         const message = `Hola equipo Sapius, me interesa adquirir en preventa: ${packageLabel}. ¿Me comparten información y pasos de inscripción?`;
 
         return {
-            href: `https://api.whatsapp.com/send?phone=${WHATSAPP_PHONE}&text=${encodeURIComponent(message)}`,
+            href: `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`,
             isExternal: true,
+        };
+    }
+
+    if (explicitScheduledCourseId !== undefined && explicitScheduledCourseId !== null && Number(explicitScheduledCourseId) > 0) {
+        return {
+            href: `/checkout/${explicitScheduledCourseId}`,
+            isExternal: false,
         };
     }
 

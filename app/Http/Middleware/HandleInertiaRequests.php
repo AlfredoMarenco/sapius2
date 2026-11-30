@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\Admin\QaFeedbackBotController;
 use App\Services\MiniTestConfigService;
+use App\Services\PublicSiteSettingsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Schema;
@@ -126,6 +127,7 @@ class HandleInertiaRequests extends Middleware
             'recaptcha_site_key' => config('elearning.captcha_data_sitekey'),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'miniTestConfig' => fn (): array => app(MiniTestConfigService::class)->getConfig(),
+            'publicSiteContact' => fn (): array => app(PublicSiteSettingsService::class)->getGroup('contact'),
             'qaBot' => $qaContext ? [
                 'enabled' => true,
                 'reviewer' => $qaContext['reviewer'],

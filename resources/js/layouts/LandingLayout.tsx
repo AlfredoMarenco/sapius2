@@ -19,6 +19,7 @@ export interface LandingLayoutProps {
 
 interface SharedPageProps {
     scheduledCourses?: ScheduledCourseCandidate[];
+    publicSiteContact?: Record<string, string>;
     [key: string]: unknown;
 }
 
@@ -58,6 +59,14 @@ export default function LandingLayout({
     const [scrolled, setScrolled] = useState(false);
 
     const page = usePage<SharedPageProps>();
+    const siteContact = page.props?.publicSiteContact || {};
+    const footerPhone = siteContact.display_phone || '+52 999 298 8744';
+    const footerWhatsapp = (siteContact.whatsapp_phone || WHATSAPP_PHONE).replace(/\D/g, '') || WHATSAPP_PHONE;
+    const footerEmail = siteContact.email_sales || 'contacto@sapius.com.mx';
+    const footerInstagram = siteContact.instagram_url || 'https://www.instagram.com/sapius_latinoamerica/';
+    const footerTwitter = siteContact.twitter_url || 'https://x.com/SapiusMx';
+    const footerFacebook = siteContact.facebook_url || 'https://www.facebook.com/Sapius-latinoam%C3%A9rica-104931991400060';
+    const footerLinkedin = siteContact.linkedin_url || 'https://www.linkedin.com';
     const currentPath = (page.url || '/').split('?')[0].split('#')[0] || '/';
     const mobileOpen = mobileMenuOpenedPath === currentPath;
     const setMobileOpen = (value: boolean | ((prev: boolean) => boolean)) => {
@@ -343,18 +352,18 @@ export default function LandingLayout({
                             </h3>
                             <p>
                                 <a
-                                    href="mailto:contacto@sapius.com.mx"
+                                    href={`mailto:${footerEmail}`}
                                     className="transition-colors hover:text-[#FF6B52]"
                                 >
-                                    contacto@sapius.com.mx
+                                    {footerEmail}
                                 </a>
                             </p>
                             <p>
                                 <a
-                                    href={`tel:+${WHATSAPP_PHONE}`}
+                                    href={`tel:+${footerWhatsapp}`}
                                     className="transition-colors hover:text-[#FF6B52]"
                                 >
-                                    +52 999 298 8744
+                                    {footerPhone}
                                 </a>
                             </p>
                             <p className="pt-0.5">
@@ -382,7 +391,7 @@ export default function LandingLayout({
                             {/* 4 círculos blancos h-10 w-10: Instagram, Twitter, Facebook, LinkedIn */}
                             <div className="mt-5 flex items-center gap-3.5">
                                 <a
-                                    href="https://www.instagram.com/sapius_latinoamerica/"
+                                    href={footerInstagram}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label="Instagram de Sapius"
@@ -412,7 +421,7 @@ export default function LandingLayout({
                                 </a>
 
                                 <a
-                                    href="https://x.com/SapiusMx"
+                                    href={footerTwitter}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label="Twitter de Sapius"
@@ -428,7 +437,7 @@ export default function LandingLayout({
                                 </a>
 
                                 <a
-                                    href="https://www.facebook.com/Sapius-latinoam%C3%A9rica-104931991400060"
+                                    href={footerFacebook}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label="Facebook de Sapius"
@@ -444,7 +453,7 @@ export default function LandingLayout({
                                 </a>
 
                                 <a
-                                    href="https://www.linkedin.com"
+                                    href={footerLinkedin}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label="LinkedIn de Sapius"

@@ -1,9 +1,10 @@
 import { Link } from '@inertiajs/react';
 import { cn } from '@/lib/utils';
 
-export function LandingAdminNav({ active }: { active: 'slides' | 'prides' | 'teachers' | 'reviews' }) {
+export function LandingAdminNav({ active }: { active: 'slides' | 'manageable' | 'reviews' }) {
     const navItems = [
-        { id: 'slides', title: 'Configuraciones Landing (Slides, Orgullos, Docentes y Mini-Test)', href: '/admin/configuraciones' },
+        { id: 'slides', title: 'CMS Landing (Paquetes, FAQs, Contacto, Orgullo, Slides, Docentes, Mini-Test)', href: '/admin/configuraciones' },
+        { id: 'manageable', title: 'Tarjetas Guías / Simuladores y Tablas de Puntaje', href: '/admin/manageable' },
         { id: 'reviews', title: 'Reseñas de Alumnos', href: '/admin/reviews' },
     ];
 

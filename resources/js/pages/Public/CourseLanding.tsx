@@ -35,10 +35,32 @@ export interface PublicReviewItem {
     rating?: number | null;
 }
 
+export interface DynamicPricingPackage {
+    id: number | string;
+    pageScope?: string;
+    sectionGroup?: string;
+    title: string;
+    ribbon?: string | null;
+    price: string;
+    oldPrice?: string | null;
+    paymentNote: string;
+    description?: string | null;
+    features?: string[];
+    footnote?: string | null;
+    ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+    ctaMode: 'buy' | 'waitlist' | 'presale' | 'whatsapp';
+    borderVariant?: 'coral' | 'navy';
+    scheduledCourseId?: number | null;
+    keywords?: string[];
+    whatsappLabel?: string | null;
+}
+
 export interface CourseLandingProps {
     slug: string;
     reviews?: PublicReviewItem[];
     scheduledCourses?: ScheduledCourseRecord[];
+    pricingPackages?: DynamicPricingPackage[];
+    siteContact?: Record<string, string>;
 }
 
 function normalizeText(value: string): string {
@@ -222,7 +244,7 @@ function ModalityIndependentIcon() {
 interface PackageCardData {
     title: string;
     ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
-    ctaMode: 'buy' | 'waitlist' | 'presale';
+    ctaMode: 'buy' | 'waitlist' | 'presale' | 'whatsapp';
     price: string;
     oldPrice?: string;
     paymentNote: string;
@@ -231,6 +253,7 @@ interface PackageCardData {
     footnote?: string;
     ribbon?: string;
     borderVariant?: 'coral' | 'navy';
+    scheduledCourseId?: number | null;
     keywords: string[];
     whatsappLabel: string;
 }
@@ -496,12 +519,15 @@ const GENERIC_SLUG_META: Record<
 function renderPricingCardItem(
     pkg: PackageCardData,
     scheduledCourses: ScheduledCourseRecord[],
+    whatsappPhone?: string,
 ) {
     const target = resolvePurchaseTarget(
         scheduledCourses,
         pkg.keywords,
         pkg.ctaMode,
         pkg.whatsappLabel,
+        pkg.scheduledCourseId,
+        whatsappPhone,
     );
 
     return (
@@ -527,9 +553,41 @@ export default function CourseLanding({
     slug,
     reviews = [],
     scheduledCourses = [],
+    pricingPackages = [],
+    siteContact,
 }: CourseLandingProps) {
     const isNutricion = slug === 'egel-plus-nutricion';
     const isMedicina = slug === 'egel-plus-medicina';
+    const activeWhatsapp = siteContact?.whatsapp_phone || WHATSAPP_PHONE;
+
+    const toCardData = (p: DynamicPricingPackage): PackageCardData => ({
+        title: p.title,
+        ctaLabel: p.ctaLabel,
+        ctaMode: p.ctaMode,
+        price: p.price,
+        oldPrice: p.oldPrice || undefined,
+        paymentNote: p.paymentNote,
+        description: p.description || undefined,
+        features: p.features && p.features.length > 0 ? p.features : undefined,
+        footnote: p.footnote || undefined,
+        ribbon: p.ribbon || undefined,
+        borderVariant: p.borderVariant || 'coral',
+        scheduledCourseId: p.scheduledCourseId,
+        keywords: p.keywords || [],
+        whatsappLabel: p.whatsappLabel || `${p.title} (${p.price})`,
+    });
+
+    const dynamicTopNutricion = isNutricion && pricingPackages.length > 0
+        ? pricingPackages.filter((p) => p.sectionGroup === 'top').map(toCardData)
+        : [];
+    const dynamicBottomNutricion = isNutricion && pricingPackages.length > 0
+        ? pricingPackages.filter((p) => p.sectionGroup === 'bottom').map(toCardData)
+        : [];
+    const nutricionTop = dynamicTopNutricion.length > 0 ? dynamicTopNutricion : NUTRICION_TOP_PACKAGES;
+    const nutricionBottom = dynamicBottomNutricion.length > 0 ? dynamicBottomNutricion : NUTRICION_BOTTOM_PACKAGES;
+    const medicinaPackages = isMedicina && pricingPackages.length > 0
+        ? pricingPackages.map(toCardData)
+        : MEDICINA_PACKAGES;
 
     if (isNutricion || isMedicina) {
         const areaName = isNutricion ? 'Nutrición' : 'Medicina';
@@ -869,10 +927,11 @@ export default function CourseLanding({
                             <>
                                 {/* Fila superior: 4 PricingCard con borderVariant="coral" */}
                                 <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                                    {NUTRICION_TOP_PACKAGES.map((pkg) =>
+                                    {nutricionTop.map((pkg) =>
                                         renderPricingCardItem(
                                             pkg,
                                             scheduledCourses,
+                                            activeWhatsapp,
                                         ),
                                     )}
                                 </div>
@@ -880,10 +939,11 @@ export default function CourseLanding({
                                 {/* Fila inferior: 2 cursos completos con borderVariant="navy" + Bloque abierto Mini-Test */}
                                 <div className="mt-8 grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
                                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-6">
-                                        {NUTRICION_BOTTOM_PACKAGES.map((pkg) =>
+                                        {nutricionBottom.map((pkg) =>
                                             renderPricingCardItem(
                                                 pkg,
                                                 scheduledCourses,
+                                                activeWhatsapp,
                                             ),
                                         )}
                                     </div>
@@ -934,10 +994,11 @@ export default function CourseLanding({
                             <>
                                 {/* MEDICINA: 4 tarjetas superiores con borderVariant="coral" */}
                                 <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-                                    {MEDICINA_PACKAGES.map((pkg) =>
+                                    {medicinaPackages.map((pkg) =>
                                         renderPricingCardItem(
                                             pkg,
                                             scheduledCourses,
+                                            activeWhatsapp,
                                         ),
                                     )}
                                 </div>

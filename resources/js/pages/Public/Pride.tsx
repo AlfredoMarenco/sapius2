@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { motion } from 'framer-motion';
 import {
     Award,
@@ -35,6 +35,7 @@ export interface PrideProps {
     prides?: PrideRecord[];
     reviews?: ReviewRecord[];
     scheduledCourses?: ScheduledCourseCandidate[];
+    prideStats?: Array<{ kpi: string; label: string }>;
 }
 
 const PLACEHOLDER_PRIDES: PrideRecord[] = [
@@ -89,7 +90,16 @@ export default function Pride({
     prides = [],
     reviews = [],
     scheduledCourses,
+    prideStats,
 }: PrideProps) {
+    const displayedStats =
+        prideStats && prideStats.length > 0
+            ? prideStats
+            : [
+                  { kpi: '+5', label: 'Premios Nacionales EGEL' },
+                  { kpi: '99.1 %', label: 'aprobación y éxito' },
+                  { kpi: '+2000', label: 'alumnos inscritos' },
+              ];
     const displayedPrides =
         Array.isArray(prides) && prides.length > 0 ? prides : PLACEHOLDER_PRIDES;
     const displayedReviews =
@@ -117,6 +127,41 @@ return img;
         Record<string, boolean>
     >({});
     const [prideFormNotice, setPrideFormNotice] = useState(false);
+    const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
+    const [submittingPride, setSubmittingPride] = useState(false);
+    const [prideForm, setPrideForm] = useState({
+        name: '',
+        headline: '',
+        testimonial: '',
+        email: '',
+        phone: '',
+        rating: 5,
+    });
+    const [prideImage, setPrideImage] = useState<File | null>(null);
+
+    const handlePrideSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        setSubmittingPride(true);
+        const fd = new FormData();
+        fd.append('name', prideForm.name);
+        fd.append('headline', prideForm.headline);
+        fd.append('testimonial', prideForm.testimonial);
+        if (prideForm.email) fd.append('email', prideForm.email);
+        if (prideForm.phone) fd.append('phone', prideForm.phone);
+        fd.append('rating', String(prideForm.rating));
+        if (prideImage) fd.append('image', prideImage);
+
+        router.post('/orgullo-sapius/postular', fd, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setIsSubmitModalOpen(false);
+                setPrideFormNotice(true);
+                setPrideForm({ name: '', headline: '', testimonial: '', email: '', phone: '', rating: 5 });
+                setPrideImage(null);
+            },
+            onFinish: () => setSubmittingPride(false),
+        });
+    };
 
     useEffect(() => {
         if (pridesPaused) {
@@ -215,20 +260,7 @@ return img;
 
                         {/* 3 KPIs Destacados */}
                         <div className="mt-10 grid w-full max-w-3xl grid-cols-1 gap-5 sm:grid-cols-3">
-                            {[
-                                {
-                                    kpi: '+5',
-                                    label: 'Premios Nacionales EGEL',
-                                },
-                                {
-                                    kpi: '99.1 %',
-                                    label: 'aprobación y éxito',
-                                },
-                                {
-                                    kpi: '+2000',
-                                    label: 'alumnos inscritos',
-                                },
-                            ].map((stat) => (
+                            {displayedStats.map((stat) => (
                                 <div
                                     key={stat.label}
                                     className="rounded-2xl border border-[#FF6B52]/45 bg-white/95 px-6 py-5 shadow-[0_12px_30px_-16px_rgba(16,30,51,0.14)]"
@@ -513,21 +545,108 @@ return img;
                         <div className="mt-6 flex flex-col items-center justify-center gap-3">
                             <button
                                 type="button"
-                                onClick={() => setPrideFormNotice(true)}
+                                onClick={() => setIsSubmitModalOpen(true)}
                                 className="inline-flex min-w-[240px] items-center justify-center rounded-full bg-[#FF6B52] px-8 py-3 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#F0563C]"
                             >
                                 Quiero ser parte de Orgullo Sapius
                             </button>
                             {prideFormNotice && (
-                                <p className="text-xs font-medium text-[#101E33]/70">
-                                    El enlace del formulario se habilitará
-                                    próximamente.
+                                <p className="text-xs font-semibold text-emerald-700">
+                                    ¡Gracias! Recibimos tu testimonio y nuestro equipo lo revisará pronto.
                                 </p>
                             )}
                         </div>
                     </div>
                 </div>
             </section>
+
+            {isSubmitModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
+                    <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+                        <div className="flex items-center justify-between">
+                            <h3 className="font-display text-xl font-extrabold text-[#101E33]">
+                                Comparte tu logro en Orgullo Sapius
+                            </h3>
+                            <button
+                                type="button"
+                                onClick={() => setIsSubmitModalOpen(false)}
+                                className="rounded-full px-2.5 py-1 text-sm font-bold text-[#101E33]/60 hover:bg-neutral-100"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                        <form onSubmit={handlePrideSubmit} className="mt-4 space-y-3.5 text-left">
+                            <div>
+                                <label className="text-xs font-bold text-[#101E33]">Nombre completo *</label>
+                                <input
+                                    required
+                                    value={prideForm.name}
+                                    onChange={(e) => setPrideForm({ ...prideForm, name: e.target.value })}
+                                    placeholder="Ej. Dra. Sofía Ramírez"
+                                    className="mt-1 w-full rounded-xl border border-neutral-300 px-3.5 py-2 text-sm"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-bold text-[#101E33]">Examen y resultado / logro *</label>
+                                <input
+                                    required
+                                    value={prideForm.headline}
+                                    onChange={(e) => setPrideForm({ ...prideForm, headline: e.target.value })}
+                                    placeholder="Ej. EGEL Nutrición · Desempeño Sobresaliente"
+                                    className="mt-1 w-full rounded-xl border border-neutral-300 px-3.5 py-2 text-sm"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs font-bold text-[#101E33]">Tu testimonio *</label>
+                                <textarea
+                                    required
+                                    rows={3}
+                                    value={prideForm.testimonial}
+                                    onChange={(e) => setPrideForm({ ...prideForm, testimonial: e.target.value })}
+                                    placeholder="Cuéntanos cómo te ayudó Sapius en tu preparación..."
+                                    className="mt-1 w-full rounded-xl border border-neutral-300 px-3.5 py-2 text-sm"
+                                />
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label className="text-xs font-bold text-[#101E33]">Correo (opcional)</label>
+                                    <input
+                                        type="email"
+                                        value={prideForm.email}
+                                        onChange={(e) => setPrideForm({ ...prideForm, email: e.target.value })}
+                                        className="mt-1 w-full rounded-xl border border-neutral-300 px-3.5 py-2 text-sm"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-xs font-bold text-[#101E33]">Foto (opcional)</label>
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => setPrideImage(e.target.files?.[0] || null)}
+                                        className="mt-1 w-full text-xs"
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsSubmitModalOpen(false)}
+                                    className="rounded-full border border-neutral-300 px-5 py-2 text-xs font-bold text-[#101E33]"
+                                >
+                                    Cancelar
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={submittingPride}
+                                    className="rounded-full bg-[#FF6B52] px-6 py-2 text-xs font-bold text-white hover:bg-[#F0563C]"
+                                >
+                                    {submittingPride ? 'Enviando...' : 'Enviar testimonio'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </LandingLayout>
     );
 }

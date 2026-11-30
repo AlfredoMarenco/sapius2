@@ -7,8 +7,19 @@ import type { PublicFaqItem } from '@/components/public/FaqSection';
 import type { ScheduledCourseCandidate } from '@/components/public/PricingCard';
 import LandingLayout from '@/layouts/LandingLayout';
 
+import type { ProgressiveGroup as FaqBankGroup } from '@/data/faqBank';
+
 export interface FaqPageProps {
     scheduledCourses?: ScheduledCourseCandidate[];
+    faqGroups?: FaqBankGroup[];
+    compactProducts?: Array<{
+        id: number | string;
+        title: string;
+        price: string;
+        paymentNote: string;
+        description?: string | null;
+        customHref?: string | null;
+    }>;
 }
 
 const COMPACT_PRODUCTS = [
@@ -30,7 +41,17 @@ const COMPACT_PRODUCTS = [
     },
 ] as const;
 
-export default function Faq({ scheduledCourses = [] }: FaqPageProps) {
+export default function Faq({ scheduledCourses = [], faqGroups, compactProducts = [] }: FaqPageProps) {
+    const displayedCompactProducts = compactProducts && compactProducts.length > 0
+        ? compactProducts.map((p) => ({
+              id: String(p.id),
+              title: p.title,
+              price: p.price,
+              paymentNote: p.paymentNote,
+              description: p.description || '',
+              href: p.customHref || '/simuladores-medicina',
+          }))
+        : COMPACT_PRODUCTS;
     const [selectedCategory, setSelectedCategory] = useState<
         PublicFaqItem['category'] | null
     >(null);
@@ -50,6 +71,7 @@ export default function Faq({ scheduledCourses = [] }: FaqPageProps) {
             {/* Sección 1: Buscador, Acordeón, Isotipo s. y CTA (Canva Page 6 v297) */}
             <FaqSection
                 progressiveMode={true}
+                groups={faqGroups}
                 headingAs="h1"
                 topPaddingClass="pt-28 pb-16 sm:pt-34 lg:pb-20"
                 ctaHref="#temas-informacion"
@@ -131,7 +153,7 @@ export default function Faq({ scheduledCourses = [] }: FaqPageProps) {
                                 </div>
                             </button>
 
-                            {COMPACT_PRODUCTS.map((item) => (
+                            {displayedCompactProducts.map((item) => (
                                 <Link
                                     key={item.id}
                                     href={item.href}

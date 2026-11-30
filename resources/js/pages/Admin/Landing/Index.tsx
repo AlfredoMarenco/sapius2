@@ -1,9 +1,10 @@
 import { Head, router } from '@inertiajs/react';
-import { Image as ImageIcon, Award, GraduationCap, Plus, Trash2, Edit, BellRing, Sparkles } from 'lucide-react';
+import { Image as ImageIcon, Award, GraduationCap, Plus, Trash2, Edit, BellRing, Sparkles, Tag, HelpCircle, Settings, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import type { MiniTestConfig } from '@/components/public/MiniTestModal';
 import type { ScheduledCourseCandidate } from '@/components/public/PricingCard';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -19,7 +20,14 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
+import { LandingAdminNav } from './LandingAdminNav';
 import { MiniTestConfigManager } from './MiniTest';
+import { PublicFaqsManager } from './PublicFaqsManager';
+import type { AdminFaqItem } from './PublicFaqsManager';
+import { PublicPackagesManager } from './PublicPackagesManager';
+import type { AdminPricingPackage } from './PublicPackagesManager';
+import { PublicSiteSettingsManager } from './PublicSiteSettingsManager';
+import type { SiteSettingsPayload } from './PublicSiteSettingsManager';
 
 interface Slide {
     id: number;
@@ -45,12 +53,29 @@ interface Teacher {
     position: number;
 }
 
+interface PrideSubmissionItem {
+    id: number;
+    name: string;
+    email: string | null;
+    phone: string | null;
+    headline: string;
+    testimonial: string;
+    rating: number;
+    img: string | null;
+    status: string;
+    created_at: string;
+}
+
 interface Props {
     slides: Slide[];
     prides: Pride[];
     teachers: Teacher[];
     miniTestConfig?: MiniTestConfig;
     scheduledCourses?: ScheduledCourseCandidate[];
+    pricingPackages?: AdminPricingPackage[];
+    faqs?: AdminFaqItem[];
+    siteSettings?: SiteSettingsPayload;
+    prideSubmissions?: PrideSubmissionItem[];
 }
 
 export default function LandingConfigIndex({
@@ -59,6 +84,10 @@ export default function LandingConfigIndex({
     teachers = [],
     miniTestConfig,
     scheduledCourses = [],
+    pricingPackages = [],
+    faqs = [],
+    siteSettings,
+    prideSubmissions = [],
 }: Props) {
     // Slides state
     const [isUploadSlideOpen, setIsUploadSlideOpen] = useState(false);
@@ -261,15 +290,34 @@ return path;
                     </Button>
                 </div>
 
-                <Tabs defaultValue="slides" className="space-y-6">
+                <LandingAdminNav active="slides" />
+
+                <Tabs defaultValue="packages" className="space-y-6">
                     <TabsList className="bg-neutral-100 dark:bg-neutral-800 p-1 rounded-xl flex-wrap h-auto">
+                        <TabsTrigger value="packages" className="flex items-center gap-2">
+                            <Tag className="w-4 h-4 text-[#FF6B52]" />
+                            Paquetes y Precios ({pricingPackages.length})
+                        </TabsTrigger>
+                        <TabsTrigger value="faqs" className="flex items-center gap-2">
+                            <HelpCircle className="w-4 h-4" />
+                            FAQs ({faqs.length})
+                        </TabsTrigger>
+                        <TabsTrigger value="site-settings" className="flex items-center gap-2">
+                            <Settings className="w-4 h-4" />
+                            Contacto, KPIs y Legales
+                        </TabsTrigger>
                         <TabsTrigger value="slides" className="flex items-center gap-2">
                             <ImageIcon className="w-4 h-4" />
-                            Slides Principales ({slides.length})
+                            Slides ({slides.length})
                         </TabsTrigger>
                         <TabsTrigger value="prides" className="flex items-center gap-2">
                             <Award className="w-4 h-4" />
                             Orgullo Sapius ({prides.length})
+                            {prideSubmissions.filter((s) => s.status === 'pending').length > 0 && (
+                                <Badge className="ml-1 bg-[#FF6B52] text-white text-[10px]">
+                                    {prideSubmissions.filter((s) => s.status === 'pending').length}
+                                </Badge>
+                            )}
                         </TabsTrigger>
                         <TabsTrigger value="teachers" className="flex items-center gap-2">
                             <GraduationCap className="w-4 h-4" />
@@ -277,9 +325,24 @@ return path;
                         </TabsTrigger>
                         <TabsTrigger value="mini-test" className="flex items-center gap-2">
                             <Sparkles className="w-4 h-4 text-[#FF6B52]" />
-                            Mini-Test Vocacional
+                            Mini-Test
                         </TabsTrigger>
                     </TabsList>
+
+                    {/* PACKAGES TAB */}
+                    <TabsContent value="packages" className="space-y-5">
+                        <PublicPackagesManager packages={pricingPackages} scheduledCourses={scheduledCourses} />
+                    </TabsContent>
+
+                    {/* FAQS TAB */}
+                    <TabsContent value="faqs" className="space-y-5">
+                        <PublicFaqsManager faqs={faqs} />
+                    </TabsContent>
+
+                    {/* SITE SETTINGS TAB */}
+                    <TabsContent value="site-settings" className="space-y-5">
+                        {siteSettings && <PublicSiteSettingsManager settings={siteSettings} />}
+                    </TabsContent>
 
                     {/* SLIDES TAB */}
                     <TabsContent value="slides" className="space-y-5">
@@ -339,6 +402,71 @@ return path;
 
                     {/* PRIDES TAB */}
                     <TabsContent value="prides" className="space-y-5">
+                        {prideSubmissions.length > 0 && (
+                            <Card className="border-[#FF6B52]/40 bg-[#FFF7F2]/40 dark:bg-neutral-900">
+                                <CardHeader className="pb-3">
+                                    <CardTitle className="text-base flex items-center gap-2">
+                                        <Award className="w-4 h-4 text-[#FF6B52]" />
+                                        Bandeja de Solicitudes "Quiero ser parte de Orgullo Sapius"
+                                    </CardTitle>
+                                    <CardDescription className="text-xs">
+                                        Revisa los testimonios enviados desde la landing pública y publícalos con un clic.
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    {prideSubmissions.map((sub) => (
+                                        <div key={sub.id} className="rounded-xl border bg-white dark:bg-neutral-950 p-4 space-y-2.5">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div>
+                                                    <div className="font-bold text-sm">{sub.name}</div>
+                                                    <div className="text-xs text-[#FF6B52] font-semibold">{sub.headline}</div>
+                                                    {(sub.email || sub.phone) && (
+                                                        <div className="text-[11px] text-neutral-400">{[sub.email, sub.phone].filter(Boolean).join(' • ')}</div>
+                                                    )}
+                                                </div>
+                                                <Badge variant={sub.status === 'approved' ? 'default' : 'secondary'} className="text-[10px]">
+                                                    {sub.status === 'approved' ? 'Publicado' : 'Pendiente'}
+                                                </Badge>
+                                            </div>
+                                            <p className="text-xs text-neutral-600 dark:text-neutral-300 bg-neutral-50 dark:bg-neutral-900 p-2.5 rounded-lg">
+                                                "{sub.testimonial}"
+                                            </p>
+                                            <div className="flex items-center justify-end gap-2 pt-1">
+                                                {sub.status !== 'approved' && (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1"
+                                                        onClick={() =>
+                                                            router.post(`/admin/configuraciones/pride-submissions/${sub.id}/approve`, {}, {
+                                                                preserveScroll: true,
+                                                                onSuccess: () => toast.success('Publicado en Orgullo Sapius.'),
+                                                            })
+                                                        }
+                                                    >
+                                                        <CheckCircle2 className="w-3.5 h-3.5" /> Aprobar y Publicar
+                                                    </Button>
+                                                )}
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="ghost"
+                                                    className="h-8 text-red-600 hover:text-red-700 text-xs"
+                                                    onClick={() => {
+                                                        if (confirm('¿Eliminar esta solicitud?')) {
+                                                            router.delete(`/admin/configuraciones/pride-submissions/${sub.id}`, { preserveScroll: true });
+                                                        }
+                                                    }}
+                                                >
+                                                    <Trash2 className="w-3.5 h-3.5" />
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </CardContent>
+                            </Card>
+                        )}
+
                         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                             <div>
                                 <h3 className="text-base sm:text-lg font-semibold text-[#101E33] dark:text-neutral-100">

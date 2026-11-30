@@ -8,9 +8,18 @@ import LandingLayout from '@/layouts/LandingLayout';
 
 export interface ContactProps {
     scheduledCourses?: ScheduledCourseCandidate[];
+    contactSettings?: Record<string, string>;
 }
 
-export default function Contact({ scheduledCourses }: ContactProps) {
+export default function Contact({ scheduledCourses, contactSettings }: ContactProps) {
+    const whatsappPhone = (contactSettings?.whatsapp_phone || WHATSAPP_PHONE).replace(/\D/g, '') || WHATSAPP_PHONE;
+    const displayPhone = contactSettings?.display_phone || '+ 52 999 298 8744';
+    const emailSales = contactSettings?.email_sales || 'contacto@sapius.com.mx';
+    const emailSupport = contactSettings?.email_support || 'alumnos@sapius.com.mx';
+    const weekdaysHours = contactSettings?.schedule_weekdays_hours || '8:00 a.m. - 6:00 p.m.';
+    const weekendsHours = contactSettings?.schedule_weekends_hours || '8:00 a.m. - 2:00 p.m.';
+    const facebookUrl = contactSettings?.facebook_url || 'https://www.facebook.com/Sapius-latinoam%C3%A9rica-104931991400060';
+    const instagramUrl = contactSettings?.instagram_url || 'https://www.instagram.com/sapius_latinoamerica/';
     return (
         <LandingLayout scheduledCourses={scheduledCourses}>
             <Head title="Contacto — Sapius" />
@@ -86,11 +95,11 @@ export default function Contact({ scheduledCourses }: ContactProps) {
                                 <div className="mt-5 space-y-3.5 text-sm leading-relaxed text-[#101E33]/90">
                                     <div>
                                         <p>Lunes a Viernes:</p>
-                                        <p>8:00 a.m. - 6:00 p.m.</p>
+                                        <p>{weekdaysHours}</p>
                                     </div>
                                     <div>
                                         <p>Sábado y Domingo:</p>
-                                        <p>8:00 a.m. - 2:00 p.m.</p>
+                                        <p>{weekendsHours}</p>
                                     </div>
                                 </div>
                             </div>
@@ -131,10 +140,10 @@ export default function Contact({ scheduledCourses }: ContactProps) {
                                             Nuevo ingreso, pagos y facturación:
                                         </p>
                                         <a
-                                            href="mailto:contacto@sapius.com.mx"
+                                            href={`mailto:${emailSales}`}
                                             className="transition-colors hover:text-[#FF6B52]"
                                         >
-                                            contacto@sapius.com.mx
+                                            {emailSales}
                                         </a>
                                     </div>
                                     <div>
@@ -142,10 +151,10 @@ export default function Contact({ scheduledCourses }: ContactProps) {
                                             Dudas, temas, academia:
                                         </p>
                                         <a
-                                            href="mailto:alumnos@sapius.com.mx"
+                                            href={`mailto:${emailSupport}`}
                                             className="transition-colors hover:text-[#FF6B52]"
                                         >
-                                            alumnos@sapius.com.mx
+                                            {emailSupport}
                                         </a>
                                     </div>
                                 </div>
@@ -175,7 +184,7 @@ export default function Contact({ scheduledCourses }: ContactProps) {
                                 </div>
 
                                 <div className="mt-5 space-y-1.5 text-sm leading-relaxed text-[#101E33]/90">
-                                    <p>+ 52 999 298 8744</p>
+                                    <p>{displayPhone}</p>
                                     <p>
                                         Atención directa para dudas sobre
                                         cursos.
@@ -185,7 +194,7 @@ export default function Contact({ scheduledCourses }: ContactProps) {
 
                             <div className="mt-6">
                                 <a
-                                    href={`tel:+${WHATSAPP_PHONE}`}
+                                    href={`tel:+${whatsappPhone}`}
                                     className="inline-flex w-full items-center justify-center rounded-full bg-[#06C156] px-7 py-2.5 text-[15px] font-medium text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#05A84B] sm:w-[220px]"
                                 >
                                     Llamar ahora
@@ -217,7 +226,7 @@ export default function Contact({ scheduledCourses }: ContactProps) {
                                 </div>
 
                                 <div className="mt-5 space-y-1.5 text-sm leading-relaxed text-[#101E33]/90">
-                                    <p>+ 52 999 298 8744</p>
+                                    <p>{displayPhone}</p>
                                     <p>
                                         Atención directa para dudas sobre
                                         cursos.
@@ -227,7 +236,7 @@ export default function Contact({ scheduledCourses }: ContactProps) {
 
                             <div className="mt-6">
                                 <a
-                                    href={`https://api.whatsapp.com/send?phone=${WHATSAPP_PHONE}&text=Hola%20Sapius%2C%20tengo%20dudas%20sobre%20sus%20cursos.`}
+                                    href={`https://api.whatsapp.com/send?phone=${whatsappPhone}&text=Hola%20Sapius%2C%20tengo%20dudas%20sobre%20sus%20cursos.`}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="inline-flex w-full items-center justify-center rounded-full bg-[#06C156] px-7 py-2.5 text-[15px] font-medium text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#05A84B] sm:w-[220px]"
@@ -261,14 +270,14 @@ export default function Contact({ scheduledCourses }: ContactProps) {
                                 </div>
 
                                 <div className="mt-5 space-y-1.5 text-sm leading-relaxed text-[#101E33]/90">
-                                    <p>+ 52 999 298 8744</p>
+                                    <p>{displayPhone}</p>
                                     <p>Visita nuestra fanpage y síguenos.</p>
                                 </div>
                             </div>
 
                             <div className="mt-6">
                                 <a
-                                    href="https://www.facebook.com/Sapius-latinoam%C3%A9rica-104931991400060"
+                                    href={facebookUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="inline-flex w-full items-center justify-center rounded-full bg-[#0A4DA6] px-7 py-2.5 text-[15px] font-medium text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#083E87] sm:w-[220px]"
@@ -314,14 +323,14 @@ export default function Contact({ scheduledCourses }: ContactProps) {
                                 </div>
 
                                 <div className="mt-5 space-y-1.5 text-sm leading-relaxed text-[#101E33]/90">
-                                    <p>+ 52 999 298 8744</p>
+                                    <p>{displayPhone}</p>
                                     <p>Visita nuestra cuenta y síguenos.</p>
                                 </div>
                             </div>
 
                             <div className="mt-6">
                                 <a
-                                    href="https://www.instagram.com/sapius_latinoamerica/"
+                                    href={instagramUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="inline-flex w-full items-center justify-center rounded-full bg-[#C11F7E] px-7 py-2.5 text-[15px] font-medium text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#A6196B] sm:w-[220px]"

@@ -14,6 +14,7 @@ import type { FaqItem } from '@/components/public/FaqAccordion';
 import PlusGridPattern from '@/components/public/PlusGridPattern';
 import { SapiusIsotype } from '@/components/public/SapiusLogo';
 import { PROGRESSIVE_FAQ_GROUPS } from '@/data/faqBank';
+import type { ProgressiveGroup as FaqBankGroup } from '@/data/faqBank';
 
 export interface PublicFaqItem extends FaqItem {
     category: 'antes-de-comprar' | 'cursos' | 'acceso';
@@ -63,6 +64,7 @@ export interface FaqSectionProps {
     activeCategory?: PublicFaqItem['category'] | null;
     onClearCategory?: () => void;
     progressiveMode?: boolean;
+    groups?: FaqBankGroup[];
 }
 
 interface ProgressiveCategory {
@@ -173,7 +175,9 @@ export function FaqSection({
     activeCategory = null,
     onClearCategory,
     progressiveMode = false,
+    groups,
 }: FaqSectionProps) {
+    const activeGroups = groups && groups.length > 0 ? groups : PROGRESSIVE_FAQ_GROUPS;
     const [searchQuery, setSearchQuery] = useState('');
     const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
     const [activeCategoryId, setActiveCategoryId] = useState<string | null>(
@@ -312,7 +316,7 @@ export function FaqSection({
                         <div className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
                             {/* Mitad izquierda: 3 tarjetas principales apiladas verticalmente */}
                             <div className="space-y-4 lg:col-span-6">
-                                {PROGRESSIVE_FAQ_GROUPS.map((group) => {
+                                {activeGroups.map((group) => {
                                     const Icon =
                                         group.id === 'antes-de-comprar'
                                             ? ShoppingBag
@@ -464,7 +468,7 @@ export function FaqSection({
                                         transition={{ duration: 0.25 }}
                                         className="space-y-6"
                                     >
-                                        {PROGRESSIVE_FAQ_GROUPS.filter(
+                                        {activeGroups.filter(
                                             (g) => g.id === activeGroupId,
                                         ).map((group) => (
                                             <div

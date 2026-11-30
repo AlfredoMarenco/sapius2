@@ -34,6 +34,22 @@ export interface GuiasLandingProps {
     manageableCards?: ManageableGuiaItem[];
     cards?: ManageableGuiaItem[];
     manageableGuias?: ManageableGuiaItem[];
+    pricingPackages?: Array<{
+        id: number | string;
+        title: string;
+        ribbon?: string | null;
+        ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+        ctaMode: 'buy' | 'waitlist' | 'presale' | 'whatsapp';
+        price: string;
+        oldPrice?: string | null;
+        paymentNote: string;
+        description?: string | null;
+        features?: string[];
+        borderVariant?: 'coral' | 'navy';
+        scheduledCourseId?: number | null;
+        keywords?: string[];
+        whatsappLabel?: string | null;
+    }>;
 }
 
 function normalizeStr(value: string): string {
@@ -137,6 +153,7 @@ export default function GuiasLanding({
     manageableCards = [],
     cards = [],
     manageableGuias = [],
+    pricingPackages = [],
 }: GuiasLandingProps) {
     const isNutricion = normalizeStr(area) === 'nutricion';
     const areaDisplay = isNutricion ? 'Nutrición' : 'Medicina';
@@ -152,9 +169,26 @@ export default function GuiasLanding({
               ? cards
               : manageableGuias;
 
-    const officialPackages = isNutricion
-        ? NUTRICION_GUIA_PACKAGES
-        : MEDICINA_GUIA_PACKAGES;
+    const officialPackages: Array<OfficialGuiaPackage & { scheduledCourseId?: number | null }> =
+        pricingPackages && pricingPackages.length > 0
+            ? pricingPackages.map((p) => ({
+                  title: p.title,
+                  ribbon: p.ribbon || undefined,
+                  ctaLabel: p.ctaLabel,
+                  mode: p.ctaMode === 'whatsapp' ? 'presale' : p.ctaMode,
+                  price: p.price,
+                  oldPrice: p.oldPrice || undefined,
+                  paymentNote: p.paymentNote,
+                  description: p.description || undefined,
+                  features: p.features && p.features.length > 0 ? p.features : undefined,
+                  borderVariant: p.borderVariant ?? 'coral',
+                  scheduledCourseId: p.scheduledCourseId,
+                  keywords: p.keywords ?? [],
+                  whatsappLabel: p.whatsappLabel || `${p.title} (${p.price})`,
+              }))
+            : isNutricion
+              ? NUTRICION_GUIA_PACKAGES
+              : MEDICINA_GUIA_PACKAGES;
 
     return (
         <LandingLayout scheduledCourses={allCourses}>

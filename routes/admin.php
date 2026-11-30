@@ -193,6 +193,22 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::match(['delete', 'post'], '/configuraciones/teacher/{teacher}/delete', [LandingConfigController::class, 'deleteTeacher'])->name('configuracion.teacher.delete');
     Route::post('/configuraciones/trigger-reminders', [LandingConfigController::class, 'triggerOverdueReminders'])->name('configuracion.trigger-reminders');
 
+    // CMS Landing Unificado: Paquetes, FAQs, Ajustes del Sitio y Solicitudes Orgullo Sapius
+    Route::post('/configuraciones/packages', [LandingConfigController::class, 'storePackage'])->name('configuracion.packages.store');
+    Route::put('/configuraciones/packages/{package}', [LandingConfigController::class, 'updatePackage'])->name('configuracion.packages.update');
+    Route::delete('/configuraciones/packages/{package}', [LandingConfigController::class, 'deletePackage'])->name('configuracion.packages.delete');
+    Route::post('/configuraciones/packages/reset', [LandingConfigController::class, 'resetPackages'])->name('configuracion.packages.reset');
+
+    Route::post('/configuraciones/faqs', [LandingConfigController::class, 'storeFaq'])->name('configuracion.faqs.store');
+    Route::put('/configuraciones/faqs/{faq}', [LandingConfigController::class, 'updateFaq'])->name('configuracion.faqs.update');
+    Route::delete('/configuraciones/faqs/{faq}', [LandingConfigController::class, 'deleteFaq'])->name('configuracion.faqs.delete');
+    Route::post('/configuraciones/faqs/reset', [LandingConfigController::class, 'resetFaqs'])->name('configuracion.faqs.reset');
+
+    Route::post('/configuraciones/site-settings', [LandingConfigController::class, 'updateSiteSettings'])->name('configuracion.site-settings.update');
+
+    Route::post('/configuraciones/pride-submissions/{submission}/approve', [LandingConfigController::class, 'approvePrideSubmission'])->name('configuracion.pride-submissions.approve');
+    Route::delete('/configuraciones/pride-submissions/{submission}', [LandingConfigController::class, 'deletePrideSubmission'])->name('configuracion.pride-submissions.delete');
+
     // Reviews (Legacy URL: /admin/reviews)
     Route::resource('reviews', LandingReviewController::class);
 

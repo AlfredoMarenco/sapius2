@@ -14,6 +14,9 @@ Route::get('/preguntas-frecuentes', [LandingController::class, 'faq'])->name('pu
 Route::get('/grupos-y-paquetes', [LandingController::class, 'groupsPackages'])->name('public.groups');
 Route::get('/nosotros', [LandingController::class, 'about'])->name('public.about');
 Route::get('/orgullo-sapius', [LandingController::class, 'pride'])->name('public.pride');
+Route::post('/orgullo-sapius/postular', [LandingController::class, 'submitPride'])
+    ->middleware('throttle:10,1')
+    ->name('public.pride.submit');
 Route::get('/contacto', [LandingController::class, 'contact'])->name('public.contact');
 Route::post('/contacto', [LandingController::class, 'sendContact'])
     ->middleware('throttle:10,1')

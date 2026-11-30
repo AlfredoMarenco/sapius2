@@ -9,11 +9,16 @@ use App\Models\ManageableGuiaNutrition;
 use App\Models\ManageableSimulatorMedicine;
 use App\Models\ManageableSimulatorNutrition;
 use App\Models\Pride;
+use App\Models\PublicPrideSubmission;
 use App\Models\Review;
 use App\Models\ScheduledCourse;
 use App\Models\Slide;
 use App\Models\Teacher;
 use App\Rules\ValidRecaptcha;
+use App\Services\PublicCatalogService;
+use App\Services\PublicFaqService;
+use App\Services\PublicSiteSettingsService;
+use App\Traits\OptimizesImages;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +33,8 @@ use Throwable;
 
 class LandingController extends Controller
 {
+    use OptimizesImages;
+
     /**
      * Execute a database query defensively so missing optional tables in SQLite tests
      * gracefully return an empty collection (200 OK) without altering any DB schema.
@@ -307,6 +314,8 @@ class LandingController extends Controller
             'teachers' => $this->formatPublicTeachers(),
             'reviews' => $this->formatPublicReviews(6),
             'scheduledCourses' => $this->activeScheduledCourses(lightweight: true),
+            'kpis' => app(PublicSiteSettingsService::class)->getGroup('kpis')['home_experience'] ?? [],
+            'faqGroups' => app(PublicFaqService::class)->getProgressiveGroups(),
         ]);
     }
 
@@ -344,6 +353,8 @@ class LandingController extends Controller
 
         return Inertia::render('Public/Faq', [
             'scheduledCourses' => $this->activeScheduledCourses(lightweight: true),
+            'faqGroups' => app(PublicFaqService::class)->getProgressiveGroups(),
+            'compactProducts' => app(PublicCatalogService::class)->getPackagesForScope('faq-compact'),
         ]);
     }
 
@@ -364,10 +375,16 @@ class LandingController extends Controller
             return $redirect;
         }
 
+        $scope = $slug === 'egel-plus-nutricion'
+            ? 'egel-nutricion'
+            : ($slug === 'egel-plus-medicina' ? 'egel-medicina' : null);
+
         return Inertia::render('Public/CourseLanding', [
             'slug' => $slug,
             'reviews' => $this->formatPublicReviews(6),
             'scheduledCourses' => $this->activeScheduledCourses(),
+            'pricingPackages' => $scope ? app(PublicCatalogService::class)->getPackagesForScope($scope) : [],
+            'siteContact' => app(PublicSiteSettingsService::class)->getGroup('contact'),
         ]);
     }
 
@@ -389,6 +406,9 @@ class LandingController extends Controller
             'guias' => $guias,
             'scheduledCourses' => $scheduledCourses,
             'manageableCards' => $manageableCards,
+            'pricingPackages' => app(PublicCatalogService::class)->getPackagesForScope(
+                $normalizedArea === 'nutricion' ? 'guias-nutricion' : 'guias-medicina'
+            ),
         ]);
     }
 
@@ -410,6 +430,9 @@ class LandingController extends Controller
             'simuladores' => $simuladores,
             'scheduledCourses' => $scheduledCourses,
             'manageableCards' => $manageableCards,
+            'pricingPackages' => app(PublicCatalogService::class)->getPackagesForScope(
+                $normalizedArea === 'nutricion' ? 'simuladores-nutricion' : 'simuladores-medicina'
+            ),
         ]);
     }
 
@@ -435,7 +458,45 @@ class LandingController extends Controller
             'prides' => $this->formatPublicPrides(),
             'reviews' => $this->formatPublicReviews(12),
             'scheduledCourses' => $this->activeScheduledCourses(lightweight: true),
+            'prideStats' => app(PublicSiteSettingsService::class)->getGroup('kpis')['pride_stats'] ?? [],
         ]);
+    }
+
+    public function submitPride(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:180'],
+            'headline' => ['required', 'string', 'max:255'],
+            'testimonial' => ['required', 'string', 'max:2000'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+            'rating' => ['nullable', 'integer', 'min:1', 'max:5'],
+            'image' => ['nullable', 'image', 'max:4096'],
+        ], [
+            'name.required' => 'Por favor ingresa tu nombre completo.',
+            'headline.required' => 'Indica tu examen, carrera o logro obtenido.',
+            'testimonial.required' => 'Cuéntanos brevemente tu experiencia con Sapius.',
+        ]);
+
+        if (Schema::hasTable('public_pride_submissions')) {
+            $imgUrl = null;
+            if ($request->hasFile('image')) {
+                $imgUrl = $this->optimizeAndStoreImage($request->file('image'), 'prides');
+            }
+
+            PublicPrideSubmission::create([
+                'name' => trim(strip_tags($validated['name'])),
+                'headline' => trim(strip_tags($validated['headline'])),
+                'testimonial' => trim(strip_tags($validated['testimonial'])),
+                'email' => isset($validated['email']) ? trim(strip_tags($validated['email'])) : null,
+                'phone' => isset($validated['phone']) ? trim(strip_tags($validated['phone'])) : null,
+                'rating' => (int) ($validated['rating'] ?? 5),
+                'img' => $imgUrl,
+                'status' => 'pending',
+            ]);
+        }
+
+        return redirect()->back()->with('success', '¡Muchas gracias por compartir tu logro! Nuestro equipo revisará tu testimonio para publicarlo en Orgullo Sapius.');
     }
 
     public function contact(): Response|RedirectResponse
@@ -446,6 +507,7 @@ class LandingController extends Controller
 
         return Inertia::render('Public/Contact', [
             'scheduledCourses' => $this->activeScheduledCourses(lightweight: true),
+            'contactSettings' => app(PublicSiteSettingsService::class)->getGroup('contact'),
         ]);
     }
 
@@ -506,9 +568,12 @@ class LandingController extends Controller
             return $redirect;
         }
 
+        $legalDocs = app(PublicSiteSettingsService::class)->getGroup('legal');
+
         return Inertia::render('Public/Legal', [
             'type' => $type,
             'scheduledCourses' => $this->activeScheduledCourses(lightweight: true),
+            'legalDoc' => $legalDocs[$type] ?? $legalDocs['privacidad'] ?? null,
         ]);
     }
 }

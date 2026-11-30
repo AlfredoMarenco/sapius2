@@ -6,6 +6,12 @@ import LandingLayout from '@/layouts/LandingLayout';
 
 export interface LegalProps {
     type: string;
+    legalDoc?: {
+        badge: string;
+        title: string;
+        subtitle: string;
+        sections: LegalSection[];
+    } | null;
 }
 
 interface LegalSection {
@@ -100,8 +106,8 @@ const LEGAL_DOCUMENTS: Record<string, LegalDocumentConfig> = {
     },
 };
 
-export default function Legal({ type }: LegalProps) {
-    const doc = LEGAL_DOCUMENTS[type] ?? {
+export default function Legal({ type, legalDoc }: LegalProps) {
+    const baseDoc = LEGAL_DOCUMENTS[type] ?? {
         badge: 'Información Institucional',
         title: 'Información Legal',
         subtitle:
@@ -109,6 +115,16 @@ export default function Legal({ type }: LegalProps) {
         icon: <ShieldCheck className="h-6 w-6 text-[#FF6B52]" />,
         sections: LEGAL_DOCUMENTS.privacidad.sections,
     };
+
+    const doc = legalDoc
+        ? {
+              ...baseDoc,
+              badge: legalDoc.badge || baseDoc.badge,
+              title: legalDoc.title || baseDoc.title,
+              subtitle: legalDoc.subtitle || baseDoc.subtitle,
+              sections: legalDoc.sections?.length ? legalDoc.sections : baseDoc.sections,
+          }
+        : baseDoc;
 
     return (
         <LandingLayout>

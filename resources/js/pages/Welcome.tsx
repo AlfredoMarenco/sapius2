@@ -10,8 +10,12 @@ import type { ScheduledCourseCandidate } from '@/components/public/PricingCard';
 import { SapiusIsotype } from '@/components/public/SapiusLogo';
 import LandingLayout from '@/layouts/LandingLayout';
 
+import type { ProgressiveGroup as FaqBankGroup } from '@/data/faqBank';
+
 export interface WelcomeProps {
     scheduledCourses?: ScheduledCourseCandidate[];
+    kpis?: Array<{ value: string; line1: string; line2: string }>;
+    faqGroups?: FaqBankGroup[];
 }
 
 const EXPERIENCE_KPIS = [
@@ -191,7 +195,19 @@ const SUMA_STEPS = [
     },
 ];
 
-export default function Welcome({ scheduledCourses }: WelcomeProps) {
+export default function Welcome({ scheduledCourses, kpis, faqGroups }: WelcomeProps) {
+    const displayedKpis = EXPERIENCE_KPIS.map((item, idx) => {
+        const dynamic = kpis?.[idx];
+        if (!dynamic) {
+            return item;
+        }
+
+        return {
+            ...item,
+            value: dynamic.value || item.value,
+            lines: [dynamic.line1 || item.lines[0], dynamic.line2 || item.lines[1]],
+        };
+    });
 
     return (
         <LandingLayout scheduledCourses={scheduledCourses}>
@@ -438,7 +454,7 @@ export default function Welcome({ scheduledCourses }: WelcomeProps) {
                     </motion.h2>
 
                     <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 md:grid-cols-5">
-                        {EXPERIENCE_KPIS.map((kpi, idx) => (
+                        {displayedKpis.map((kpi, idx) => (
                             <motion.div
                                 key={kpi.value}
                                 initial={{ opacity: 0, y: 16 }}
@@ -963,6 +979,7 @@ export default function Welcome({ scheduledCourses }: WelcomeProps) {
                ========================================================= */}
             <FaqSection
                 progressiveMode={true}
+                groups={faqGroups}
                 headingAs="h2"
                 subtitle="Encuentra información sobre nuestros cursos, metodología y proceso de preparación para el EGEL Plus."
                 ctaHref="/preguntas-frecuentes"
