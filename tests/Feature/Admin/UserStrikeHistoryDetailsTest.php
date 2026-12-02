@@ -11,9 +11,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
-use Tests\TestCase;
-
-uses(TestCase::class);
 
 beforeEach(function () {
     Schema::dropIfExists('user_strike_histories');
@@ -229,7 +226,7 @@ test('admin user show returns both structured v2 and legacy plain-text strike hi
         ]),
     ]);
 
-    $response = $this->actingAs($admin)->get("/admin/users/{$student->id}");
+    $response = $this->actingAs($admin)->get("/admin/users/{$student->id}/view");
 
     $response->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('Admin/Users/Show')
