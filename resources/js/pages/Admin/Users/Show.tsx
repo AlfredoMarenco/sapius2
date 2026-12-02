@@ -1,10 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Shield, AlertTriangle, Rocket } from 'lucide-react';
+import { ArrowLeft, Shield, AlertTriangle, Rocket, Keyboard, MapPin, History } from 'lucide-react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
+import { type AdminStrikeItem, splitComboKeys } from '@/lib/strike-details';
 
 interface UserDetailProps {
     user: {
@@ -30,9 +33,23 @@ interface UserDetailProps {
         status: string;
         created_at: string;
     }>;
+    strikeHistory?: AdminStrikeItem[];
 }
 
-export default function UserShow({ user, enrollments = [] }: UserDetailProps) {
+export default function UserShow({ user, enrollments = [], strikeHistory = [] }: UserDetailProps) {
+    const [strikeFilter, setStrikeFilter] = useState<'all' | 'retro' | 'capture' | 'keys'>('all');
+
+    const filteredStrikes = strikeHistory.filter((item) => {
+        if (strikeFilter === 'retro') return item.grave_block || item.feedback_mode;
+        if (strikeFilter === 'capture') {
+            const a = item.action.toLowerCase();
+            return a.includes('devtools') || a.includes('f12') || a.includes('print') || a.includes('screenshot') || a.includes('snipping') || a.includes('capture');
+        }
+        if (strikeFilter === 'keys') {
+            return Boolean(item.combo || item.key || item.code);
+        }
+        return true;
+    });
     return (
         <>
             <Head title={`Expediente: ${user.name}`} />
@@ -180,6 +197,166 @@ export default function UserShow({ user, enrollments = [] }: UserDetailProps) {
                                         </Button>
                                     </div>
                                 )}
+
+                                <Separator />
+
+                                <div className="space-y-3">
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div className="flex items-center gap-2">
+                                            <History className="w-4 h-4 text-[#101E33] dark:text-neutral-200" />
+                                            <h4 className="text-sm font-bold text-[#101E33] dark:text-neutral-100">
+                                                Historial Detallado de Strikes y Teclas ({strikeHistory.length})
+                                            </h4>
+                                        </div>
+                                        {strikeHistory.length > 0 && (
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {([
+                                                    { id: 'all', label: 'Todos' },
+                                                    { id: 'retro', label: 'Bloqueo Retro' },
+                                                    { id: 'capture', label: 'Capturas / DevTools' },
+                                                    { id: 'keys', label: 'Teclas' },
+                                                ] as const).map((tab) => (
+                                                    <Button
+                                                        key={tab.id}
+                                                        type="button"
+                                                        size="sm"
+                                                        variant={strikeFilter === tab.id ? 'default' : 'outline'}
+                                                        className="h-7 px-2.5 text-[11px] rounded-lg"
+                                                        onClick={() => setStrikeFilter(tab.id)}
+                                                    >
+                                                        {tab.label}
+                                                    </Button>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {filteredStrikes.length === 0 ? (
+                                        <div className="p-6 text-center rounded-2xl border border-dashed border-slate-200 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-900/50">
+                                            <p className="text-xs font-medium text-slate-500">
+                                                {strikeHistory.length === 0
+                                                    ? 'No hay infracciones o strikes registrados para este usuario.'
+                                                    : 'No hay registros que coincidan con el filtro seleccionado.'}
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className="rounded-xl border border-slate-200/80 dark:border-neutral-800 overflow-x-auto">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow className="bg-slate-50 dark:bg-neutral-900">
+                                                        <TableHead className="text-[11px] font-bold whitespace-nowrap">Fecha / Hora</TableHead>
+                                                        <TableHead className="text-[11px] font-bold">Tecla Presionada</TableHead>
+                                                        <TableHead className="text-[11px] font-bold">Dónde ocurrió</TableHead>
+                                                        <TableHead className="text-[11px] font-bold">Acción / Puntos / Entorno</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {filteredStrikes.map((item) => {
+                                                        const keyParts = splitComboKeys(item.combo);
+                                                        return (
+                                                            <TableRow key={item.id} className="align-top">
+                                                                <TableCell className="text-xs text-slate-600 dark:text-neutral-400 whitespace-nowrap">
+                                                                    {item.created_at_formatted || item.created_at || '—'}
+                                                                </TableCell>
+                                                                <TableCell className="text-xs space-y-1.5 min-w-[160px]">
+                                                                    {keyParts.length > 0 ? (
+                                                                        <div className="flex flex-wrap items-center gap-1">
+                                                                            {keyParts.map((k, idx) => (
+                                                                                <span key={`${item.id}-k-${idx}`} className="inline-flex items-center gap-1">
+                                                                                    {idx > 0 && <span className="text-slate-400 text-[10px]">+</span>}
+                                                                                    <kbd className="rounded bg-slate-100 dark:bg-neutral-800 border border-slate-300 dark:border-neutral-700 px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-800 dark:text-neutral-100">
+                                                                                        {k}
+                                                                                    </kbd>
+                                                                                </span>
+                                                                            ))}
+                                                                        </div>
+                                                                    ) : (
+                                                                        <span className="inline-flex items-center gap-1 text-slate-400">
+                                                                            <Keyboard className="w-3.5 h-3.5" />
+                                                                            Sin tecla registrada
+                                                                        </span>
+                                                                    )}
+                                                                    {(item.code || item.key) && (
+                                                                        <div className="font-mono text-[10px] text-slate-400">
+                                                                            {[item.code ? `code: ${item.code}` : null, item.key ? `key: ${item.key}` : null].filter(Boolean).join(' · ')}
+                                                                        </div>
+                                                                    )}
+                                                                </TableCell>
+                                                                <TableCell className="text-xs space-y-1 min-w-[220px]">
+                                                                    {item.screen && (
+                                                                        <div className="flex items-center gap-1.5">
+                                                                            <MapPin className="w-3 h-3 text-[#FF6B52] shrink-0" />
+                                                                            <Badge variant="outline" className="text-[10px] font-semibold">
+                                                                                {item.screen}
+                                                                            </Badge>
+                                                                        </div>
+                                                                    )}
+                                                                    {item.course && (
+                                                                        <div className="font-semibold text-slate-800 dark:text-neutral-200">
+                                                                            Curso: {item.course}
+                                                                        </div>
+                                                                    )}
+                                                                    {item.resource && (
+                                                                        <div className="text-slate-600 dark:text-neutral-300">
+                                                                            Recurso: {item.resource}
+                                                                        </div>
+                                                                    )}
+                                                                    {item.location_detail && (
+                                                                        <div className="text-slate-500 dark:text-neutral-400">
+                                                                            {item.location_detail}
+                                                                        </div>
+                                                                    )}
+                                                                    {item.url && (
+                                                                        <div className="font-mono text-[10px] text-slate-400 break-all">
+                                                                            {item.url}
+                                                                        </div>
+                                                                    )}
+                                                                    {!item.screen && !item.course && !item.resource && !item.url && (
+                                                                        <span className="text-slate-400">Ubicación no capturada</span>
+                                                                    )}
+                                                                </TableCell>
+                                                                <TableCell className="text-xs space-y-1.5 min-w-[210px]">
+                                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                                        <Badge variant="destructive" className="text-[10px]">
+                                                                            {item.action}
+                                                                        </Badge>
+                                                                        {item.grave_block && (
+                                                                            <Badge className="bg-red-900 text-white text-[10px]">
+                                                                                Bloqueo Retro
+                                                                            </Badge>
+                                                                        )}
+                                                                        {item.points !== null && (
+                                                                            <Badge variant="secondary" className="text-[10px] font-mono">
+                                                                                +{item.points} pts{item.total_strikes !== null ? ` → ${item.total_strikes}/100` : ''}
+                                                                            </Badge>
+                                                                        )}
+                                                                        {!item.is_structured && (
+                                                                            <Badge variant="outline" className="text-[10px] text-slate-500">
+                                                                                Registro histórico
+                                                                            </Badge>
+                                                                        )}
+                                                                    </div>
+                                                                    <p className="text-slate-600 dark:text-neutral-300 leading-snug">
+                                                                        {item.summary}
+                                                                    </p>
+                                                                    {(item.source || item.client || item.os) && (
+                                                                        <div className="text-[10px] text-slate-400 font-medium">
+                                                                            {[
+                                                                                item.source ? item.source.toUpperCase() : null,
+                                                                                item.client,
+                                                                                item.os,
+                                                                            ].filter(Boolean).join(' · ')}
+                                                                        </div>
+                                                                    )}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        );
+                                                    })}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    )}
+                                </div>
                             </CardContent>
                         </Card>
 

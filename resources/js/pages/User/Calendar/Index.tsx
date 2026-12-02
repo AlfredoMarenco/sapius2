@@ -132,6 +132,10 @@ export default function CalendarIndex({
         enabled: true,
         watermarkText: userEmail,
         allowTextInputs: true,
+        context: {
+            screen: 'Calendario Académico',
+            screenType: 'calendar',
+        },
     });
 
     const [viewMode, setViewMode] = useState<'agenda' | 'month'>('agenda');

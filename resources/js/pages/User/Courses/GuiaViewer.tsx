@@ -40,13 +40,19 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
     const userName = auth?.user?.name || auth?.user?.nombre_completo || 'Alumno';
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
     const forensicLabel = `${userName} (${userEmail}) · ID #${userId} · PROPIEDAD DE SAPIUS · PROHIBIDA SU CAPTURA`;
+    const [numPages, setNumPages] = useState(0);
+    const [currentPage, setCurrentPage] = useState(1);
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
         watermarkText: `${userEmail} · ID #${userId}`,
+        context: {
+            screen: 'Visor de Guía PDF',
+            screenType: 'guia',
+            course: scheduled?.title || null,
+            resource: scheduled?.title ? `Guía — ${scheduled.title}` : 'Guía PDF',
+            locationDetail: numPages > 0 ? `Página ${currentPage} de ${numPages}` : `Página ${currentPage}`,
+        },
     });
-
-    const [numPages, setNumPages] = useState(0);
-    const [currentPage, setCurrentPage] = useState(1);
     const [zoom, setZoom] = useState(1.0);
     const [reloadKey, setReloadKey] = useState(0);
     const [twoPageMode, setTwoPageMode] = useState(true);

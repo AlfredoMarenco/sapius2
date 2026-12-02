@@ -85,11 +85,17 @@ export default function Preview({
     examCriteria = {},
     vigencia_formatted = null,
 }: PreviewProps) {
-    const { auth } = usePage<any>().props;
+    const { auth, course_title } = usePage<any>().props;
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
         watermarkText: userEmail,
+        context: {
+            screen: 'Vista Previa de Simulador',
+            screenType: 'exam_preview',
+            course: course_title || null,
+            resource: quiz?.title || quiz?.titulo || null,
+        },
     });
 
     const attemptsAllowed = Number(quiz.attempts_allowed ?? 1);

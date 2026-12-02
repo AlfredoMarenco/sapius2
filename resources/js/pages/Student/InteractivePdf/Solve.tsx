@@ -41,10 +41,19 @@ interface PageSize {
 export default function Solve({ material, curso_programado_id, existingAnswers }: any) {
     const { auth } = usePage<any>().props;
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
+    const [currentPage, setCurrentPage] = useState<number>(1);
+    const { course_title } = usePage<any>().props;
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
         watermarkText: userEmail,
         allowTextInputs: true,
+        context: {
+            screen: 'Material PDF Interactivo',
+            screenType: 'interactive_pdf',
+            course: course_title || null,
+            resource: material?.titulo || material?.title || 'Material PDF',
+            locationDetail: `Página ${currentPage}`,
+        },
     });
 
     const lessonTitle = material?.lesson?.title || material?.lesson?.titulo || 'Módulo';
@@ -53,7 +62,6 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
         : '/alumno';
 
     const [numPages, setNumPages] = useState<number>(0);
-    const [currentPage, setCurrentPage] = useState<number>(1);
     const [zoom, setZoom] = useState<number>(1.0);
     const [pageSizes, setPageSizes] = useState<Record<number, PageSize>>({});
 

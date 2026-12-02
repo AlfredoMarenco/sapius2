@@ -100,6 +100,12 @@ export default function Detail({
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
         watermarkText: userEmail,
+        context: {
+            screen: 'Detalle de Curso',
+            screenType: 'course_detail',
+            course: scheduled?.title || null,
+            resource: is_guia ? 'Guía PDF' : null,
+        },
     });
 
     return (

@@ -26,16 +26,10 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-
-interface StrikeHistory {
-    id: number;
-    action: string;
-    details: string;
-    created_at: string;
-}
+import { type StudentStrikeItem, splitComboKeys } from '@/lib/strike-details';
 
 interface BlockedProps {
-    strikesHistory: StrikeHistory[];
+    strikesHistory: StudentStrikeItem[];
 }
 
 const WHATSAPP_URL =
@@ -312,7 +306,7 @@ export default function Blocked({ strikesHistory = [] }: BlockedProps) {
 
     [...strikesHistory].slice(0, 10).forEach((h) => {
         let pts = 10;
-        const act = (h.details || h.action || '').toLowerCase();
+        const act = `${h.summary || ''} ${h.action || ''}`.toLowerCase();
 
         if (
             act.includes('copiar') ||
@@ -327,13 +321,13 @@ export default function Blocked({ strikesHistory = [] }: BlockedProps) {
             act.includes('desarrollador')
         ) {
             pts = 100;
-        } else if (act.includes('clic derecho')) {
+        } else if (act.includes('clic derecho') || act.includes('right click')) {
             pts = 50;
         } else if (act.includes('pestaña') || act.includes('foco')) {
             pts = 10;
         }
 
-        if (act.includes('retro') && act.includes('grabe')) {
+        if (h.grave_block) {
             isGraveBlock = true;
         }
 
@@ -472,35 +466,61 @@ avgSeverity = 100;
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {strikesHistory.map((strike) => (
-                                            <TableRow key={strike.id}>
-                                                <TableCell className="whitespace-nowrap text-sm text-neutral-600 dark:text-neutral-400">
-                                                    {new Intl.DateTimeFormat('es-MX', {
-                                                        dateStyle: 'long',
-                                                        timeStyle: 'short',
-                                                    }).format(new Date(strike.created_at))}
-                                                </TableCell>
-                                                <TableCell className="text-sm font-medium text-neutral-900 dark:text-neutral-200">
-                                                    <div className="flex items-center gap-2">
-                                                        {getStrikeIcon(strike.details)}
-                                                        <span>{strike.action}</span>
-                                                    </div>
-                                                </TableCell>
-                                                <TableCell className="text-sm text-neutral-500 dark:text-neutral-400">
-                                                    <div className="flex flex-col gap-1">
-                                                        <span
-                                                            className="max-w-[240px] truncate"
-                                                            title={strike.details}
-                                                        >
-                                                            {strike.details}
-                                                        </span>
-                                                        <div className="mt-1 flex gap-1">
-                                                            {getStrikeKeyCombination(strike.details)}
+                                        {strikesHistory.map((strike) => {
+                                            const keyParts = splitComboKeys(strike.combo);
+                                            const locationLabel = [strike.screen, strike.resource || strike.course]
+                                                .filter(Boolean)
+                                                .join(' · ');
+
+                                            return (
+                                                <TableRow key={strike.id}>
+                                                    <TableCell className="whitespace-nowrap text-sm text-neutral-600 dark:text-neutral-400">
+                                                        {strike.created_at
+                                                            ? new Intl.DateTimeFormat('es-MX', {
+                                                                  dateStyle: 'long',
+                                                                  timeStyle: 'short',
+                                                              }).format(new Date(strike.created_at))
+                                                            : '—'}
+                                                    </TableCell>
+                                                    <TableCell className="text-sm font-medium text-neutral-900 dark:text-neutral-200">
+                                                        <div className="flex items-center gap-2">
+                                                            {getStrikeIcon(strike.summary || strike.action)}
+                                                            <span>{strike.action}</span>
                                                         </div>
-                                                    </div>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
+                                                    </TableCell>
+                                                    <TableCell className="text-sm text-neutral-500 dark:text-neutral-400">
+                                                        <div className="flex flex-col gap-1.5">
+                                                            {locationLabel && (
+                                                                <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                                                                    {locationLabel}
+                                                                </span>
+                                                            )}
+                                                            <span
+                                                                className="max-w-[280px] text-xs"
+                                                                title={strike.summary}
+                                                            >
+                                                                {strike.summary}
+                                                            </span>
+                                                            <div className="mt-0.5 flex flex-wrap items-center gap-1">
+                                                                {keyParts.length > 0
+                                                                    ? keyParts.map((k, idx) => (
+                                                                          <span
+                                                                              key={`${strike.id}-k-${idx}`}
+                                                                              className="inline-flex items-center gap-1"
+                                                                          >
+                                                                              {idx > 0 && <span>+</span>}
+                                                                              <kbd className="rounded-md bg-neutral-200 px-2 py-1 font-mono text-xs font-bold dark:bg-neutral-800">
+                                                                                  {k}
+                                                                              </kbd>
+                                                                          </span>
+                                                                      ))
+                                                                    : getStrikeKeyCombination(strike.summary)}
+                                                            </div>
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
                                     </TableBody>
                                 </Table>
                             ) : (

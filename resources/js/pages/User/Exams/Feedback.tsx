@@ -49,7 +49,7 @@ export default function Feedback({
     scheduled_course_id,
     examCriteria = {},
 }: FeedbackProps) {
-    const { auth } = usePage<any>().props;
+    const { auth, course_title } = usePage<any>().props;
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
 
     // Activar feedbackMode: true (100 pts bloqueo inmediato)
@@ -57,6 +57,12 @@ export default function Feedback({
         enabled: true,
         watermarkText: userEmail,
         feedbackMode: true,
+        context: {
+            screen: 'Retroalimentación de Simulador',
+            screenType: 'feedback',
+            course: course_title || null,
+            resource: exam?.quiz?.title || exam?.quiz?.titulo || null,
+        },
         onBlocked: (redirectUrl?: string) => {
             router.visit(redirectUrl || '/alumno/cuenta-bloqueada');
         },

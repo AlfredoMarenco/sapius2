@@ -46,6 +46,11 @@ export default function Results({ enrollment, exams = [], pendingQuizzes = [] }:
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
         watermarkText: userEmail,
+        context: {
+            screen: 'Resultados de Curso',
+            screenType: 'course_results',
+            course: enrollment?.course_title || null,
+        },
     });
 
     const finishedExams = exams.filter((e) => e.finalizado === 'si');

@@ -88,11 +88,6 @@ export default function Lesson({
     const { auth } = usePage<any>().props;
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
 
-    const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
-        enabled: true,
-        watermarkText: userEmail,
-    });
-
     const [completed, setCompleted] = useState(lesson.is_completed);
     const [loadingToggle, setLoadingToggle] = useState(false);
 
@@ -105,6 +100,20 @@ export default function Lesson({
     const [pdfNumPages, setPdfNumPages] = useState(0);
     const [pdfPage, setPdfPage] = useState(1);
     const [pdfZoom, setPdfZoom] = useState(1.0);
+
+    const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
+        enabled: true,
+        watermarkText: userEmail,
+        context: {
+            screen: 'Lección de Curso',
+            screenType: 'lesson',
+            course: scheduled?.title || null,
+            resource: lesson?.title || null,
+            locationDetail: protectedViewer?.title
+                ? `${protectedViewer.title}${pdfNumPages > 0 ? ` (Página ${pdfPage}/${pdfNumPages})` : ''}`
+                : null,
+        },
+    });
 
     const handleToggleCompletion = async () => {
         setLoadingToggle(true);

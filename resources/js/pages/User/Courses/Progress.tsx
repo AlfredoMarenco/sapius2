@@ -61,6 +61,11 @@ export default function Progress({ scheduled, enrollment_id, modules = [], compl
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
         watermarkText: userEmail,
+        context: {
+            screen: 'Progreso de Curso',
+            screenType: 'course_progress',
+            course: scheduled?.title || null,
+        },
     });
 
     let totalLessons = 0;

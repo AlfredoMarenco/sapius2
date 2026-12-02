@@ -23,7 +23,7 @@ class InteractivePdfController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $material = InteractivePdf::findOrFail($id);
+        $material = InteractivePdf::with('lesson.course')->findOrFail($id);
         [$lesson, $enrollment] = $this->authorizeStudentAccess($request, $material);
 
         $material->setRelation('lesson', $lesson);
@@ -34,6 +34,7 @@ class InteractivePdfController extends Controller
             ->first();
 
         return Inertia::render('Student/InteractivePdf/Solve', [
+            'course_title' => $material->lesson?->course?->titulo ?? $material->lesson?->course?->title ?? null,
             'material' => $material,
             'curso_programado_id' => $enrollment->curso_programado_id,
             'existingAnswers' => $answer ? $answer->respuestas : new \stdClass,
@@ -45,7 +46,7 @@ class InteractivePdfController extends Controller
      */
     public function saveAnswers(Request $request, $id)
     {
-        $material = InteractivePdf::findOrFail($id);
+        $material = InteractivePdf::with('lesson.course')->findOrFail($id);
         $this->authorizeStudentAccess($request, $material);
 
         $validated = $request->validate([
@@ -69,7 +70,7 @@ class InteractivePdfController extends Controller
      */
     public function stream(Request $request, $id)
     {
-        $material = InteractivePdf::findOrFail($id);
+        $material = InteractivePdf::with('lesson.course')->findOrFail($id);
         $this->authorizeStudentAccess($request, $material);
 
         $wantsDownload = $request->boolean('download');

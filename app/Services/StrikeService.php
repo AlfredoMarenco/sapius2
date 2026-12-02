@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\User;
 use App\Models\UserStrikeHistory;
+use App\Support\StrikeDetails;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -22,19 +23,22 @@ class StrikeService
      *
      * @return array{status: string, blocked: bool, strikes: int, max_strikes: int, points_added: int}
      */
-    public function register(User $user, string $action = 'Unknown', string $details = '', bool $feedbackMode = false): array
+    public function register(User $user, string $action = 'Unknown', string $details = '', bool $feedbackMode = false, array $context = []): array
     {
         $isFeedbackMode = $feedbackMode || $details === 'Feedback Mode' || stripos($details, 'Feedback Mode') !== false;
         $points = $this->calculateSeverityPoints($action);
+        $graveBlock = $isFeedbackMode && $points > 0;
 
-        if ($isFeedbackMode && $points > 0) {
+        if ($graveBlock) {
             $points = self::MAX_STRIKES;
-            $details = 'se tocaron teclas prohibidas en la retro y es un bloqueo grabe';
-        } elseif ($details === '') {
-            $details = $action;
         }
 
-        $result = DB::transaction(function () use ($user, $action, $details, $points) {
+        $summary = trim($details);
+        if ($summary === '' || strcasecmp($summary, 'Feedback Mode') === 0 || strcasecmp($summary, 'Exam Mode') === 0) {
+            $summary = $action;
+        }
+
+        $result = DB::transaction(function () use ($user, $action, $summary, $points, $isFeedbackMode, $graveBlock, $context) {
             $freshUser = User::lockForUpdate()->findOrFail($user->id);
             $newStrikes = min(self::MAX_STRIKES, (int) ($freshUser->strikes ?? 0) + $points);
             $wasAlreadyBlocked = (bool) $freshUser->is_blocked || $freshUser->is_blocked === 'si';
@@ -46,11 +50,21 @@ class StrikeService
             }
             $freshUser->save();
 
+            $encodedDetails = StrikeDetails::encode(array_merge($context, [
+                'action' => $action,
+                'summary' => $summary,
+                'points' => $points,
+                'total_strikes' => $newStrikes,
+                'feedback_mode' => $isFeedbackMode,
+                'grave_block' => $graveBlock,
+                'source' => $context['source'] ?? 'v2',
+            ]));
+
             if (Schema::hasTable('user_strike_histories')) {
                 UserStrikeHistory::create([
                     'user_id' => $freshUser->id,
                     'action' => mb_substr($action, 0, 190),
-                    'details' => mb_substr($details, 0, 250),
+                    'details' => $encodedDetails,
                 ]);
             }
 
@@ -63,17 +77,22 @@ class StrikeService
                 'blocked' => $isBlocked,
                 'newly_blocked' => $isBlocked && ! $wasAlreadyBlocked,
                 'strikes' => $newStrikes,
+                'encoded_details' => $encodedDetails,
             ];
         });
 
-        Log::warning("Strike registrado para usuario {$user->id} ({$user->email}). +{$points} pts -> Total: {$result['strikes']}/100. Acción: {$action}. Detalles: {$details}");
+        $readableReason = StrikeDetails::buildReadableReason(
+            StrikeDetails::decode($result['encoded_details'], $action)
+        );
+
+        Log::warning("Strike registrado para usuario {$user->id} ({$user->email}). +{$points} pts -> Total: {$result['strikes']}/100. Acción: {$action}. {$readableReason}");
 
         if ($result['newly_blocked']) {
             try {
                 if ($user->email) {
                     Mail::to($user->email)
                         ->cc(config('mail.to_support', 'atencion@sapius.com.mx'))
-                        ->send(new AccountBlockedEmail($result['user'], $details, $result['strikes']));
+                        ->send(new AccountBlockedEmail($result['user'], $readableReason, $result['strikes']));
                 }
             } catch (\Throwable $e) {
                 Log::error("Error enviando AccountBlockedEmail al usuario {$user->id}: ".$e->getMessage());

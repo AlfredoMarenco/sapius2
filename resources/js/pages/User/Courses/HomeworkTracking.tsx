@@ -39,6 +39,11 @@ export default function HomeworkTracking({ scheduled, modules = [] }: Props) {
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
         watermarkText: userEmail,
+        context: {
+            screen: 'Seguimiento de Tareas',
+            screenType: 'homework',
+            course: scheduled?.title || null,
+        },
     });
 
     let totalLessons = 0;

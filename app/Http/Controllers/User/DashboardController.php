@@ -9,6 +9,7 @@ use App\Models\LessonUnlock;
 use App\Services\EnrollmentAccessService;
 use App\Services\CourseCategoryService;
 use App\Services\StrikeService;
+use App\Support\StrikeDetails;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -159,9 +160,26 @@ class DashboardController extends Controller
 
         $action = (string) ($request->input('action') ?? $request->input('reason') ?? 'Actividad sospechosa');
         $details = (string) ($request->input('details') ?? $request->input('reason') ?? $action);
-        $feedbackMode = $request->boolean('feedback_mode');
+        $feedbackMode = $request->boolean('feedback_mode') || $request->boolean('feedbackMode');
 
-        $result = $strikeService->register($user, $action, $details, $feedbackMode);
+        $context = [
+            'key' => $request->input('key'),
+            'code' => $request->input('code'),
+            'combo' => $request->input('combo'),
+            'modifiers' => $request->input('modifiers', []),
+            'event_type' => $request->input('event_type'),
+            'screen' => $request->input('screen'),
+            'screen_type' => $request->input('screen_type'),
+            'course' => $request->input('course'),
+            'resource' => $request->input('resource'),
+            'location_detail' => $request->input('location_detail'),
+            'url' => $request->input('url'),
+            'client' => $request->input('client'),
+            'os' => $request->input('os'),
+            'source' => 'v2',
+        ];
+
+        $result = $strikeService->register($user, $action, $details, $feedbackMode, $context);
 
         if ($result['blocked']) {
             return response()->json([
@@ -198,8 +216,11 @@ class DashboardController extends Controller
         }
 
         $strikesHistory = UserStrikeHistory::where('user_id', $user->id)
-            ->orderBy('created_at', 'desc')
-            ->get();
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (UserStrikeHistory $record) => StrikeDetails::formatForStudent($record))
+            ->values();
 
         return Inertia::render('User/Blocked', [
             'strikesHistory' => $strikesHistory,

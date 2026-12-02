@@ -27,12 +27,20 @@ function resolveQuestionImageUrl(img?: string | null): string | null {
 }
 
 export default function Take({ quiz, exam, questions = [], savedAnswers = [], timeLeft: initialTimeLeft }: TakeProps) {
-    const { auth } = usePage<any>().props;
+    const { auth, course_title } = usePage<any>().props;
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
+    const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
 
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
         watermarkText: userEmail,
+        context: {
+            screen: 'Simulador / Examen',
+            screenType: 'exam',
+            course: course_title || null,
+            resource: quiz?.title || quiz?.titulo || null,
+            locationDetail: `Grupo ${currentGroupIndex + 1} (${questions.length} preguntas)`,
+        },
         onBlocked: (redirectUrl) => {
             router.visit(redirectUrl || '/alumno/cuenta-bloqueada');
         },
@@ -43,7 +51,6 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
         hasTimeLimit ? Math.max(0, Math.floor(Number(initialTimeLeft))) : null,
     );
 
-    const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
     const [answers, setAnswers] = useState<Record<number, number>>({});
     const [revealedQuestionIds, setRevealedQuestionIds] = useState<Record<number, boolean>>({});
     const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'answered'>('all');

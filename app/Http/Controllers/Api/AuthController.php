@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserStrikeHistory;
 use App\Services\StrikeService;
+use App\Support\StrikeDetails;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -208,8 +209,26 @@ class AuthController extends Controller
 
         $action = (string) $request->input('action', 'Unknown');
         $details = (string) $request->input('details', 'Electron App');
+        $feedbackMode = $request->boolean('feedback_mode') || $request->boolean('feedbackMode');
 
-        $result = app(StrikeService::class)->register($user, $action, $details);
+        $context = [
+            'key' => $request->input('key'),
+            'code' => $request->input('code'),
+            'combo' => $request->input('combo'),
+            'modifiers' => $request->input('modifiers', []),
+            'event_type' => $request->input('event_type'),
+            'screen' => $request->input('screen'),
+            'screen_type' => $request->input('screen_type'),
+            'course' => $request->input('course'),
+            'resource' => $request->input('resource'),
+            'location_detail' => $request->input('location_detail'),
+            'url' => $request->input('url'),
+            'client' => $request->input('client', 'Electron'),
+            'os' => $request->input('os'),
+            'source' => 'v2',
+        ];
+
+        $result = app(StrikeService::class)->register($user, $action, $details, $feedbackMode, $context);
 
         return response()->json(array_merge($result, [
             'is_blocked' => $result['blocked'],
@@ -262,7 +281,7 @@ class AuthController extends Controller
         $avgSeverity = $itemsCount > 0 ? $totalSeverity / $itemsCount : 0;
 
         $isGraveBlock = $recentHistory->contains(function ($h) {
-            return strpos($h->details, 'retro') !== false && strpos($h->details, 'grabe') !== false;
+            return StrikeDetails::decode($h->details, $h->action)['grave_block'];
         });
 
         if ($isGraveBlock) {

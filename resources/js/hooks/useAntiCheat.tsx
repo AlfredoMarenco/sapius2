@@ -3,12 +3,137 @@ import axios from 'axios';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
+export interface AntiCheatContext {
+    screen?: string;
+    screenType?: string;
+    course?: string | null;
+    resource?: string | null;
+    locationDetail?: string | null;
+}
+
 export interface AntiCheatOptions {
     enabled?: boolean;
     watermarkText?: string;
     allowTextInputs?: boolean;
     feedbackMode?: boolean;
+    context?: AntiCheatContext;
     onBlocked?: (redirectUrl?: string) => void;
+}
+
+interface StrikeKeyMeta {
+    key?: string;
+    code?: string;
+    combo?: string;
+    modifiers?: string[];
+    event_type?: string;
+}
+
+function detectClient(): 'Electron' | 'Web' {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') {
+        return 'Web';
+    }
+    const ua = (navigator.userAgent || '').toLowerCase();
+    return ua.includes('electron') || Boolean((window as unknown as { electronAPI?: unknown }).electronAPI)
+        ? 'Electron'
+        : 'Web';
+}
+
+function detectOS(): string {
+    if (typeof navigator === 'undefined') {
+        return 'Unknown';
+    }
+    const p = (navigator.platform || navigator.userAgent || '').toLowerCase();
+    if (p.includes('win')) return 'Windows';
+    if (p.includes('mac')) return 'macOS';
+    if (p.includes('linux')) return 'Linux';
+    return 'Unknown';
+}
+
+function formatKeyLabel(key: string, code: string): string {
+    if (code === 'ShiftLeft') return 'Shift Izquierdo';
+    if (code === 'ShiftRight') return 'Shift Derecho';
+    if (code === 'ControlLeft') return 'Ctrl Izquierdo';
+    if (code === 'ControlRight') return 'Ctrl Derecho';
+    if (code === 'AltLeft') return 'Alt Izquierdo';
+    if (code === 'AltRight' || key === 'AltGraph') return 'AltGr';
+    if (code === 'MetaLeft' || code === 'OSLeft') return 'Win/Cmd Izq';
+    if (code === 'MetaRight' || code === 'OSRight') return 'Win/Cmd Der';
+    if (key === 'PrintScreen' || key === 'Snapshot' || code === 'PrintScreen') return 'ImprPant';
+    if (key === ' ') return 'Espacio';
+    if (key.length === 1) return key.toUpperCase();
+    return key || code || 'Tecla';
+}
+
+function extractKeyMeta(
+    eventOrMeta?: KeyboardEvent | MouseEvent | ClipboardEvent | StrikeKeyMeta,
+    fallbackCombo?: string,
+): StrikeKeyMeta {
+    if (!eventOrMeta) {
+        return fallbackCombo ? { combo: fallbackCombo } : {};
+    }
+
+    if ('key' in eventOrMeta && 'code' in eventOrMeta && typeof (eventOrMeta as KeyboardEvent).preventDefault === 'function') {
+        const e = eventOrMeta as KeyboardEvent;
+        const modifiers: string[] = [];
+        const isAltGraph =
+            (typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) ||
+            (e.ctrlKey && e.altKey);
+
+        if (isAltGraph) {
+            modifiers.push('AltGr');
+        } else {
+            if (e.ctrlKey) modifiers.push('Ctrl');
+            if (e.altKey) modifiers.push('Alt');
+        }
+        if (e.shiftKey) modifiers.push('Shift');
+        if (e.metaKey) modifiers.push(detectOS() === 'macOS' ? 'Cmd' : 'Win');
+
+        const isModifierOnly = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'OS'].includes(e.key);
+        const parts = [...modifiers];
+        const keyLabel = formatKeyLabel(e.key, e.code);
+
+        if (isModifierOnly) {
+            return {
+                key: e.key,
+                code: e.code,
+                modifiers,
+                combo: modifiers.length > 1 ? modifiers.join(' + ') : keyLabel,
+                event_type: e.type,
+            };
+        }
+
+        if (keyLabel && !parts.includes(keyLabel)) {
+            parts.push(keyLabel);
+        }
+
+        return {
+            key: e.key,
+            code: e.code,
+            modifiers,
+            combo: parts.join(' + ') || fallbackCombo,
+            event_type: e.type,
+        };
+    }
+
+    if ('type' in eventOrMeta && typeof (eventOrMeta as Event).preventDefault === 'function') {
+        const ev = eventOrMeta as Event;
+        const defaultCombo =
+            ev.type === 'contextmenu'
+                ? 'Clic Derecho'
+                : ev.type === 'copy'
+                  ? 'Copiar'
+                  : ev.type === 'cut'
+                    ? 'Cortar'
+                    : ev.type === 'paste'
+                      ? 'Pegar'
+                      : fallbackCombo;
+        return {
+            combo: fallbackCombo || defaultCombo,
+            event_type: ev.type,
+        };
+    }
+
+    return eventOrMeta as StrikeKeyMeta;
 }
 
 interface AntiCheatAuthUser {
@@ -104,8 +229,12 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         watermarkText = '',
         allowTextInputs = false,
         feedbackMode = false,
+        context,
         onBlocked,
     } = options;
+
+    const contextRef = useRef<AntiCheatContext | undefined>(context);
+    contextRef.current = context;
 
     const page = usePage();
     const authUser = (page.props as { auth?: { user?: AntiCheatAuthUser | null } })?.auth?.user;
@@ -183,8 +312,19 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
     }, []);
 
     const registerStrike = useCallback(
-        async (reason: string, action = 'Restricted Key / Modifier') => {
+        async (
+            reason: string,
+            action = 'Restricted Key / Modifier',
+            eventOrMeta?: KeyboardEvent | MouseEvent | ClipboardEvent | StrikeKeyMeta,
+            fallbackCombo?: string,
+        ) => {
             const now = Date.now();
+            const keyMeta = extractKeyMeta(eventOrMeta, fallbackCombo);
+            const ctx = contextRef.current || {};
+            const currentUrl =
+                typeof window !== 'undefined'
+                    ? `${window.location.pathname}${window.location.search}`
+                    : '';
 
             // Mostrar bloqueo y alerta de inmediato en 0ms antes de esperar la red
             activateInstantDomShield();
@@ -223,8 +363,22 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                 const response = await axios.post('/alumno/strike', {
                     reason,
                     action,
-                    details: feedbackMode ? 'Feedback Mode' : reason,
+                    details: reason,
+                    feedback_mode: Boolean(feedbackMode),
                     feedbackMode: Boolean(feedbackMode),
+                    key: keyMeta.key ?? null,
+                    code: keyMeta.code ?? null,
+                    combo: keyMeta.combo ?? null,
+                    modifiers: keyMeta.modifiers ?? [],
+                    event_type: keyMeta.event_type ?? null,
+                    screen: ctx.screen ?? (typeof document !== 'undefined' ? document.title : null),
+                    screen_type: ctx.screenType ?? null,
+                    course: ctx.course ?? null,
+                    resource: ctx.resource ?? null,
+                    location_detail: ctx.locationDetail ?? null,
+                    url: currentUrl,
+                    client: detectClient(),
+                    os: detectOS(),
                 });
                 const data = response.data || {};
                 const maxAllowed = Number(data.max_strikes ?? MAX_STRIKES);
@@ -432,7 +586,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
             e.preventDefault();
             e.stopPropagation();
             activateInstantDomShield();
-            registerStrike('Intento de clic derecho detectado', 'Right Click');
+            registerStrike('Intento de clic derecho detectado', 'Right Click', e);
         };
 
         // 2. Bloqueo de teclas de captura, DevTools y modificadores (fase capture)
@@ -452,7 +606,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                 clearClipboard();
 
                 if (!e.repeat) {
-                    registerStrike(buildPrintScreenReason(e), 'PrintScreen');
+                    registerStrike(buildPrintScreenReason(e), 'PrintScreen', e);
                 }
 
                 return;
@@ -465,7 +619,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                 activateInstantDomShield();
 
                 if (!e.repeat) {
-                    registerStrike('Intento de abrir consola (F12)', 'F12');
+                    registerStrike('Intento de abrir consola (F12)', 'F12', e);
                 }
 
                 return;
@@ -482,8 +636,9 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                     registerStrike(
                         keyLower === 's'
                             ? 'Intento de captura de pantalla del navegador (Ctrl+Shift+S)'
-                            : 'Intento de inspeccionar elemento',
+                            : `Intento de inspeccionar elemento (Ctrl+Shift+${keyLower.toUpperCase()})`,
                         keyLower === 's' ? 'Browser Screenshot' : 'DevTools',
+                        e,
                     );
                 }
 
@@ -500,8 +655,11 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
 
                 if (!e.repeat) {
                     registerStrike(
-                        'Intento de grabación/captura de pantalla (Game Bar)',
+                        keyLower === 'g'
+                            ? 'Intento de grabación/captura de pantalla (Win+G)'
+                            : 'Intento de grabación/captura de pantalla (Win+Alt+R)',
                         'Screen Capture',
+                        e,
                     );
                 }
 
@@ -527,7 +685,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                         s: 'Intento de guardar contenido (Ctrl+S)',
                         u: 'Intento de ver código fuente (Ctrl+U)',
                     };
-                    registerStrike(reasonMap[keyLower], actionMap[keyLower]);
+                    registerStrike(reasonMap[keyLower], actionMap[keyLower], e);
                 }
 
                 return;
@@ -546,7 +704,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                 activateInstantDomShield();
 
                 if (!e.repeat) {
-                    registerStrike('Uso de tecla restringida (F11)', 'Restricted Key / Modifier');
+                    registerStrike('Uso de tecla restringida (F11)', 'Restricted Key / Modifier', e);
                 }
 
                 return;
@@ -564,6 +722,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                     registerStrike(
                         'Intento de captura de pantalla (Herramienta de recorte)',
                         e.metaKey && keyLower === 's' ? 'Snipping Tool' : 'Mac Screenshot',
+                        e,
                     );
                 }
 
@@ -588,6 +747,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                     registerStrike(
                         `Intento de copiar o extraer contenido (Ctrl+${keyLower.toUpperCase()})`,
                         actionMap[keyLower],
+                        e,
                     );
                 }
 
@@ -623,21 +783,24 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                         registerStrike(
                             'Intento de combinación de captura bloqueada (Ctrl+Alt)',
                             'Restricted Key / Modifier',
+                            e,
                         );
                     } else if (isControlPress) {
-                        registerStrike('Uso de tecla bloqueada (Ctrl)', 'Restricted Key / Modifier');
+                        registerStrike('Uso de tecla bloqueada (Ctrl)', 'Restricted Key / Modifier', e);
                     } else if (isAltPress) {
                         registerStrike(
                             'Uso de tecla bloqueada (Alt / AltGr)',
                             'Restricted Key / Modifier',
+                            e,
                         );
                     } else if (isMetaPress) {
                         registerStrike(
                             'Uso de tecla de sistema bloqueada (Windows/Cmd)',
                             'Restricted Key / Modifier',
+                            e,
                         );
                     } else {
-                        registerStrike('Uso de tecla bloqueada (Shift)', 'Shift');
+                        registerStrike('Uso de tecla bloqueada (Shift)', 'Shift', e);
                     }
                 }
             }
@@ -650,7 +813,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                 e.stopPropagation();
                 activateInstantDomShield();
                 clearClipboard();
-                registerStrike(buildPrintScreenReason(e), 'PrintScreen');
+                registerStrike(buildPrintScreenReason(e), 'PrintScreen', e);
             }
 
             if (!e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
@@ -682,6 +845,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                 registerStrike(
                     'Intento de captura o grabación de pantalla (Ctrl/Win+Shift+S)',
                     'Screen Capture',
+                    { event_type: 'blur', combo: 'Win/Ctrl + Shift + S (Pérdida de foco)' },
                 );
             }
         };
@@ -710,6 +874,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
             registerStrike(
                 e.type === 'cut' ? 'Intento de cortar contenido' : 'Intento de copiar contenido',
                 e.type === 'cut' ? 'Cut' : 'Copy',
+                e,
             );
         };
 
@@ -722,7 +887,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
             e.stopPropagation();
             activateInstantDomShield();
             clearClipboard();
-            registerStrike('Intento de pegar contenido', 'Paste');
+            registerStrike('Intento de pegar contenido', 'Paste', e);
         };
 
         const handleSelectStart = (e: Event) => {
@@ -768,6 +933,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                     registerStrike(
                         'Intento de captura o grabación de pantalla (Ctrl/Win+Shift+S)',
                         'Screen Capture',
+                        { event_type: 'blur', combo: 'Win/Ctrl + Shift + S (Pérdida de foco)' },
                     );
                 }
             } else {

@@ -49,6 +49,10 @@ export default function Dashboard({ enrolledCourses = [] }: DashboardProps) {
         enabled: true,
         watermarkText: userEmail,
         allowTextInputs: true,
+        context: {
+            screen: 'Panel de Alumno',
+            screenType: 'dashboard',
+        },
     });
 
     return (

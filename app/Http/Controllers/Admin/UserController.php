@@ -7,6 +7,8 @@ use App\Mail\AccountUnlockedEmail;
 use App\Mail\RegistroEmail;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Models\UserStrikeHistory;
+use App\Support\StrikeDetails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -93,6 +95,16 @@ class UserController extends Controller
 
         $firstRole = $user->roles->first();
 
+        $strikeHistory = Schema::hasTable('user_strike_histories')
+            ? UserStrikeHistory::where('user_id', $user->id)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(200)
+                ->get()
+                ->map(fn (UserStrikeHistory $record) => StrikeDetails::formatForAdmin($record))
+                ->values()
+            : [];
+
         return Inertia::render('Admin/Users/Show', [
             'user' => [
                 'id' => $user->id,
@@ -114,6 +126,7 @@ class UserController extends Controller
                 'created_at' => $user->created_at ? $user->created_at->format('d/m/Y') : null,
             ],
             'enrollments' => $enrollments,
+            'strikeHistory' => $strikeHistory,
         ]);
     }
 

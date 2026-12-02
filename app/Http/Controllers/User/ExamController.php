@@ -93,6 +93,7 @@ class ExamController extends Controller
         })->values();
 
         return Inertia::render('User/Exams/Preview', [
+            'course_title' => $quiz->lesson?->course?->titulo ?? $quiz->lesson?->course?->title ?? null,
             'quiz' => [
                 'id' => $quiz->id,
                 'course_id' => $quiz->curso_id,
@@ -245,6 +246,7 @@ class ExamController extends Controller
         }
 
         return Inertia::render('User/Exams/Take', [
+            'course_title' => $quiz->lesson?->course?->titulo ?? $quiz->lesson?->course?->title ?? null,
             'quiz' => [
                 'id' => $quiz->id,
                 'course_id' => $quiz->curso_id,
@@ -437,6 +439,7 @@ class ExamController extends Controller
         }
 
         return Inertia::render('User/Exams/Feedback', [
+            'course_title' => $exam->quiz?->lesson?->course?->titulo ?? $exam->quiz?->lesson?->course?->title ?? null,
             'exam' => $exam,
             'feedback' => $feedback,
             'questions' => $questions,
