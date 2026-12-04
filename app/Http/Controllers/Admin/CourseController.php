@@ -17,6 +17,7 @@ use App\Services\CourseCategoryService;
 use App\Traits\OptimizesImages;
 use App\Traits\SanitizesRichHtml;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -351,7 +352,7 @@ class CourseController extends Controller
         return redirect()->route('admin.cursos.index')->with('success', 'Los contenidos seleccionados fueron copiados con éxito');
     }
 
-    private function storeCourseImageForBothSystems(\Illuminate\Http\UploadedFile $file): string
+    private function storeCourseImageForBothSystems(UploadedFile $file): string
     {
         $path = $this->optimizeAndStoreImage($file, 'courses');
         $filename = basename($path);

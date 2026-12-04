@@ -41,7 +41,8 @@ class EnrollmentFulfillmentService
             $referencia,
             $tipoPago,
             $amountPaid,
-            $normalizedCoupon
+            $normalizedCoupon,
+            $installments
         ): Enrollment {
             if ($referencia !== 'Cupon de descuento') {
                 $existingByReference = Enrollment::where('referencia', $referencia)
