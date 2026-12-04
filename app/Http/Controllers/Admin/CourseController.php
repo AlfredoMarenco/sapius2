@@ -99,7 +99,12 @@ class CourseController extends Controller
 
     public function show($id)
     {
-        $course = Course::with(['category', 'modules.lessons', 'scheduledCourses.instructor'])
+        $relations = ['category', 'modules.lessons', 'scheduledCourses.instructor'];
+        if (Schema::hasTable('scheduled_course_msi_configs')) {
+            $relations[] = 'scheduledCourses.msiConfig';
+        }
+
+        $course = Course::with($relations)
             ->withCount('modules')
             ->findOrFail($id);
         if (! $course->category) {
@@ -117,6 +122,7 @@ class CourseController extends Controller
             'course' => $course,
             'instructors' => $instructors,
             'categories' => Category::all(),
+            'globalMsiEnabled' => (bool) config('openpay.msi_enabled', true),
         ]);
     }
 

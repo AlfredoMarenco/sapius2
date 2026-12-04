@@ -7,6 +7,11 @@ Has adquirido exitosamente el curso. <br>
 <x-mail::panel>
 **Curso:** {{ $datos['identificador'] }}<br>
 **Monto:** ${{ number_format($datos['precio'], 2) }} MXN<br>
+@if(($datos['installments'] ?? 1) > 1 && !empty($datos['monthly_amount']))
+**Plan de Pago:** {{ $datos['installments'] }} Meses Sin Intereses (${{ number_format($datos['monthly_amount'], 2) }} MXN / mes)<br>
+@elseif(($datos['tipo_pago'] ?? '') === 'tarjeta')
+**Plan de Pago:** Una sola exhibición<br>
+@endif
 **Id Transacción:** {{ $datos['id_carge'] }}
 </x-mail::panel>
 

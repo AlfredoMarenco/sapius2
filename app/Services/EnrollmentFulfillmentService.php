@@ -28,7 +28,8 @@ class EnrollmentFulfillmentService
         string $referencia,
         string $tipoPago,
         float $amountPaid,
-        ?string $cuponCode = null
+        ?string $cuponCode = null,
+        int $installments = 1
     ): Enrollment {
         $normalizedCoupon = ($cuponCode !== null && trim($cuponCode) !== '')
             ? strtoupper(trim($cuponCode))
@@ -114,6 +115,9 @@ class EnrollmentFulfillmentService
                 'identificador' => $scheduledCourse->identificador ?? $scheduledCourse->course?->title ?? 'Curso',
                 'precio' => $amountPaid,
                 'id_carge' => $referencia,
+                'tipo_pago' => $tipoPago,
+                'installments' => $installments,
+                'monthly_amount' => $installments > 1 ? round($amountPaid / $installments, 2) : null,
             ];
 
             DB::afterCommit(function () use ($user, $datosTarjeta, $enrollment): void {

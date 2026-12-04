@@ -11,4 +11,5 @@ return [
     'ip' => env('OPENPAY_IP', ''),
     'webhook_user' => env('OPENPAY_WEBHOOK_USER', ''),
     'webhook_password' => env('OPENPAY_WEBHOOK_PASSWORD', ''),
+    'msi_enabled' => filter_var(env('OPENPAY_MSI_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
 ];

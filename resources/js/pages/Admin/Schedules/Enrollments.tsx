@@ -35,6 +35,10 @@ interface StudentEnrollment {
     is_blocked: boolean;
     mac_address: string | null;
     reference: string;
+    payment_type?: string;
+    payment_label?: string;
+    payment_short_label?: string;
+    is_msi?: boolean;
 }
 
 interface CohortInfo {
@@ -420,7 +424,19 @@ export default function Enrollments({ cohort, enrollments, otherCohorts }: Props
                                                 </div>
                                             </td>
                                             <td className="px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap text-xs text-muted-foreground">
-                                                {enrollment.enrolled_at || 'N/A'}
+                                                <div>{enrollment.enrolled_at || 'N/A'}</div>
+                                                {enrollment.payment_short_label && (
+                                                    <span
+                                                        title={enrollment.payment_label || enrollment.payment_short_label}
+                                                        className={`mt-1 inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                                                            enrollment.is_msi
+                                                                ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                                                : 'bg-neutral-100 text-neutral-600'
+                                                        }`}
+                                                    >
+                                                        {enrollment.payment_short_label}
+                                                    </span>
+                                                )}
                                             </td>
                                             <td className="px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap">
                                                 <button

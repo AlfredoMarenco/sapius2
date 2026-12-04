@@ -13,7 +13,8 @@ import {
     DollarSign, 
     X, 
     Save,
-    Video 
+    Video,
+    CreditCard 
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -36,7 +37,17 @@ interface Schedule {
     zoom_classes_count?: number;
     is_active: boolean;
     is_expired?: boolean;
+    msi_enabled?: boolean;
+    msi_months?: number[];
+    msi_allow_with_coupons?: boolean;
 }
+
+const MSI_MONTH_OPTIONS = [
+    { months: 3, minAmount: 300 },
+    { months: 6, minAmount: 600 },
+    { months: 9, minAmount: 900 },
+    { months: 12, minAmount: 1200 },
+] as const;
 
 interface PaginationLink {
     url: string | null;
@@ -55,6 +66,7 @@ interface SchedulesIndexProps {
     courses: Array<{ id: number; title: string }>;
     instructors: Array<{ id: number; name: string }>;
     selectedCourseId: number | null;
+    globalMsiEnabled?: boolean;
     filters?: {
         search?: string;
         curso_id?: number | null;
@@ -68,6 +80,7 @@ export default function SchedulesIndex({
     courses = [],
     instructors = [],
     selectedCourseId = null,
+    globalMsiEnabled = true,
     filters = {},
 }: SchedulesIndexProps) {
     const [searchText, setSearchText] = useState(filters.search ?? '');
@@ -88,7 +101,45 @@ export default function SchedulesIndex({
         price: 0,
         internal_id: '',
         is_active: true,
+        msi_enabled: false,
+        msi_months: [3, 6] as number[],
+        msi_allow_with_coupons: true,
     });
+    const [editingMsiItem, setEditingMsiItem] = useState<Schedule | null>(null);
+    const [msiForm, setMsiForm] = useState({
+        msi_enabled: false,
+        msi_months: [3, 6] as number[],
+        msi_allow_with_coupons: true,
+    });
+    const [savingMsi, setSavingMsi] = useState(false);
+
+    const openMsiModal = (item: Schedule) => {
+        setEditingMsiItem(item);
+        setMsiForm({
+            msi_enabled: Boolean(item.msi_enabled),
+            msi_months: item.msi_months && item.msi_months.length > 0 ? item.msi_months : [3, 6],
+            msi_allow_with_coupons: item.msi_allow_with_coupons ?? true,
+        });
+    };
+
+    const handleMsiSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editingMsiItem) return;
+        setSavingMsi(true);
+        router.patch(
+            `/admin/schedules/${editingMsiItem.id}/msi`,
+            {
+                msi_enabled: msiForm.msi_enabled,
+                msi_months: msiForm.msi_enabled ? msiForm.msi_months : [],
+                msi_allow_with_coupons: msiForm.msi_allow_with_coupons,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setEditingMsiItem(null),
+                onFinish: () => setSavingMsi(false),
+            },
+        );
+    };
 
     const applyFilters = (overrides?: {
         search?: string;
@@ -332,6 +383,14 @@ export default function SchedulesIndex({
                                     <Button
                                         size="sm"
                                         variant="outline"
+                                        className="h-8 rounded-lg px-2.5 text-xs text-purple-600 border-purple-200"
+                                        onClick={() => openMsiModal(item)}
+                                    >
+                                        <CreditCard className="w-3.5 h-3.5 mr-1" /> MSI
+                                    </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
                                         className={`h-8 rounded-lg px-2.5 text-xs ${item.is_active ? 'text-neutral-600' : 'text-emerald-600 border-emerald-200'}`}
                                         onClick={() => handleToggleActive(item.id)}
                                     >
@@ -380,6 +439,11 @@ export default function SchedulesIndex({
                                                     <span className="truncate max-w-[160px]" title={item.instructor_name}>
                                                         · {item.instructor_name}
                                                     </span>
+                                                    {item.msi_enabled && item.msi_months && item.msi_months.length > 0 && (
+                                                        <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px]">
+                                                            MSI {item.msi_months.join('/')}
+                                                        </Badge>
+                                                    )}
                                                 </div>
                                             </div>
                                         </TableCell>
@@ -445,6 +509,16 @@ export default function SchedulesIndex({
                                                         <Users className="w-3.5 h-3.5 xl:mr-1" />
                                                         <span className="hidden xl:inline">Alumnos</span>
                                                     </Link>
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-8 px-2 text-xs rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 border-purple-200"
+                                                    onClick={() => openMsiModal(item)}
+                                                    title="Configurar Meses Sin Intereses"
+                                                >
+                                                    <CreditCard className="w-3.5 h-3.5 xl:mr-1" />
+                                                    <span className="hidden xl:inline">MSI</span>
                                                 </Button>
                                                 <Button
                                                     size="sm"
@@ -594,12 +668,159 @@ export default function SchedulesIndex({
                                     />
                                 </div>
 
+                                <div className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-3.5">
+                                    <div className="flex items-center justify-between">
+                                        <Label className="text-xs font-semibold text-[#101E33]">Habilitar Meses Sin Intereses (MSI)</Label>
+                                        <input
+                                            type="checkbox"
+                                            checked={createForm.msi_enabled}
+                                            onChange={(e) => setCreateForm({ ...createForm, msi_enabled: e.target.checked })}
+                                            className="h-4 w-4 rounded border-gray-300 text-indigo-600"
+                                        />
+                                    </div>
+                                    {createForm.msi_enabled && (
+                                        <>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {MSI_MONTH_OPTIONS.map((opt) => {
+                                                    const checked = createForm.msi_months.includes(opt.months);
+                                                    return (
+                                                        <button
+                                                            key={opt.months}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setCreateForm({
+                                                                    ...createForm,
+                                                                    msi_months: checked
+                                                                        ? createForm.msi_months.filter((m) => m !== opt.months)
+                                                                        : [...createForm.msi_months, opt.months].sort((a, b) => a - b),
+                                                                })
+                                                            }
+                                                            className={`flex items-center justify-between rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
+                                                                checked
+                                                                    ? 'border-indigo-500 bg-indigo-600 text-white'
+                                                                    : 'border-neutral-200 bg-white text-neutral-700'
+                                                            }`}
+                                                        >
+                                                            <span>{opt.months} MSI</span>
+                                                            <span className="text-[10px] opacity-80">mín. ${opt.minAmount}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                            <label className="flex items-center justify-between text-xs text-neutral-700">
+                                                <span>¿Permitir MSI con cupones de descuento?</span>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={createForm.msi_allow_with_coupons}
+                                                    onChange={(e) =>
+                                                        setCreateForm({ ...createForm, msi_allow_with_coupons: e.target.checked })
+                                                    }
+                                                    className="h-4 w-4 rounded border-gray-300 text-indigo-600"
+                                                />
+                                            </label>
+                                        </>
+                                    )}
+                                </div>
+
                                 <div className="flex justify-end gap-2 pt-2">
                                     <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
                                         Cancelar
                                     </Button>
                                     <Button type="submit" size="sm" className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white font-semibold">
                                         <Save className="w-4 h-4 mr-1.5" /> Guardar Programación
+                                    </Button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+
+                {/* Quick Edit MSI Modal */}
+                {editingMsiItem && (
+                    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+                        <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <h3 className="text-base font-bold">Meses Sin Intereses (MSI)</h3>
+                                    <p className="text-xs text-neutral-500 truncate max-w-[280px]">
+                                        {editingMsiItem.course_title} · {editingMsiItem.internal_id || `#${editingMsiItem.id}`}
+                                    </p>
+                                </div>
+                                <button onClick={() => setEditingMsiItem(null)} className="text-neutral-400 hover:text-neutral-600">
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            {!globalMsiEnabled && (
+                                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                                    Aviso: El interruptor global <code className="font-mono">OPENPAY_MSI_ENABLED</code> está apagado en <code className="font-mono">.env</code>.
+                                </div>
+                            )}
+
+                            <form onSubmit={handleMsiSubmit} className="space-y-4">
+                                <label className="flex items-center justify-between rounded-xl border border-neutral-200 p-3 text-sm font-medium">
+                                    <span>Habilitar MSI en esta cohorte</span>
+                                    <input
+                                        type="checkbox"
+                                        checked={msiForm.msi_enabled}
+                                        onChange={(e) => setMsiForm({ ...msiForm, msi_enabled: e.target.checked })}
+                                        className="h-4 w-4 rounded border-gray-300 text-indigo-600"
+                                    />
+                                </label>
+
+                                {msiForm.msi_enabled && (
+                                    <>
+                                        <div className="space-y-2">
+                                            <Label className="text-xs">Plazos permitidos (Precio: ${editingMsiItem.price} MXN)</Label>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {MSI_MONTH_OPTIONS.map((opt) => {
+                                                    const checked = msiForm.msi_months.includes(opt.months);
+                                                    return (
+                                                        <button
+                                                            key={opt.months}
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setMsiForm({
+                                                                    ...msiForm,
+                                                                    msi_months: checked
+                                                                        ? msiForm.msi_months.filter((m) => m !== opt.months)
+                                                                        : [...msiForm.msi_months, opt.months].sort((a, b) => a - b),
+                                                                })
+                                                            }
+                                                            className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold ${
+                                                                checked
+                                                                    ? 'border-indigo-500 bg-indigo-600 text-white'
+                                                                    : 'border-neutral-200 bg-white text-neutral-700'
+                                                            }`}
+                                                        >
+                                                            <span>{opt.months} MSI</span>
+                                                            <span className="text-[10px] opacity-80">mín. ${opt.minAmount}</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        <label className="flex items-center justify-between rounded-xl border border-neutral-200 p-3 text-xs font-medium">
+                                            <span>¿Permitir MSI con cupones de descuento?</span>
+                                            <input
+                                                type="checkbox"
+                                                checked={msiForm.msi_allow_with_coupons}
+                                                onChange={(e) =>
+                                                    setMsiForm({ ...msiForm, msi_allow_with_coupons: e.target.checked })
+                                                }
+                                                className="h-4 w-4 rounded border-gray-300 text-indigo-600"
+                                            />
+                                        </label>
+                                    </>
+                                )}
+
+                                <div className="flex justify-end gap-2 pt-2">
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setEditingMsiItem(null)}>
+                                        Cancelar
+                                    </Button>
+                                    <Button type="submit" size="sm" disabled={savingMsi} className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                                        {savingMsi ? 'Guardando...' : 'Guardar MSI'}
                                     </Button>
                                 </div>
                             </form>

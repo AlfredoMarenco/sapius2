@@ -123,6 +123,7 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
+                'msi_fallback_suggested' => (bool) $request->session()->get('msi_fallback_suggested', false),
             ],
             'recaptcha_site_key' => config('elearning.captcha_data_sitekey'),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

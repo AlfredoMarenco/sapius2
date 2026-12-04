@@ -66,4 +66,9 @@ class ScheduledCourse extends Model
     {
         return $this->hasMany(ZoomClass::class, 'curso_programado_id')->orderBy('scheduled_at', 'asc');
     }
+
+    public function msiConfig()
+    {
+        return $this->hasOne(ScheduledCourseMsiConfig::class, 'curso_programado_id');
+    }
 }

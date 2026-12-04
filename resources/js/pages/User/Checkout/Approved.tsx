@@ -11,6 +11,10 @@ interface ApprovedProps {
         course_title: string;
         reference: string;
         status?: string;
+        payment_type?: string;
+        payment_label?: string;
+        installments?: number;
+        is_msi?: boolean;
         date: string;
     };
 }
@@ -62,6 +66,18 @@ export default function Approved({ enrollment }: ApprovedProps) {
                                 <span className="text-neutral-500">Fecha y Hora:</span>
                                 <span className="text-neutral-700 dark:text-neutral-300">{enrollment.date}</span>
                             </div>
+                            {enrollment.payment_label && (
+                                <div className="flex justify-between items-center py-1.5 border-b border-neutral-100 dark:border-neutral-800">
+                                    <span className="text-neutral-500">Plan de Pago:</span>
+                                    {enrollment.is_msi ? (
+                                        <Badge className="bg-indigo-600 text-white">{enrollment.payment_label}</Badge>
+                                    ) : (
+                                        <span className="text-neutral-700 dark:text-neutral-300 font-medium">
+                                            {enrollment.payment_label}
+                                        </span>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </CardContent>
 

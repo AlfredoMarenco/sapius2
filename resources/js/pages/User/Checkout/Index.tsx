@@ -54,11 +54,26 @@ interface CheckoutProps {
         publicKey: string;
         sandbox: boolean;
     };
+    msi?: {
+        enabled: boolean;
+        allowWithCoupons: boolean;
+        disabledByCoupon: boolean;
+        belowMinimumAmount: boolean;
+        minimumRequiredAmount: number | null;
+        plans: Array<{
+            months: number;
+            monthlyAmount: number;
+            totalAmount: number;
+            minAmount: number;
+        }>;
+    };
 }
 
-export default function Checkout({ course, coupon, user, openpay }: CheckoutProps) {
+export default function Checkout({ course, coupon, user, openpay, msi }: CheckoutProps) {
     const { props } = usePage();
-    const flash = (props as any).flash as { error?: string; success?: string } | undefined;
+    const flash = (props as any).flash as
+        | { error?: string; success?: string; msi_fallback_suggested?: boolean }
+        | undefined;
 
     const [couponCode, setCouponCode] = useState('');
     const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
@@ -82,6 +97,16 @@ export default function Checkout({ course, coupon, user, openpay }: CheckoutProp
     const [paymentError, setPaymentError] = useState<string | null>(null);
     const [deviceSessionId, setDeviceSessionId] = useState<string>('');
     const [openpayReady, setOpenpayReady] = useState(false);
+    const [selectedInstallments, setSelectedInstallments] = useState<number>(1);
+
+    const eligiblePlans = msi?.plans ?? [];
+    const selectedPlan = eligiblePlans.find((p) => p.months === selectedInstallments) ?? null;
+
+    useEffect(() => {
+        if (selectedInstallments > 1 && !eligiblePlans.some((p) => p.months === selectedInstallments)) {
+            setSelectedInstallments(1);
+        }
+    }, [eligiblePlans, selectedInstallments]);
 
     const isFree = course.price <= 0 && Boolean(coupon && (coupon.percent ?? 0) >= 100);
 
@@ -188,6 +213,7 @@ return;
                         user_phone: data.user_phone,
                         token_id: tokenId,
                         device_session_id: deviceSessionId,
+                        installments: selectedInstallments,
                     },
                     {
                         onFinish: () => setIsTokenizing(false),
@@ -266,9 +292,22 @@ return;
 
                             {flash?.error && (
                                 <div className="px-6 pb-2">
-                                    <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm rounded-lg flex items-center gap-2">
-                                        <AlertCircle className="w-4 h-4 shrink-0" />
-                                        <span>{flash.error}</span>
+                                    <div className="p-4 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm rounded-lg space-y-2.5">
+                                        <div className="flex items-center gap-2">
+                                            <AlertCircle className="w-4 h-4 shrink-0" />
+                                            <span>{flash.error}</span>
+                                        </div>
+                                        {flash.msi_fallback_suggested && selectedInstallments > 1 && (
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                onClick={() => setSelectedInstallments(1)}
+                                                className="border-red-300 bg-white text-red-700 hover:bg-red-50"
+                                            >
+                                                Cambiar a pago en una sola exhibición
+                                            </Button>
+                                        )}
                                     </div>
                                 </div>
                             )}
@@ -412,6 +451,72 @@ return;
                                                     <span className="font-bold text-sky-500">Amex</span>
                                                 </div>
                                             </div>
+
+                                            {msi && (eligiblePlans.length > 0 || msi.disabledByCoupon || msi.belowMinimumAmount) && (
+                                                <div className="space-y-3 pt-2">
+                                                    <Label className="text-sm font-semibold block">Plan de Pago</Label>
+
+                                                    {eligiblePlans.length > 0 ? (
+                                                        <>
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setSelectedInstallments(1)}
+                                                                    className={`rounded-xl border p-3 text-left transition-all ${
+                                                                        selectedInstallments === 1
+                                                                            ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600 dark:bg-blue-950/30'
+                                                                            : 'border-neutral-200 hover:border-neutral-300 dark:border-neutral-800'
+                                                                    }`}
+                                                                >
+                                                                    <div className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
+                                                                        Una sola exhibición
+                                                                    </div>
+                                                                    <div className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
+                                                                        ${course.price.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN · Débito o crédito
+                                                                    </div>
+                                                                </button>
+
+                                                                {eligiblePlans.map((plan) => (
+                                                                    <button
+                                                                        key={plan.months}
+                                                                        type="button"
+                                                                        onClick={() => setSelectedInstallments(plan.months)}
+                                                                        className={`rounded-xl border p-3 text-left transition-all ${
+                                                                            selectedInstallments === plan.months
+                                                                                ? 'border-blue-600 bg-blue-50/70 ring-1 ring-blue-600 dark:bg-blue-950/30'
+                                                                                : 'border-neutral-200 hover:border-neutral-300 dark:border-neutral-800'
+                                                                        }`}
+                                                                    >
+                                                                        <div className="flex items-center justify-between">
+                                                                            <span className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
+                                                                                {plan.months} Meses Sin Intereses
+                                                                            </span>
+                                                                            <Badge variant="secondary" className="bg-indigo-100 text-indigo-700 text-[10px]">
+                                                                                Sin intereses
+                                                                            </Badge>
+                                                                        </div>
+                                                                        <div className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
+                                                                            ${plan.monthlyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN / mes
+                                                                        </div>
+                                                                    </button>
+                                                                ))}
+                                                            </div>
+                                                            <p className="text-[11px] text-neutral-500">
+                                                                Los Meses Sin Intereses aplican únicamente para tarjetas de crédito participantes emitidas en México.
+                                                            </p>
+                                                        </>
+                                                    ) : msi.disabledByCoupon ? (
+                                                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+                                                            Los Meses Sin Intereses no son acumulables con cupones de descuento en este curso. Puedes pagar en una sola exhibición o quitar el cupón para usar MSI.
+                                                        </div>
+                                                    ) : msi.belowMinimumAmount ? (
+                                                        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
+                                                            Para pagar a Meses Sin Intereses se requiere un monto mínimo de $
+                                                            {(msi.minimumRequiredAmount ?? 300).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN.
+                                                        </div>
+                                                    ) : null}
+                                                </div>
+                                            )}
                                         </div>
                                     )}
 
@@ -451,6 +556,8 @@ return;
                                             </>
                                         ) : isFree ? (
                                             'Completar Inscripción Gratuita'
+                                        ) : selectedPlan ? (
+                                            `Pagar en ${selectedPlan.months} MSI de $${selectedPlan.monthlyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`
                                         ) : (
                                             `Pagar $${course.price.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`
                                         )}
@@ -576,6 +683,15 @@ return;
                                             ${course.price.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
                                         </span>
                                     </div>
+                                    {!isFree && selectedPlan && (
+                                        <div className="flex justify-between text-xs font-medium text-indigo-700 dark:text-indigo-300">
+                                            <span>Plan seleccionado:</span>
+                                            <span>
+                                                {selectedPlan.months} pagos mensuales de $
+                                                {selectedPlan.monthlyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
                             </CardContent>
 

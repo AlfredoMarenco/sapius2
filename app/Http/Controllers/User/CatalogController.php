@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Enrollment;
 use App\Models\ScheduledCourse;
+use App\Services\OpenPayInstallmentService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,7 +29,12 @@ class CatalogController extends Controller
             ->pluck('curso_programado_id')
             ->toArray();
 
-        $query = ScheduledCourse::with(['category', 'course.modules.lessons', 'instructor'])
+        $relations = ['category', 'course.modules.lessons', 'instructor'];
+        if (Schema::hasTable('scheduled_course_msi_configs')) {
+            $relations[] = 'msiConfig';
+        }
+
+        $query = ScheduledCourse::with($relations)
             ->where('activo', 'si')
             ->whereNotIn('id', $enrolledScheduledIds)
             ->whereHas('course', function ($q) {
@@ -55,7 +61,9 @@ class CatalogController extends Controller
             });
         }
 
-        return $query->get()->map(function ($scheduled) {
+        $installmentService = app(OpenPayInstallmentService::class);
+
+        return $query->get()->map(function ($scheduled) use ($installmentService) {
             return [
                 'id' => $scheduled->id,
                 'course_id' => $scheduled->course_id,
@@ -71,6 +79,7 @@ class CatalogController extends Controller
                     return $m->lessons ? $m->lessons->count() : 0;
                 }) : 0,
                 'start_date' => $scheduled->fecha_inicio ? Carbon::parse($scheduled->fecha_inicio)->format('d/m/Y') : null,
+                'msi' => $installmentService->getCatalogBadge($scheduled),
             ];
         });
     }

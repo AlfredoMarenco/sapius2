@@ -31,6 +31,12 @@ interface Course {
     modules_count: number;
     lessons_count: number;
     start_date: string | null;
+    msi?: {
+        enabled: boolean;
+        maxMonths: number;
+        minMonthlyAmount: number;
+        months: number[];
+    } | null;
 }
 
 interface CategoryItem {
@@ -288,6 +294,17 @@ export default function Catalog({
                                             {stripHtml(course.description) ||
                                                 'Sin descripción disponible por el momento.'}
                                         </p>
+                                        {course.msi?.enabled && (
+                                            <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700">
+                                                <span>
+                                                    Hasta {course.msi.maxMonths} MSI · desde $
+                                                    {course.msi.minMonthlyAmount.toLocaleString('es-MX', {
+                                                        minimumFractionDigits: 2,
+                                                    })}
+                                                    /mes
+                                                </span>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Stats */}

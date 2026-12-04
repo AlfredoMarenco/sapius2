@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Models\ScheduledCourse;
 use App\Models\User;
 use App\Services\EnrollmentFulfillmentService;
+use App\Services\OpenPayInstallmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -23,9 +24,14 @@ class OpenPayWebhookController extends Controller
 
     private EnrollmentFulfillmentService $fulfillmentService;
 
-    public function __construct(?EnrollmentFulfillmentService $fulfillmentService = null)
-    {
+    private OpenPayInstallmentService $installmentService;
+
+    public function __construct(
+        ?EnrollmentFulfillmentService $fulfillmentService = null,
+        ?OpenPayInstallmentService $installmentService = null
+    ) {
         $this->fulfillmentService = $fulfillmentService ?? app(EnrollmentFulfillmentService::class);
+        $this->installmentService = $installmentService ?? app(OpenPayInstallmentService::class);
     }
 
     /**
@@ -242,12 +248,12 @@ class OpenPayWebhookController extends Controller
             return response()->json(['error' => 'Verified amount mismatch'], 400);
         }
 
-        // Map OpenPay payment method to legacy tipo_pago
-        $tipoPago = match ($method) {
-            'store' => 'tienda',
-            'bank_account' => 'spei',
-            default => 'tarjeta',
-        };
+        $verifiedInstallments = (int) ($verified['payment_plan']['payments']
+            ?? ($orderId !== '' ? Cache::get("openpay_order_installments:{$orderId}", 1) : 1)
+            ?: 1);
+
+        // Map OpenPay payment method + installments to legacy tipo_pago
+        $tipoPago = $this->installmentService->toTipoPago($method, $verifiedInstallments);
 
         $enrollment = $this->fulfillmentService->fulfill(
             $user,
@@ -255,7 +261,8 @@ class OpenPayWebhookController extends Controller
             $transactionId,
             $tipoPago,
             $amount,
-            $couponCode
+            $couponCode,
+            $method === 'card' ? $verifiedInstallments : 1
         );
 
         Log::info("OpenPay Webhook: Inscripción procesada (ID: {$enrollment->id}, Usuario: {$user->email}, Curso: {$scheduledCourse->identificador}, aceptado: {$enrollment->aceptado})");

@@ -9,6 +9,7 @@ use App\Models\Enrollment;
 use App\Models\Role;
 use App\Models\ScheduledCourse;
 use App\Models\User;
+use App\Services\OpenPayInstallmentService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,12 +36,14 @@ class CohortEnrollmentController extends Controller
         $cohort = ScheduledCourse::with(['course', 'instructor'])->findOrFail($targetId);
 
         // Alumnos inscritos en la cohorte
+        $installmentService = app(OpenPayInstallmentService::class);
         $enrollments = Enrollment::with('user')
             ->where('curso_programado_id', $targetId)
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(function ($enrollment) {
+            ->map(function ($enrollment) use ($installmentService) {
                 $user = $enrollment->user;
+                $parsedPayment = $installmentService->parseTipoPago($enrollment->tipo_pago);
 
                 return [
                     'id' => $enrollment->id,
@@ -53,6 +56,10 @@ class CohortEnrollmentController extends Controller
                     'is_blocked' => $user ? (bool) $user->is_blocked : false,
                     'mac_address' => $user ? $user->mac_address : null,
                     'reference' => $enrollment->referencia ?? '',
+                    'payment_type' => $enrollment->tipo_pago ?? '',
+                    'payment_label' => $parsedPayment['label'],
+                    'payment_short_label' => $parsedPayment['short_label'],
+                    'is_msi' => $parsedPayment['is_msi'],
                 ];
             });
 

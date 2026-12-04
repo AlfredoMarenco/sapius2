@@ -45,7 +45,19 @@ interface ScheduledCourse {
     price: number;
     internal_id: string | null;
     is_active: boolean;
+    msi_config?: {
+        enabled: boolean;
+        allowed_months?: number[] | null;
+        allow_with_coupons: boolean;
+    } | null;
 }
+
+const MSI_MONTH_OPTIONS = [
+    { months: 3, minAmount: 300 },
+    { months: 6, minAmount: 600 },
+    { months: 9, minAmount: 900 },
+    { months: 12, minAmount: 1200 },
+] as const;
 
 interface Props {
     isOpen: boolean;
@@ -95,6 +107,19 @@ function ScheduleModalForm({
     const [isActive, setIsActive] = useState(
         initialData ? Boolean(initialData.is_active) : true,
     );
+    const [msiEnabled, setMsiEnabled] = useState(
+        Boolean(initialData?.msi_config?.enabled),
+    );
+    const [msiMonths, setMsiMonths] = useState<number[]>(
+        Array.isArray(initialData?.msi_config?.allowed_months)
+            ? initialData.msi_config.allowed_months
+            : [3, 6],
+    );
+    const [msiAllowWithCoupons, setMsiAllowWithCoupons] = useState(
+        initialData?.msi_config
+            ? Boolean(initialData.msi_config.allow_with_coupons)
+            : true,
+    );
     const [guiaFile, setGuiaFile] = useState<File | null>(null);
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -119,6 +144,11 @@ function ScheduleModalForm({
         formData.append('price', price);
         formData.append('internal_id', internalId);
         formData.append('is_active', isActive ? '1' : '0');
+        formData.append('msi_enabled', msiEnabled ? '1' : '0');
+        formData.append('msi_allow_with_coupons', msiAllowWithCoupons ? '1' : '0');
+        if (msiEnabled) {
+            msiMonths.forEach((m) => formData.append('msi_months[]', String(m)));
+        }
 
         if (isGuidesCategory && guiaFile) {
             formData.append('guia_file', guiaFile);
@@ -333,6 +363,91 @@ function ScheduleModalForm({
                         </p>
                     </div>
                     <Switch checked={isActive} onCheckedChange={(val) => setIsActive(val)} />
+                </div>
+
+                {/* MSI (Meses Sin Intereses) Configuration */}
+                <div className="col-span-2 space-y-4 rounded-[2rem] border-2 border-indigo-100 bg-indigo-50/40 p-5">
+                    <div className="flex items-center justify-between gap-3">
+                        <div className="space-y-1">
+                            <Label className="text-xs font-black tracking-tight text-brand-navy uppercase">
+                                Meses Sin Intereses (OpenPay)
+                            </Label>
+                            <p className="text-[10px] font-semibold text-gray-500">
+                                Sapius absorbe la comisión. Aplica solo a tarjetas de crédito participantes.
+                            </p>
+                        </div>
+                        <Switch checked={msiEnabled} onCheckedChange={(val) => setMsiEnabled(val)} />
+                    </div>
+
+                    {msiEnabled && (
+                        <div className="space-y-4 border-t border-indigo-100 pt-3">
+                            <div className="space-y-2">
+                                <Label className="text-[10px] font-black tracking-widest text-brand-navy/70 uppercase">
+                                    Plazos Permitidos
+                                </Label>
+                                <div className="grid grid-cols-2 gap-2">
+                                    {MSI_MONTH_OPTIONS.map((opt) => {
+                                        const checked = msiMonths.includes(opt.months);
+                                        const numericPrice = Number(price) || 0;
+                                        const belowMin = numericPrice > 0 && numericPrice < opt.minAmount;
+
+                                        return (
+                                            <button
+                                                key={opt.months}
+                                                type="button"
+                                                onClick={() =>
+                                                    setMsiMonths((prev) =>
+                                                        prev.includes(opt.months)
+                                                            ? prev.filter((m) => m !== opt.months)
+                                                            : [...prev, opt.months].sort((a, b) => a - b),
+                                                    )
+                                                }
+                                                className={`flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors ${
+                                                    checked
+                                                        ? 'border-indigo-500 bg-indigo-600 text-white shadow-xs'
+                                                        : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+                                                }`}
+                                            >
+                                                <span>{opt.months} MSI</span>
+                                                <span className={`text-[10px] font-medium ${checked ? 'text-indigo-100' : 'text-gray-400'}`}>
+                                                    mín. ${opt.minAmount}
+                                                    {belowMin && checked ? ' ⚠' : ''}
+                                                </span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                {errors.msi_months && (
+                                    <p className="text-[10px] font-black tracking-widest text-destructive uppercase">
+                                        {errors.msi_months}
+                                    </p>
+                                )}
+                                {Number(price) > 0 &&
+                                    msiMonths.some(
+                                        (m) => Number(price) < (MSI_MONTH_OPTIONS.find((o) => o.months === m)?.minAmount ?? 0),
+                                    ) && (
+                                        <p className="text-[11px] font-medium text-amber-700">
+                                            Aviso: El precio actual (${Number(price).toFixed(2)}) es menor al mínimo oficial de uno o más plazos seleccionados; esos plazos se ocultarán en checkout.
+                                        </p>
+                                    )}
+                            </div>
+
+                            <div className="flex items-center justify-between rounded-xl border border-indigo-100 bg-white px-3.5 py-2.5">
+                                <div className="space-y-0.5">
+                                    <Label className="text-xs font-bold text-brand-navy">
+                                        ¿Permitir MSI con cupones de descuento?
+                                    </Label>
+                                    <p className="text-[10px] text-gray-500">
+                                        Si está desactivado, al aplicar un cupón solo se permitirá 1 exhibición.
+                                    </p>
+                                </div>
+                                <Switch
+                                    checked={msiAllowWithCoupons}
+                                    onCheckedChange={(val) => setMsiAllowWithCoupons(val)}
+                                />
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
 

@@ -56,6 +56,11 @@ interface ScheduledCourse {
     price: number;
     internal_id: string | null;
     is_active: boolean;
+    msi_config?: {
+        enabled: boolean;
+        allowed_months?: number[] | null;
+        allow_with_coupons: boolean;
+    } | null;
 }
 
 interface Course {
@@ -208,6 +213,11 @@ export default function Show({ course, instructors }: Props) {
                                                             ) : (
                                                                 <Badge variant="outline" className="text-neutral-500 text-[11px]">
                                                                     Borrador
+                                                                </Badge>
+                                                            )}
+                                                            {schedule.msi_config?.enabled && schedule.msi_config.allowed_months && schedule.msi_config.allowed_months.length > 0 && (
+                                                                <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-50 text-[11px]">
+                                                                    MSI: {schedule.msi_config.allowed_months.join(', ')}m
                                                                 </Badge>
                                                             )}
                                                         </div>

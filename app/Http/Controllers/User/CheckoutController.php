@@ -8,12 +8,14 @@ use App\Models\Enrollment;
 use App\Models\ScheduledCourse;
 use App\Models\User;
 use App\Services\EnrollmentFulfillmentService;
+use App\Services\OpenPayInstallmentService;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Openpay\Data\Openpay;
@@ -28,9 +30,14 @@ class CheckoutController extends Controller
 {
     private EnrollmentFulfillmentService $fulfillmentService;
 
-    public function __construct(?EnrollmentFulfillmentService $fulfillmentService = null)
-    {
+    private OpenPayInstallmentService $installmentService;
+
+    public function __construct(
+        ?EnrollmentFulfillmentService $fulfillmentService = null,
+        ?OpenPayInstallmentService $installmentService = null
+    ) {
         $this->fulfillmentService = $fulfillmentService ?? app(EnrollmentFulfillmentService::class);
+        $this->installmentService = $installmentService ?? app(OpenPayInstallmentService::class);
     }
 
     /**
@@ -44,7 +51,12 @@ class CheckoutController extends Controller
             return redirect()->route('cursos.disponibles')->with('error', 'Selecciona un curso para comprar.');
         }
 
-        $scheduled = ScheduledCourse::with(['course.category', 'category', 'instructor'])->find($cursoId);
+        $relations = ['course.category', 'category', 'instructor'];
+        if (Schema::hasTable('scheduled_course_msi_configs')) {
+            $relations[] = 'msiConfig';
+        }
+
+        $scheduled = ScheduledCourse::with($relations)->find($cursoId);
 
         if ($saleError = $this->validateScheduledCourseForSale($scheduled)) {
             return redirect()->route('cursos.disponibles')->with('error', $saleError);
@@ -85,6 +97,11 @@ class CheckoutController extends Controller
                 'publicKey' => (string) config('openpay.public_key', ''),
                 'sandbox' => filter_var(config('openpay.sandbox', true), FILTER_VALIDATE_BOOLEAN),
             ],
+            'msi' => $this->installmentService->getCheckoutOptions(
+                $scheduled,
+                $pricing['finalPrice'],
+                $pricing['couponCode'] !== null
+            ),
         ]);
     }
 
@@ -156,6 +173,7 @@ class CheckoutController extends Controller
             'curso_id' => 'required|integer',
             'token_id' => 'nullable|string',
             'device_session_id' => 'nullable|string',
+            'installments' => 'nullable|integer|in:1,3,6,9,12',
         ]);
 
         $user = Auth::user();
@@ -215,6 +233,19 @@ class CheckoutController extends Controller
             'device_session_id.required' => 'No se pudo inicializar la sesión antifraude de OpenPay. Recarga la página e intenta de nuevo.',
         ]);
 
+        $requestedInstallments = (int) ($request->input('installments', 1) ?: 1);
+
+        try {
+            $installments = $this->installmentService->validateRequestedInstallments(
+                $scheduled,
+                $finalPrice,
+                $cuponCode !== null,
+                $requestedInstallments
+            );
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
         try {
             $openpay = $this->getOpenPayClient($request);
 
@@ -243,6 +274,12 @@ class CheckoutController extends Controller
                 'customer' => $customer,
             ];
 
+            if ($installments > 1) {
+                $chargeData['payment_plan'] = [
+                    'payments' => $installments,
+                ];
+            }
+
             $charge = $openpay->charges->create($chargeData);
 
             $pending = [
@@ -251,12 +288,17 @@ class CheckoutController extends Controller
                 'order_id' => $orderId,
                 'cuponCode' => $cuponCode,
                 'finalPrice' => $finalPrice,
+                'installments' => $installments,
                 'identificador' => $scheduled->identificador,
                 'title' => $scheduled->course->title,
             ];
 
             if ($cuponCode !== null) {
                 Cache::put("openpay_order_coupon:{$orderId}", $cuponCode, now()->addDay());
+            }
+
+            if ($installments > 1) {
+                Cache::put("openpay_order_installments:{$orderId}", $installments, now()->addDay());
             }
 
             if (! empty($charge->payment_method->url)) {
@@ -273,13 +315,17 @@ class CheckoutController extends Controller
                 && (string) ($charge->order_id ?? '') === $orderId
                 && round((float) ($charge->amount ?? 0), 2) === round((float) $finalPrice, 2)
             ) {
+                $confirmedInstallments = (int) ($charge->payment_plan->payments ?? $installments);
+                $tipoPago = $this->installmentService->toTipoPago('card', $confirmedInstallments);
+
                 $enrollment = $this->fulfillmentService->fulfill(
                     $user,
                     $scheduled,
                     $charge->id,
-                    'tarjeta',
+                    $tipoPago,
                     (float) $charge->amount,
-                    $cuponCode
+                    $cuponCode,
+                    $confirmedInstallments
                 );
 
                 $this->clearCheckoutSession();
@@ -290,9 +336,17 @@ class CheckoutController extends Controller
             return redirect()->back()->with('error', 'El pago no pudo ser completado. Intenta con otra tarjeta.');
         } catch (OpenpayApiTransactionError|OpenpayApiRequestError|OpenpayApiAuthError|OpenpayApiConnectionError $e) {
             $safeMessage = $this->sanitizeSensitiveMessage($e->getMessage());
+            $errorCode = method_exists($e, 'getErrorCode') ? (int) $e->getErrorCode() : null;
             Log::error('OpenPay Charge Error: '.$safeMessage, [
-                'code' => method_exists($e, 'getErrorCode') ? $e->getErrorCode() : null,
+                'code' => $errorCode,
             ]);
+
+            $msiError = $this->installmentService->resolveOpenPayMsiError($errorCode);
+            if ($msiError !== null) {
+                return redirect()->back()
+                    ->with('error', $msiError['message'])
+                    ->with('msi_fallback_suggested', true);
+            }
 
             $rawDescription = method_exists($e, 'getDescription') ? (string) $e->getDescription() : '';
             $msg = ($rawDescription !== '' && ! $this->containsSensitiveData($rawDescription))
@@ -366,13 +420,17 @@ class CheckoutController extends Controller
             $user = User::findOrFail($pending['user_id']);
             $scheduled = ScheduledCourse::with('course')->findOrFail($pending['curso_programado_id']);
 
+            $confirmedInstallments = (int) ($charge->payment_plan->payments ?? $pending['installments'] ?? 1);
+            $tipoPago = $this->installmentService->toTipoPago('card', $confirmedInstallments);
+
             $enrollment = $this->fulfillmentService->fulfill(
                 $user,
                 $scheduled,
                 $charge->id,
-                'tarjeta',
+                $tipoPago,
                 (float) $charge->amount,
-                $pending['cuponCode'] ?? null
+                $pending['cuponCode'] ?? null,
+                $confirmedInstallments
             );
 
             $this->clearCheckoutSession();
@@ -395,12 +453,18 @@ class CheckoutController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 
+        $parsedPayment = $this->installmentService->parseTipoPago($enrollment->tipo_pago);
+
         return Inertia::render('User/Checkout/Approved', [
             'enrollment' => [
                 'id' => $enrollment->id,
                 'course_title' => $enrollment->scheduledCourse?->course?->title ?? 'Curso',
                 'reference' => $enrollment->referencia,
                 'status' => $enrollment->aceptado,
+                'payment_type' => $enrollment->tipo_pago,
+                'payment_label' => $parsedPayment['label'],
+                'installments' => $parsedPayment['installments'],
+                'is_msi' => $parsedPayment['is_msi'],
                 'date' => $enrollment->created_at ? $enrollment->created_at->format('d/m/Y H:i') : '',
             ],
         ]);
@@ -506,7 +570,7 @@ class CheckoutController extends Controller
     /**
      * Instantiate OpenPay SDK client using country code from config/openpay.php.
      */
-    private function getOpenPayClient(Request $request)
+    protected function getOpenPayClient(Request $request)
     {
         $merchantId = (string) config('openpay.merchant_id', '');
         $privateKey = (string) config('openpay.private_key', '');

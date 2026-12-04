@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\FileGuia;
 use App\Models\ScheduledCourse;
+use App\Models\ScheduledCourseMsiConfig;
 use App\Models\User;
 use App\Services\CourseCategoryService;
+use App\Services\OpenPayInstallmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -29,6 +31,10 @@ class ScheduledCourseController extends Controller
         $now = now();
 
         $query = ScheduledCourse::with(['course', 'instructor'])->withCount('enrollments');
+
+        if (Schema::hasTable('scheduled_course_msi_configs')) {
+            $query->with('msiConfig');
+        }
 
         if (Schema::hasTable('zoom_classes')) {
             $query->withCount('zoomClasses');
@@ -84,8 +90,10 @@ class ScheduledCourseController extends Controller
             });
         }
 
-        $schedules = $query->orderBy('id', 'desc')->paginate(15)->withQueryString()->through(function ($s) use ($now) {
+        $installmentService = app(OpenPayInstallmentService::class);
+        $schedules = $query->orderBy('id', 'desc')->paginate(15)->withQueryString()->through(function ($s) use ($now, $installmentService) {
             $isExpired = $s->fecha_fin ? $s->fecha_fin->lt($now) : false;
+            $msiConfig = $s->relationLoaded('msiConfig') ? $s->msiConfig : null;
 
             return [
                 'id' => $s->id,
@@ -103,6 +111,9 @@ class ScheduledCourseController extends Controller
                 'zoom_classes_count' => (int) ($s->zoom_classes_count ?? 0),
                 'is_active' => $s->activo === 'si',
                 'is_expired' => $isExpired,
+                'msi_enabled' => (bool) ($msiConfig?->enabled ?? false),
+                'msi_months' => $installmentService->normalizeMonths($msiConfig?->allowed_months ?? []),
+                'msi_allow_with_coupons' => (bool) ($msiConfig?->allow_with_coupons ?? true),
             ];
         });
 
@@ -129,6 +140,7 @@ class ScheduledCourseController extends Controller
             'courses' => $courses,
             'instructors' => $instructors,
             'selectedCourseId' => $cursoId ? (int) $cursoId : null,
+            'globalMsiEnabled' => (bool) config('openpay.msi_enabled', true),
             'filters' => [
                 'search' => $search,
                 'curso_id' => $cursoId ? (int) $cursoId : null,
@@ -156,7 +168,19 @@ class ScheduledCourseController extends Controller
             'internal_id' => 'nullable|string|max:50',
             'is_active' => 'boolean',
             'guia_file' => 'nullable|file|mimes:pdf|max:51200',
+            'msi_enabled' => 'nullable|boolean',
+            'msi_months' => 'nullable|array',
+            'msi_months.*' => 'integer|in:3,6,9,12',
+            'msi_allow_with_coupons' => 'nullable|boolean',
         ]);
+
+        $installmentService = app(OpenPayInstallmentService::class);
+        $normalizedMsiMonths = $installmentService->normalizeMonths($request->input('msi_months', []));
+        if ($request->boolean('msi_enabled') && $normalizedMsiMonths === []) {
+            return redirect()->back()
+                ->withErrors(['msi_months' => 'Selecciona al menos un plazo de Meses Sin Intereses.'])
+                ->withInput();
+        }
 
         $resolvedCategoryId = $validated['category_id']
             ?? CourseCategoryService::getCategoryIdForCourse((int) $courseId)
@@ -180,6 +204,7 @@ class ScheduledCourseController extends Controller
             ]);
 
             $this->storeGuiaFileIfPresent($request, $schedule);
+            $this->syncMsiConfig($request, $schedule, $normalizedMsiMonths);
         });
 
         return redirect()->back()->with('success', 'Programación de cohorte creada correctamente.');
@@ -198,7 +223,19 @@ class ScheduledCourseController extends Controller
             'price' => 'required|numeric|min:0',
             'internal_id' => 'nullable|string|max:50',
             'guia_file' => 'nullable|file|mimes:pdf|max:51200',
+            'msi_enabled' => 'nullable|boolean',
+            'msi_months' => 'nullable|array',
+            'msi_months.*' => 'integer|in:3,6,9,12',
+            'msi_allow_with_coupons' => 'nullable|boolean',
         ]);
+
+        $installmentService = app(OpenPayInstallmentService::class);
+        $normalizedMsiMonths = $installmentService->normalizeMonths($request->input('msi_months', []));
+        if ($request->boolean('msi_enabled') && $normalizedMsiMonths === []) {
+            return redirect()->back()
+                ->withErrors(['msi_months' => 'Selecciona al menos un plazo de Meses Sin Intereses.'])
+                ->withInput();
+        }
 
         DB::transaction(function () use ($request, $validated, $schedule) {
             $updateData = [
@@ -219,6 +256,9 @@ class ScheduledCourseController extends Controller
 
             $schedule->update($updateData);
             $this->storeGuiaFileIfPresent($request, $schedule);
+            if ($request->hasAny(['msi_enabled', 'msi_months', 'msi_allow_with_coupons'])) {
+                $this->syncMsiConfig($request, $schedule, $normalizedMsiMonths);
+            }
         });
 
         return redirect()->back()->with('success', 'Programación actualizada exitosamente.');
@@ -240,6 +280,50 @@ class ScheduledCourseController extends Controller
         $status = ($schedule->activo === 'si') ? 'activada' : 'desactivada';
 
         return redirect()->back()->with('success', "Cohorte {$status} correctamente.");
+    }
+
+    public function updateMsi(Request $request, ScheduledCourse $schedule)
+    {
+        $request->validate([
+            'msi_enabled' => 'required|boolean',
+            'msi_months' => 'nullable|array',
+            'msi_months.*' => 'integer|in:3,6,9,12',
+            'msi_allow_with_coupons' => 'nullable|boolean',
+        ]);
+
+        $installmentService = app(OpenPayInstallmentService::class);
+        $normalizedMsiMonths = $installmentService->normalizeMonths($request->input('msi_months', []));
+
+        if ($request->boolean('msi_enabled') && $normalizedMsiMonths === []) {
+            return redirect()->back()
+                ->withErrors(['msi_months' => 'Selecciona al menos un plazo de Meses Sin Intereses.'])
+                ->withInput();
+        }
+
+        $this->syncMsiConfig($request, $schedule, $normalizedMsiMonths);
+
+        return redirect()->back()->with('success', 'Configuración de Meses Sin Intereses actualizada.');
+    }
+
+    /**
+     * @param  array<int, int>  $normalizedMsiMonths
+     */
+    protected function syncMsiConfig(Request $request, ScheduledCourse $schedule, array $normalizedMsiMonths): void
+    {
+        if (! Schema::hasTable('scheduled_course_msi_configs')) {
+            return;
+        }
+
+        ScheduledCourseMsiConfig::updateOrCreate(
+            ['curso_programado_id' => $schedule->id],
+            [
+                'enabled' => $request->boolean('msi_enabled'),
+                'allowed_months' => $normalizedMsiMonths,
+                'allow_with_coupons' => $request->has('msi_allow_with_coupons')
+                    ? $request->boolean('msi_allow_with_coupons')
+                    : true,
+            ]
+        );
     }
 
     protected function storeGuiaFileIfPresent(Request $request, ScheduledCourse $schedule): void
