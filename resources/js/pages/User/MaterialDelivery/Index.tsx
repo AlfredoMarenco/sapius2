@@ -56,9 +56,11 @@ interface Props {
 }
 
 export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddress = null }: Props) {
+    const safeShipments: StudentShipment[] = Array.isArray(shipments) ? shipments : [];
+
     const [selectedModes, setSelectedModes] = useState<Record<number, 'home' | 'classroom'>>(() => {
         const init: Record<number, 'home' | 'classroom'> = {};
-        shipments.forEach((s) => {
+        safeShipments.forEach((s) => {
             if (s.allowed_delivery_modes === 'classroom_only') init[s.id] = 'classroom';
             else if (s.allowed_delivery_modes === 'home_only') init[s.id] = 'home';
             else init[s.id] = s.delivery_mode === 'classroom' ? 'classroom' : 'home';
@@ -68,7 +70,7 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
 
     const [addresses, setAddresses] = useState<Record<number, MexicanAddress>>(() => {
         const init: Record<number, MexicanAddress> = {};
-        shipments.forEach((s) => {
+        safeShipments.forEach((s) => {
             init[s.id] = {
                 recipient_name: s.address?.recipient_name ?? savedAddress?.recipient_name ?? '',
                 phone: s.address?.phone ?? savedAddress?.phone ?? '',
@@ -87,8 +89,11 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
 
     const [submittingId, setSubmittingId] = useState<number | null>(null);
 
-    const isEditable = (status: string) =>
-        ['pending_student', 'address_confirmed', 'classroom_pending'].includes(status);
+    const isEditable = (shipment: StudentShipment) =>
+        !shipment.tracking_number &&
+        !['label_created', 'in_transit', 'delivered', 'classroom_delivered', 'cancelled'].includes(
+            shipment.status,
+        );
 
     const handleConfirm = (e: React.FormEvent, shipment: StudentShipment) => {
         e.preventDefault();
@@ -131,7 +136,7 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                     </p>
                 </div>
 
-                {shipments.length === 0 ? (
+                {safeShipments.length === 0 ? (
                     <Card>
                         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
                             <Package className="h-10 w-10 text-muted-foreground mb-3" />
@@ -140,8 +145,8 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                     </Card>
                 ) : (
                     <div className="space-y-6">
-                        {shipments.map((shipment) => {
-                            const editable = isEditable(shipment.status);
+                        {safeShipments.map((shipment) => {
+                            const editable = isEditable(shipment);
                             const mode = selectedModes[shipment.id] || 'home';
                             const addr = addresses[shipment.id] || {};
 

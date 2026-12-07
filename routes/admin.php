@@ -267,8 +267,10 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/envios', [MaterialDeliveryController::class, 'index'])->name('envios.index');
     Route::post('/envios/origin', [MaterialDeliveryController::class, 'updateOrigin'])->name('envios.origin.update');
     Route::post('/envios/{shipment}/classroom-deliver', [MaterialDeliveryController::class, 'markClassroomDelivered'])->name('envios.classroom-deliver');
+    Route::post('/envios/{shipment}/mark-classroom-delivered', [MaterialDeliveryController::class, 'markClassroomDelivered'])->name('envios.mark-classroom-delivered');
     Route::post('/envios/{shipment}/classroom-revert', [MaterialDeliveryController::class, 'revertClassroom'])->name('envios.classroom-revert');
-    Route::post('/envios/{shipment}/mode', [MaterialDeliveryController::class, 'updateMode'])->name('envios.mode');
+    Route::post('/envios/{shipment}/revert-classroom', [MaterialDeliveryController::class, 'revertClassroom'])->name('envios.revert-classroom');
+    Route::match(['post', 'patch'], '/envios/{shipment}/mode', [MaterialDeliveryController::class, 'updateMode'])->name('envios.mode');
     Route::post('/envios/{shipment}/manual-guide', [MaterialDeliveryController::class, 'storeManualGuide'])->name('envios.manual-guide');
     Route::post('/envios/{shipment}/quote', [MaterialDeliveryController::class, 'quoteShipment'])->name('envios.quote');
     Route::post('/envios/{shipment}/emit-label', [MaterialDeliveryController::class, 'emitLabel'])->name('envios.emit-label');

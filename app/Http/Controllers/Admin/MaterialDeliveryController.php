@@ -36,16 +36,17 @@ class MaterialDeliveryController extends Controller
 
         $query = MaterialShipment::query()
             ->with([
-                'user:id,name,nombre_completo,email,phone',
+                'user',
                 'scheduledCourse.course:id,titulo',
                 'deliveryRound',
                 'packagePreset',
-                'deliveredBy:id,name,nombre_completo',
+                'deliveredBy',
             ])
             ->orderByDesc('id');
 
-        if ($request->filled('curso_programado_id')) {
-            $query->where('curso_programado_id', (int) $request->input('curso_programado_id'));
+        $cohortId = $request->input('scheduled_course_id') ?? $request->input('curso_programado_id');
+        if (! empty($cohortId)) {
+            $query->where('curso_programado_id', (int) $cohortId);
         }
 
         if ($request->filled('delivery_mode')) {
@@ -53,26 +54,59 @@ class MaterialDeliveryController extends Controller
         }
 
         if ($request->filled('status')) {
-            $query->where('status', (string) $request->input('status'));
+            $statusFilter = (string) $request->input('status');
+            if ($statusFilter === 'address_confirmed') {
+                $query->whereIn('status', ['address_confirmed', MaterialShipment::STATUS_READY_TO_QUOTE]);
+            } else {
+                $query->where('status', $statusFilter);
+            }
         }
 
-        if ($request->boolean('only_late')) {
+        $lateOnly = $request->boolean('late_only') || $request->boolean('only_late');
+        if ($lateOnly) {
             $query->where('is_late_cutoff', true);
         }
 
         if ($request->filled('search')) {
             $search = trim((string) $request->input('search'));
-            $query->where(function ($q) use ($search) {
+            $hasNombre = Schema::hasColumn('users', 'nombre');
+            $hasApellido = Schema::hasColumn('users', 'apellido');
+            $hasUsername = Schema::hasColumn('users', 'username');
+            $hasName = Schema::hasColumn('users', 'name');
+            $hasEmail = Schema::hasColumn('users', 'email');
+
+            $query->where(function ($q) use ($search, $hasNombre, $hasApellido, $hasUsername, $hasName, $hasEmail) {
                 $q->where('tracking_number', 'like', "%{$search}%")
-                    ->orWhereHas('user', function ($uq) use ($search) {
-                        $uq->where('name', 'like', "%{$search}%")
-                            ->orWhere('nombre_completo', 'like', "%{$search}%")
-                            ->orWhere('email', 'like', "%{$search}%");
+                    ->orWhereHas('user', function ($uq) use ($search, $hasNombre, $hasApellido, $hasUsername, $hasName, $hasEmail) {
+                        $uq->where(function ($inner) use ($search, $hasNombre, $hasApellido, $hasUsername, $hasName, $hasEmail) {
+                            $applied = false;
+                            foreach ([
+                                [$hasEmail, 'email'],
+                                [$hasNombre, 'nombre'],
+                                [$hasApellido, 'apellido'],
+                                [$hasUsername, 'username'],
+                                [$hasName, 'name'],
+                            ] as [$exists, $col]) {
+                                if (! $exists) {
+                                    continue;
+                                }
+                                if (! $applied) {
+                                    $inner->where($col, 'like', "%{$search}%");
+                                    $applied = true;
+                                } else {
+                                    $inner->orWhere($col, 'like', "%{$search}%");
+                                }
+                            }
+                        });
                     });
             });
         }
 
-        $shipments = $query->paginate(30)->withQueryString();
+        $paginator = $query->paginate(50)->withQueryString();
+        $shipments = collect($paginator->items())
+            ->map(fn (MaterialShipment $shipment) => $this->formatShipmentForAdmin($shipment))
+            ->values()
+            ->all();
 
         $presets = Schema::hasTable('shipping_package_presets')
             ? ShippingPackagePreset::query()->orderBy('name')->get()
@@ -95,14 +129,19 @@ class MaterialDeliveryController extends Controller
 
         $classroomShipments = MaterialShipment::query()
             ->with([
-                'user:id,name,nombre_completo,email,phone',
+                'user',
                 'scheduledCourse.course:id,titulo',
-                'deliveredBy:id,name,nombre_completo',
+                'deliveryRound',
+                'packagePreset',
+                'deliveredBy',
             ])
             ->where('delivery_mode', MaterialShipment::MODE_CLASSROOM)
             ->orderByDesc('id')
             ->limit(100)
-            ->get();
+            ->get()
+            ->map(fn (MaterialShipment $shipment) => $this->formatShipmentForAdmin($shipment))
+            ->values()
+            ->all();
 
         $cohorts = ScheduledCourse::query()
             ->with('course:id,titulo')
@@ -116,6 +155,11 @@ class MaterialDeliveryController extends Controller
 
         return Inertia::render('Admin/MaterialDelivery/Index', [
             'shipments' => $shipments,
+            'shipmentsPagination' => [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'total' => $paginator->total(),
+            ],
             'classroomShipments' => $classroomShipments,
             'presets' => $presets,
             'packagePresets' => $packagePresets,
@@ -124,10 +168,12 @@ class MaterialDeliveryController extends Controller
             'originAddress' => $originService->getOrigin(),
             'filters' => [
                 'search' => (string) $request->input('search', ''),
-                'curso_programado_id' => $request->input('curso_programado_id') ? (int) $request->input('curso_programado_id') : null,
+                'scheduled_course_id' => $cohortId ? (int) $cohortId : null,
+                'curso_programado_id' => $cohortId ? (int) $cohortId : null,
                 'delivery_mode' => (string) $request->input('delivery_mode', ''),
                 'status' => (string) $request->input('status', ''),
-                'only_late' => $request->boolean('only_late'),
+                'late_only' => $lateOnly,
+                'only_late' => $lateOnly,
             ],
             'migrationPending' => false,
         ]);
@@ -137,14 +183,17 @@ class MaterialDeliveryController extends Controller
     {
         $validated = $request->validate([
             'delivery_notes' => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:500',
         ]);
+
+        $notes = $validated['delivery_notes'] ?? $validated['notes'] ?? $shipment->delivery_notes;
 
         $shipment->update([
             'delivery_mode' => MaterialShipment::MODE_CLASSROOM,
             'status' => MaterialShipment::STATUS_DELIVERED,
             'delivered_at' => now(),
             'delivered_by_user_id' => auth()->id(),
-            'delivery_notes' => $validated['delivery_notes'] ?? $shipment->delivery_notes,
+            'delivery_notes' => $notes,
         ]);
 
         return back()->with('success', 'Entrega en aula registrada.');
@@ -164,21 +213,26 @@ class MaterialDeliveryController extends Controller
     public function updateMode(Request $request, MaterialShipment $shipment)
     {
         $validated = $request->validate([
-            'delivery_mode' => 'required|in:pending_choice,classroom,home_shipping',
+            'delivery_mode' => 'required|in:pending_choice,classroom,home_shipping,home,none',
             'package_preset_id' => 'nullable|integer|exists:shipping_package_presets,id',
         ]);
 
-        $status = match ($validated['delivery_mode']) {
+        $normalizedMode = $validated['delivery_mode'] === 'home'
+            ? MaterialShipment::MODE_HOME_SHIPPING
+            : $validated['delivery_mode'];
+
+        $status = match ($normalizedMode) {
             MaterialShipment::MODE_CLASSROOM => MaterialShipment::STATUS_READY_FOR_CLASSROOM,
             MaterialShipment::MODE_HOME_SHIPPING => MaterialShipment::STATUS_READY_TO_QUOTE,
+            MaterialShipment::MODE_NONE => MaterialShipment::STATUS_CANCELLED,
             default => MaterialShipment::STATUS_PENDING_STUDENT,
         };
 
         $shipment->update([
-            'delivery_mode' => $validated['delivery_mode'],
+            'delivery_mode' => $normalizedMode,
             'status' => $status,
             'package_preset_id' => $validated['package_preset_id'] ?? $shipment->package_preset_id,
-            'confirmed_at' => $validated['delivery_mode'] !== MaterialShipment::MODE_PENDING_CHOICE ? now() : null,
+            'confirmed_at' => $normalizedMode !== MaterialShipment::MODE_PENDING_CHOICE ? now() : null,
         ]);
 
         return back()->with('success', 'Modalidad de entrega actualizada.');
@@ -234,21 +288,25 @@ class MaterialDeliveryController extends Controller
     public function emitLabel(Request $request, MaterialShipment $shipment, ShippingManagerService $manager)
     {
         $validated = $request->validate([
-            'provider' => 'required|string|in:skydropx,solo_envios',
+            'provider' => 'required|string|in:skydropx,solo_envios,soloenvios',
             'rate_id' => 'required|string|max:150',
             'quotation_id' => 'nullable|string|max:150',
             'quoted_total' => 'nullable|numeric|min:0',
+            'total' => 'nullable|numeric|min:0',
             'carrier_name' => 'nullable|string|max:100',
             'service_name' => 'nullable|string|max:100',
         ]);
 
+        $provider = $validated['provider'] === 'soloenvios' ? 'solo_envios' : $validated['provider'];
+        $quotedTotal = $validated['quoted_total'] ?? $validated['total'] ?? null;
+
         try {
             $manager->emitLabel(
                 $shipment,
-                $validated['provider'],
+                $provider,
                 $validated['rate_id'],
                 $validated['quotation_id'] ?? null,
-                isset($validated['quoted_total']) ? (float) $validated['quoted_total'] : null,
+                $quotedTotal !== null ? (float) $quotedTotal : null,
                 $validated['carrier_name'] ?? null,
                 $validated['service_name'] ?? null,
             );
@@ -313,6 +371,12 @@ class MaterialDeliveryController extends Controller
 
     public function storePreset(Request $request)
     {
+        if ($request->missing('weight_kg') && $request->filled('weight_grams')) {
+            $request->merge([
+                'weight_kg' => round(((float) $request->input('weight_grams')) / 1000, 3),
+            ]);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'description' => 'nullable|string|max:255',
@@ -344,6 +408,12 @@ class MaterialDeliveryController extends Controller
 
     public function updatePreset(Request $request, ShippingPackagePreset $preset)
     {
+        if ($request->missing('weight_kg') && $request->filled('weight_grams')) {
+            $request->merge([
+                'weight_kg' => round(((float) $request->input('weight_grams')) / 1000, 3),
+            ]);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:150',
             'description' => 'nullable|string|max:255',
@@ -367,5 +437,71 @@ class MaterialDeliveryController extends Controller
         $preset->update(['is_active' => false]);
 
         return back()->with('success', 'Preset desactivado.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formatShipmentForAdmin(MaterialShipment $shipment): array
+    {
+        $studentName = trim((string) ($shipment->user?->nombre_completo ?: $shipment->user?->name ?: $shipment->user?->email ?: 'Alumno #'.$shipment->user_id));
+
+        return [
+            'id' => $shipment->id,
+            'user_id' => $shipment->user_id,
+            'student_name' => $studentName,
+            'student_email' => (string) ($shipment->user?->email ?? ''),
+            'student_phone' => (string) ($shipment->user?->phone ?? ''),
+            'course_title' => (string) ($shipment->scheduledCourse?->course?->titulo ?? 'Curso'),
+            'cohort_label' => (string) ($shipment->scheduledCourse?->identificador ?: ('Cohorte #'.$shipment->curso_programado_id)),
+            'scheduled_course_id' => (int) $shipment->curso_programado_id,
+            'curso_programado_id' => (int) $shipment->curso_programado_id,
+            'round_title' => $shipment->deliveryRound?->title,
+            'raw_delivery_mode' => $shipment->delivery_mode,
+            'delivery_mode' => MaterialShipment::toFrontendMode($shipment->delivery_mode),
+            'status' => $shipment->status,
+            'is_late_cutoff' => (bool) $shipment->is_late_cutoff,
+            'address_summary' => $this->formatAddressSummary($shipment),
+            'address_snapshot' => $shipment->address_snapshot,
+            'provider' => $shipment->provider,
+            'carrier' => $shipment->carrier,
+            'service_level' => $shipment->service_level,
+            'tracking_number' => $shipment->tracking_number,
+            'tracking_url' => $shipment->tracking_url,
+            'label_url' => $shipment->label_url,
+            'has_local_label' => ! empty($shipment->label_local_path),
+            'shipping_cost' => $shipment->shipping_cost,
+            'classroom_notes' => $shipment->delivery_notes,
+            'delivery_notes' => $shipment->delivery_notes,
+            'package_preset_id' => $shipment->package_preset_id,
+            'package_preset_name' => $shipment->packagePreset?->name,
+        ];
+    }
+
+    private function formatAddressSummary(MaterialShipment $shipment): ?string
+    {
+        $snap = is_array($shipment->address_snapshot) ? $shipment->address_snapshot : [];
+        $street = trim((string) ($snap['street'] ?? ''));
+        $ext = trim((string) ($snap['ext_number'] ?? $snap['exterior_number'] ?? ''));
+        $int = trim((string) ($snap['int_number'] ?? $snap['interior_number'] ?? ''));
+        $neighborhood = trim((string) ($snap['neighborhood'] ?? ''));
+        $postal = trim((string) ($snap['postal_code'] ?? ''));
+        $city = trim((string) ($snap['city'] ?? ''));
+        $state = trim((string) ($snap['state'] ?? ''));
+
+        if ($street === '' && $postal === '') {
+            return null;
+        }
+
+        $line1 = trim($street.($ext !== '' ? " #{$ext}" : '').($int !== '' ? " Int. {$int}" : ''));
+        $parts = array_filter([
+            $line1,
+            $neighborhood !== '' ? "Col. {$neighborhood}" : '',
+            $postal !== '' ? "CP {$postal}" : '',
+            $city,
+            $state,
+        ]);
+
+        return $parts !== [] ? implode(', ', $parts) : null;
     }
 }

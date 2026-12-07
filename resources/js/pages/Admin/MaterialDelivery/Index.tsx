@@ -174,9 +174,18 @@ export default function MaterialDeliveryIndex({
     // Sincronizar Rastreo
     const [syncingId, setSyncingId] = useState<number | null>(null);
 
-    const homeList = shipments.filter((s) => s.delivery_mode === 'home');
-    const classroomList =
-        classroomShipments ?? shipments.filter((s) => s.delivery_mode === 'classroom');
+    const safeShipments: ShipmentItem[] = Array.isArray(shipments)
+        ? shipments
+        : Array.isArray((shipments as any)?.data)
+          ? (shipments as any).data
+          : [];
+    const safePresets: PackagePreset[] = Array.isArray(packagePresets) ? packagePresets : [];
+    const safeCohorts = Array.isArray(cohorts) ? cohorts : [];
+
+    const homeList = safeShipments.filter((s) => s.delivery_mode === 'home');
+    const classroomList = Array.isArray(classroomShipments)
+        ? classroomShipments
+        : safeShipments.filter((s) => s.delivery_mode === 'classroom');
 
     const applyFilters = (overrides?: {
         scheduled_course_id?: string;
@@ -308,6 +317,21 @@ export default function MaterialDeliveryIndex({
         });
     };
 
+    const normalizeWarnings = (items: unknown): string[] => {
+        if (!Array.isArray(items)) return [];
+        return items.map((item) => {
+            if (typeof item === 'string') return item;
+            if (item && typeof item === 'object') {
+                const record = item as { provider?: string; message?: string };
+                if (record.message) {
+                    return record.provider ? `${record.provider}: ${record.message}` : record.message;
+                }
+                return JSON.stringify(item);
+            }
+            return String(item);
+        });
+    };
+
     const openQuoteModal = async (shipment: ShipmentItem) => {
         setQuoteShipment(shipment);
         setQuoting(true);
@@ -330,19 +354,19 @@ export default function MaterialDeliveryIndex({
             const data = await response.json();
 
             if (!response.ok) {
-                setQuoteError(data?.message ?? 'No se pudo obtener la cotización.');
-                if (Array.isArray(data?.warnings)) {
-                    setQuoteWarnings(data.warnings);
-                }
+                const firstErr = normalizeWarnings(data?.errors)[0];
+                setQuoteError(data?.message ?? firstErr ?? 'No se pudo obtener la cotización.');
+                setQuoteWarnings(normalizeWarnings(data?.warnings));
                 return;
             }
 
             setQuoteRates(Array.isArray(data?.rates) ? data.rates : []);
-            if (Array.isArray(data?.warnings)) {
-                setQuoteWarnings(data.warnings);
-            }
-            if (Array.isArray(data?.errors) && data.errors.length > 0) {
-                setQuoteWarnings((prev) => [...prev, ...data.errors]);
+            const nextWarnings = [
+                ...normalizeWarnings(data?.warnings),
+                ...normalizeWarnings(data?.errors),
+            ];
+            if (nextWarnings.length > 0) {
+                setQuoteWarnings(nextWarnings);
             }
         } catch {
             setQuoteError('Error de red al consultar las tarifas de envío.');
@@ -425,7 +449,7 @@ export default function MaterialDeliveryIndex({
                         className="gap-2"
                         onClick={() => setActiveTab('presets')}
                     >
-                        <Package className="h-4 w-4" /> Catálogo de Kits / Paquetes ({packagePresets.length})
+                        <Package className="h-4 w-4" /> Catálogo de Kits / Paquetes ({safePresets.length})
                     </Button>
                 </div>
 
@@ -489,7 +513,7 @@ export default function MaterialDeliveryIndex({
                                         }}
                                     >
                                         <option value="">Todas las cohortes</option>
-                                        {cohorts.map((c) => (
+                                        {safeCohorts.map((c) => (
                                             <option key={c.id} value={c.id}>
                                                 {c.label}
                                             </option>
@@ -508,6 +532,7 @@ export default function MaterialDeliveryIndex({
                                     >
                                         <option value="">Todos</option>
                                         <option value="pending_student">Pendiente alumno</option>
+                                        <option value="ready_to_quote">Listo para cotizar</option>
                                         <option value="address_confirmed">Dirección confirmada</option>
                                         <option value="label_created">Guía generada</option>
                                         <option value="in_transit">En tránsito</option>
@@ -684,7 +709,9 @@ export default function MaterialDeliveryIndex({
                                         </tr>
                                     ) : (
                                         classroomList.map((item) => {
-                                            const delivered = item.status === 'classroom_delivered';
+                                            const delivered =
+                                                item.status === 'delivered' ||
+                                                item.status === 'classroom_delivered';
                                             return (
                                                 <tr key={item.id} className="hover:bg-muted/20">
                                                     <td className="px-4 py-3">
@@ -778,14 +805,14 @@ export default function MaterialDeliveryIndex({
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-border">
-                                    {packagePresets.length === 0 ? (
+                                    {safePresets.length === 0 ? (
                                         <tr>
                                             <td colSpan={4} className="px-4 py-8 text-center text-muted-foreground">
                                                 No hay kits registrados.
                                             </td>
                                         </tr>
                                     ) : (
-                                        packagePresets.map((preset) => (
+                                        safePresets.map((preset) => (
                                             <tr key={preset.id} className="hover:bg-muted/20">
                                                 <td className="px-4 py-3">
                                                     <p className="font-semibold">{preset.name}</p>

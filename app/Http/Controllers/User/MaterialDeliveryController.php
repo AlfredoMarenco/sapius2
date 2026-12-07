@@ -20,6 +20,7 @@ class MaterialDeliveryController extends Controller
         if (! Schema::hasTable('material_shipments')) {
             return Inertia::render('User/MaterialDelivery/Index', [
                 'shipments' => [],
+                'savedAddress' => null,
                 'defaultAddress' => null,
             ]);
         }
@@ -44,10 +45,14 @@ class MaterialDeliveryController extends Controller
                 'packagePreset',
             ])
             ->where('user_id', $user->id)
+            ->where('delivery_mode', '!=', MaterialShipment::MODE_NONE)
             ->orderByDesc('id')
-            ->get();
+            ->get()
+            ->map(fn (MaterialShipment $shipment) => $this->formatShipmentForStudent($shipment))
+            ->values()
+            ->all();
 
-        $defaultAddress = Schema::hasTable('student_shipping_addresses')
+        $defaultAddressModel = Schema::hasTable('student_shipping_addresses')
             ? StudentShippingAddress::query()
                 ->where('user_id', $user->id)
                 ->orderByDesc('is_default')
@@ -55,9 +60,12 @@ class MaterialDeliveryController extends Controller
                 ->first()
             : null;
 
+        $savedAddress = $defaultAddressModel ? $this->formatAddress($defaultAddressModel->toArray()) : null;
+
         return Inertia::render('User/MaterialDelivery/Index', [
             'shipments' => $shipments,
-            'defaultAddress' => $defaultAddress,
+            'savedAddress' => $savedAddress,
+            'defaultAddress' => $savedAddress,
         ]);
     }
 
@@ -69,10 +77,24 @@ class MaterialDeliveryController extends Controller
             abort(403);
         }
 
-        if (! empty($shipment->tracking_number) || $shipment->status === MaterialShipment::STATUS_DELIVERED) {
+        if (! empty($shipment->tracking_number) || in_array($shipment->status, [
+            MaterialShipment::STATUS_LABEL_CREATED,
+            MaterialShipment::STATUS_IN_TRANSIT,
+            MaterialShipment::STATUS_DELIVERED,
+        ], true)) {
             return back()->withErrors([
                 'delivery_mode' => 'Este envío ya cuenta con guía generada o fue entregado y no puede modificarse.',
             ]);
+        }
+
+        if ($request->input('delivery_mode') === 'home') {
+            $request->merge(['delivery_mode' => MaterialShipment::MODE_HOME_SHIPPING]);
+        }
+        if ($request->missing('ext_number') && $request->filled('exterior_number')) {
+            $request->merge(['ext_number' => $request->input('exterior_number')]);
+        }
+        if ($request->missing('int_number') && $request->filled('interior_number')) {
+            $request->merge(['int_number' => $request->input('interior_number')]);
         }
 
         $validated = $request->validate([
@@ -140,5 +162,71 @@ class MaterialDeliveryController extends Controller
         ]);
 
         return back()->with('success', 'Preferencia de entrega confirmada correctamente.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formatShipmentForStudent(MaterialShipment $shipment): array
+    {
+        $allowedRaw = $shipment->scheduledCourse?->setting?->allowed_delivery_modes ?? 'both';
+        $allowedModes = match ($allowedRaw) {
+            'classroom_only' => 'classroom_only',
+            'shipping_only', 'home_only' => 'home_only',
+            default => 'both',
+        };
+
+        return [
+            'id' => $shipment->id,
+            'course_title' => (string) ($shipment->scheduledCourse?->course?->titulo ?? 'Curso'),
+            'cohort_label' => (string) ($shipment->scheduledCourse?->identificador ?: ('Cohorte #'.$shipment->curso_programado_id)),
+            'round_title' => $shipment->deliveryRound?->title,
+            'delivery_round' => $shipment->deliveryRound ? [
+                'id' => $shipment->deliveryRound->id,
+                'title' => $shipment->deliveryRound->title,
+            ] : null,
+            'confirmation_deadline' => $shipment->deliveryRound?->confirmation_deadline?->format('Y-m-d'),
+            'planned_shipping_date' => $shipment->deliveryRound?->planned_shipping_date?->format('Y-m-d'),
+            'planned_classroom_date' => $shipment->deliveryRound?->planned_classroom_date?->format('Y-m-d'),
+            'classroom_time_window' => $shipment->deliveryRound?->classroom_time_window,
+            'classroom_location' => $shipment->deliveryRound?->classroom_location,
+            'allowed_delivery_modes' => $allowedModes,
+            'delivery_mode' => MaterialShipment::toFrontendMode($shipment->delivery_mode),
+            'raw_delivery_mode' => $shipment->delivery_mode,
+            'status' => $shipment->status,
+            'is_late_cutoff' => (bool) $shipment->is_late_cutoff,
+            'carrier' => $shipment->carrier,
+            'tracking_number' => $shipment->tracking_number,
+            'tracking_url' => $shipment->tracking_url,
+            'address' => is_array($shipment->address_snapshot)
+                ? $this->formatAddress($shipment->address_snapshot)
+                : null,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $address
+     * @return array<string, mixed>
+     */
+    private function formatAddress(array $address): array
+    {
+        $ext = $address['ext_number'] ?? $address['exterior_number'] ?? '';
+        $int = $address['int_number'] ?? $address['interior_number'] ?? '';
+
+        return [
+            'recipient_name' => $address['recipient_name'] ?? '',
+            'phone' => $address['phone'] ?? '',
+            'email' => $address['email'] ?? '',
+            'street' => $address['street'] ?? '',
+            'ext_number' => $ext,
+            'exterior_number' => $ext,
+            'int_number' => $int,
+            'interior_number' => $int,
+            'neighborhood' => $address['neighborhood'] ?? '',
+            'postal_code' => $address['postal_code'] ?? '',
+            'city' => $address['city'] ?? '',
+            'state' => $address['state'] ?? '',
+            'references' => $address['references'] ?? '',
+        ];
     }
 }

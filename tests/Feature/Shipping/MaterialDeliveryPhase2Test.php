@@ -75,9 +75,9 @@ test('admin can save course_default_settings on course store and update and Sche
         ->get('/admin/registro/programacion')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->has('courseDefaults.' . $course->id)
-            ->where('courseDefaults.' . $course->id . '.default_modality', 'asynchronous')
-            ->where('courseDefaults.' . $course->id . '.default_includes_physical_material', true)
+            ->has('courseDefaults.'.$course->id)
+            ->where('courseDefaults.'.$course->id.'.default_modality', 'asynchronous')
+            ->where('courseDefaults.'.$course->id.'.default_includes_physical_material', true)
         );
 });
 
@@ -523,4 +523,143 @@ test('admin can CRUD shipping_package_presets and non-admins are blocked from /a
 
     $preset->refresh();
     expect($preset->is_active)->toBeFalse();
+});
+
+test('GET /admin/envios returns flat mapped shipments array without querying missing users.name column and accepts weight_grams', function () {
+    $admin = $this->assignLegacyRole(User::factory()->create(), 'admin');
+    $student = $this->assignLegacyRole(User::factory()->create([
+        'nombre' => 'Carlos',
+        'apellido' => 'Mendoza',
+    ]), 'alumno');
+
+    $course = Course::create([
+        'user_id' => $admin->id,
+        'title' => 'Curso Admin Envíos',
+        'slug' => 'curso-admin-envios',
+        'activo' => 'si',
+    ]);
+
+    $schedule = ScheduledCourse::create([
+        'curso_id' => $course->id,
+        'user_id' => $admin->id,
+        'fecha_inicio' => now(),
+        'fecha_fin' => now()->addDays(30),
+        'precio' => 3000,
+        'activo' => 'si',
+    ]);
+
+    $enrollment = Enrollment::create([
+        'user_id' => $student->id,
+        'curso_programado_id' => $schedule->id,
+        'status' => 'active',
+        'payment_status' => 'paid',
+    ]);
+
+    $shipment = MaterialShipment::create([
+        'inscripcion_id' => $enrollment->id,
+        'user_id' => $student->id,
+        'curso_programado_id' => $schedule->id,
+        'delivery_mode' => 'home_shipping',
+        'status' => 'ready_to_quote',
+        'address_snapshot' => [
+            'street' => 'Av. Juárez',
+            'ext_number' => '45',
+            'neighborhood' => 'Centro',
+            'postal_code' => '06000',
+            'city' => 'CDMX',
+            'state' => 'CDMX',
+        ],
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/admin/envios?search=Carlos')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/MaterialDelivery/Index')
+            ->has('shipments', 1)
+            ->where('shipments.0.id', $shipment->id)
+            ->where('shipments.0.student_name', 'Carlos Mendoza')
+            ->where('shipments.0.course_title', 'Curso Admin Envíos')
+            ->where('shipments.0.delivery_mode', 'home')
+            ->where('shipments.0.address_summary', 'Av. Juárez #45, Col. Centro, CP 06000, CDMX, CDMX')
+        );
+
+    $this->actingAs($admin)
+        ->post('/admin/envios/presets', [
+            'name' => 'Kit 750g',
+            'weight_grams' => 750,
+            'length_cm' => 25,
+            'width_cm' => 20,
+            'height_cm' => 10,
+        ])
+        ->assertRedirect();
+
+    $preset = ShippingPackagePreset::where('name', 'Kit 750g')->firstOrFail();
+    expect((float) $preset->weight_kg)->toBe(0.75);
+});
+
+test('student confirms address using React payload (delivery_mode=home, exterior_number) and receives savedAddress', function () {
+    $student = $this->assignLegacyRole(User::factory()->create(), 'alumno');
+
+    $course = Course::create([
+        'user_id' => 1,
+        'title' => 'Curso React Alumno',
+        'slug' => 'curso-react-alumno',
+        'activo' => 'si',
+    ]);
+
+    $schedule = ScheduledCourse::create([
+        'curso_id' => $course->id,
+        'user_id' => 1,
+        'fecha_inicio' => now(),
+        'fecha_fin' => now()->addDays(30),
+        'precio' => 3000,
+        'activo' => 'si',
+    ]);
+
+    $enrollment = Enrollment::create([
+        'user_id' => $student->id,
+        'curso_programado_id' => $schedule->id,
+        'status' => 'active',
+        'payment_status' => 'paid',
+    ]);
+
+    $shipment = MaterialShipment::create([
+        'inscripcion_id' => $enrollment->id,
+        'user_id' => $student->id,
+        'curso_programado_id' => $schedule->id,
+        'delivery_mode' => 'pending_choice',
+        'status' => 'pending_student',
+    ]);
+
+    $this->actingAs($student)
+        ->post("/alumno/envios/{$shipment->id}/confirm", [
+            'delivery_mode' => 'home',
+            'recipient_name' => 'Sofía Ruiz',
+            'phone' => '5511223344',
+            'street' => 'Insurgentes',
+            'exterior_number' => '123',
+            'interior_number' => '4B',
+            'neighborhood' => 'Roma',
+            'postal_code' => '06700',
+            'city' => 'Ciudad de México',
+            'state' => 'CDMX',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $shipment->refresh();
+    expect($shipment->delivery_mode)->toBe('home_shipping')
+        ->and($shipment->status)->toBe('ready_to_quote');
+
+    $this->actingAs($student)
+        ->get('/alumno/envios')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('User/MaterialDelivery/Index')
+            ->where('savedAddress.exterior_number', '123')
+            ->where('savedAddress.interior_number', '4B')
+            ->where('shipments.0.delivery_mode', 'home')
+            ->where('shipments.0.address.exterior_number', '123')
+        );
 });

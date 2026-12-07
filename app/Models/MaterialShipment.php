@@ -12,6 +12,8 @@ class MaterialShipment extends Model
 
     public const MODE_HOME_SHIPPING = 'home_shipping';
 
+    public const MODE_NONE = 'none';
+
     public const STATUS_PENDING_STUDENT = 'pending_student';
 
     public const STATUS_READY_FOR_CLASSROOM = 'ready_for_classroom';
@@ -97,5 +99,24 @@ class MaterialShipment extends Model
     public function deliveredBy()
     {
         return $this->belongsTo(User::class, 'delivered_by_user_id');
+    }
+
+    public static function normalizeMode(?string $mode): string
+    {
+        return match ($mode) {
+            'home', self::MODE_HOME_SHIPPING => self::MODE_HOME_SHIPPING,
+            self::MODE_CLASSROOM => self::MODE_CLASSROOM,
+            self::MODE_NONE => self::MODE_NONE,
+            default => self::MODE_PENDING_CHOICE,
+        };
+    }
+
+    public static function toFrontendMode(?string $mode): string
+    {
+        return match ($mode) {
+            self::MODE_CLASSROOM => self::MODE_CLASSROOM,
+            self::MODE_NONE => self::MODE_NONE,
+            default => 'home',
+        };
     }
 }

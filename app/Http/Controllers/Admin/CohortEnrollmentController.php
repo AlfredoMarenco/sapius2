@@ -73,7 +73,9 @@ class CohortEnrollmentController extends Controller
                     'is_msi' => $parsedPayment['is_msi'],
                     'delivery_summary' => $shipment ? [
                         'id' => $shipment->id,
-                        'delivery_mode' => $shipment->delivery_mode,
+                        'delivery_mode' => $shipment->delivery_mode === MaterialShipment::MODE_PENDING_CHOICE
+                            ? 'pending_choice'
+                            : MaterialShipment::toFrontendMode($shipment->delivery_mode),
                         'status' => $shipment->status,
                         'is_late_cutoff' => (bool) $shipment->is_late_cutoff,
                         'package_preset_id' => $shipment->package_preset_id,
@@ -368,28 +370,33 @@ class CohortEnrollmentController extends Controller
         }
 
         $validated = $request->validate([
-            'delivery_mode' => 'required|in:pending_choice,classroom,home_shipping',
+            'delivery_mode' => 'required|in:pending_choice,classroom,home_shipping,home,none',
             'package_preset_id' => 'nullable|integer|exists:shipping_package_presets,id',
         ]);
 
+        $normalizedMode = $validated['delivery_mode'] === 'home'
+            ? MaterialShipment::MODE_HOME_SHIPPING
+            : $validated['delivery_mode'];
+
         $shipment = app(MaterialDeliveryProvisionService::class)->provisionForEnrollment(
             $enrollment,
-            $validated['delivery_mode'],
+            $normalizedMode,
             ! empty($validated['package_preset_id']) ? (int) $validated['package_preset_id'] : null
         );
 
         if ($shipment) {
-            $status = match ($validated['delivery_mode']) {
+            $status = match ($normalizedMode) {
                 MaterialShipment::MODE_CLASSROOM => MaterialShipment::STATUS_READY_FOR_CLASSROOM,
                 MaterialShipment::MODE_HOME_SHIPPING => MaterialShipment::STATUS_READY_TO_QUOTE,
+                MaterialShipment::MODE_NONE => MaterialShipment::STATUS_CANCELLED,
                 default => MaterialShipment::STATUS_PENDING_STUDENT,
             };
 
             $shipment->update([
-                'delivery_mode' => $validated['delivery_mode'],
+                'delivery_mode' => $normalizedMode,
                 'status' => $status,
                 'package_preset_id' => ! empty($validated['package_preset_id']) ? (int) $validated['package_preset_id'] : $shipment->package_preset_id,
-                'confirmed_at' => $validated['delivery_mode'] !== MaterialShipment::MODE_PENDING_CHOICE ? now() : null,
+                'confirmed_at' => $normalizedMode !== MaterialShipment::MODE_PENDING_CHOICE ? now() : null,
             ]);
         }
 
