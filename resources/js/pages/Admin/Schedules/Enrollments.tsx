@@ -21,7 +21,8 @@ import {
     Calendar,
     DollarSign,
     GraduationCap,
-    Filter
+    Filter,
+    Package,
 } from 'lucide-react';
 
 interface StudentEnrollment {
@@ -39,6 +40,13 @@ interface StudentEnrollment {
     payment_label?: string;
     payment_short_label?: string;
     is_msi?: boolean;
+    delivery_summary?: {
+        delivery_mode?: 'home' | 'classroom' | 'none' | null;
+        status?: string | null;
+        is_late_cutoff?: boolean;
+        package_preset_id?: number | null;
+        package_preset_name?: string | null;
+    } | null;
 }
 
 interface CohortInfo {
@@ -47,6 +55,9 @@ interface CohortInfo {
     start_date: string | null;
     end_date: string | null;
     price: string | number;
+    includes_physical_material?: boolean;
+    allowed_delivery_modes?: 'both' | 'home_only' | 'classroom_only';
+    default_package_preset_id?: number | null;
     course: {
         id: number;
         title: string;
@@ -62,9 +73,10 @@ interface Props {
     cohort: CohortInfo;
     enrollments: StudentEnrollment[];
     otherCohorts: { id: number; title: string }[];
+    packagePresets?: { id: number; name: string }[];
 }
 
-export default function Enrollments({ cohort, enrollments, otherCohorts }: Props) {
+export default function Enrollments({ cohort, enrollments, otherCohorts, packagePresets = [] }: Props) {
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState<'all' | 'accepted' | 'pending' | 'blocked'>('all');
     const [copyModalOpen, setCopyModalOpen] = useState(false);
@@ -82,7 +94,23 @@ export default function Enrollments({ cohort, enrollments, otherCohorts }: Props
     const [searchingUsers, setSearchingUsers] = useState(false);
     const [selectedManualUser, setSelectedManualUser] = useState<any>(null);
     const [newManualUser, setNewManualUser] = useState({ name: '', email: '', phone: '' });
+    const [manualDeliveryMode, setManualDeliveryMode] = useState<'home' | 'classroom' | 'none'>(
+        cohort.includes_physical_material
+            ? cohort.allowed_delivery_modes === 'classroom_only'
+                ? 'classroom'
+                : 'home'
+            : 'none',
+    );
+    const [manualPackagePresetId, setManualPackagePresetId] = useState<string>(
+        cohort.default_package_preset_id ? String(cohort.default_package_preset_id) : '',
+    );
     const [submittingManual, setSubmittingManual] = useState(false);
+
+    // Modal rápido para cambiar modalidad/kit de entrega de un alumno
+    const [editingDeliveryEnrollment, setEditingDeliveryEnrollment] = useState<StudentEnrollment | null>(null);
+    const [editDeliveryMode, setEditDeliveryMode] = useState<'home' | 'classroom' | 'none'>('home');
+    const [editPackagePresetId, setEditPackagePresetId] = useState<string>('');
+    const [savingDelivery, setSavingDelivery] = useState(false);
 
     // Búsqueda con debounce (simple)
     React.useEffect(() => {
@@ -109,9 +137,15 @@ export default function Enrollments({ cohort, enrollments, otherCohorts }: Props
         e.preventDefault();
         setSubmittingManual(true);
 
-        const payload = manualTab === 'existing' 
+        const basePayload = manualTab === 'existing' 
             ? { user_id: selectedManualUser?.id } 
             : { new_name: newManualUser.name, new_email: newManualUser.email, new_phone: newManualUser.phone };
+
+        const payload = {
+            ...basePayload,
+            delivery_mode: manualDeliveryMode,
+            package_preset_id: manualDeliveryMode !== 'none' && manualPackagePresetId ? Number(manualPackagePresetId) : null,
+        };
 
         router.post(`/admin/curso-programado/${cohort.id}/manual-enroll`, payload as any, {
             preserveScroll: true,
@@ -483,9 +517,57 @@ export default function Enrollments({ cohort, enrollments, otherCohorts }: Props
                                                         {enrollment.mac_address}
                                                     </p>
                                                 )}
+                                                {cohort.includes_physical_material && (
+                                                    <div className="mt-1 flex flex-wrap items-center gap-1">
+                                                        {enrollment.delivery_summary?.delivery_mode === 'home' && (
+                                                            <span className="inline-flex items-center rounded-full bg-teal-500/10 px-2 py-0.5 text-[10px] font-semibold text-teal-700">
+                                                                Domicilio
+                                                            </span>
+                                                        )}
+                                                        {enrollment.delivery_summary?.delivery_mode === 'classroom' && (
+                                                            <span className="inline-flex items-center rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
+                                                                Aula Física
+                                                            </span>
+                                                        )}
+                                                        {(!enrollment.delivery_summary?.delivery_mode ||
+                                                            enrollment.delivery_summary?.delivery_mode === 'none') && (
+                                                            <span className="inline-flex items-center rounded-full bg-neutral-500/10 px-2 py-0.5 text-[10px] font-semibold text-neutral-600">
+                                                                Sin material
+                                                            </span>
+                                                        )}
+                                                        {enrollment.delivery_summary?.is_late_cutoff && (
+                                                            <span className="inline-flex items-center rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                                                                Fuera de corte
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                )}
                                             </td>
                                             <td className="px-3 py-2.5 sm:px-4 sm:py-3 whitespace-nowrap text-right">
                                                 <div className="flex items-center justify-end gap-1">
+                                                    {cohort.includes_physical_material && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setEditingDeliveryEnrollment(enrollment);
+                                                                setEditDeliveryMode(
+                                                                    (enrollment.delivery_summary?.delivery_mode as 'home' | 'classroom' | 'none') ||
+                                                                        'home',
+                                                                );
+                                                                setEditPackagePresetId(
+                                                                    enrollment.delivery_summary?.package_preset_id
+                                                                        ? String(enrollment.delivery_summary.package_preset_id)
+                                                                        : cohort.default_package_preset_id
+                                                                          ? String(cohort.default_package_preset_id)
+                                                                          : '',
+                                                                );
+                                                            }}
+                                                            className="inline-flex size-7 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                                                            title="Cambiar modalidad/kit de entrega"
+                                                        >
+                                                            <Package className="size-3.5 text-teal-600" />
+                                                        </button>
+                                                    )}
                                                     <Link
                                                         href={`/admin/evaluacion/resultados/${enrollment.id}`}
                                                         className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors"
@@ -759,6 +841,46 @@ export default function Enrollments({ cohort, enrollments, otherCohorts }: Props
                                         </div>
                                     </div>
                                 )}
+
+                                {cohort.includes_physical_material && (
+                                    <div className="mt-4 space-y-3 rounded-lg border border-border bg-muted/20 p-3">
+                                        <div>
+                                            <label className="mb-1 block text-xs font-semibold text-foreground">
+                                                Entrega de Material
+                                            </label>
+                                            <select
+                                                className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                                                value={manualDeliveryMode}
+                                                onChange={(e) =>
+                                                    setManualDeliveryMode(e.target.value as 'home' | 'classroom' | 'none')
+                                                }
+                                            >
+                                                <option value="home">Envío a domicilio</option>
+                                                <option value="classroom">Entrega presencial en aula física</option>
+                                                <option value="none">Sin material físico (solo plataforma)</option>
+                                            </select>
+                                        </div>
+                                        {manualDeliveryMode !== 'none' && (
+                                            <div>
+                                                <label className="mb-1 block text-xs font-semibold text-foreground">
+                                                    Kit / Paquete (opcional)
+                                                </label>
+                                                <select
+                                                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                                                    value={manualPackagePresetId}
+                                                    onChange={(e) => setManualPackagePresetId(e.target.value)}
+                                                >
+                                                    <option value="">Heredar de la cohorte / Sin kit</option>
+                                                    {packagePresets.map((p) => (
+                                                        <option key={p.id} value={p.id}>
+                                                            {p.name}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
                             <div className="flex items-center justify-end gap-2 border-t border-border p-4 bg-muted/10">
@@ -778,6 +900,94 @@ export default function Enrollments({ cohort, enrollments, otherCohorts }: Props
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {editingDeliveryEnrollment && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+                    <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <h3 className="text-base font-bold text-foreground">Modalidad de Entrega</h3>
+                                <p className="text-xs text-muted-foreground">{editingDeliveryEnrollment.student_name}</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setEditingDeliveryEnrollment(null)}
+                                className="text-muted-foreground hover:text-foreground"
+                            >
+                                <X className="size-4" />
+                            </button>
+                        </div>
+
+                        <div className="space-y-3">
+                            <div>
+                                <label className="mb-1 block text-xs font-semibold text-foreground">Modalidad</label>
+                                <select
+                                    className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                                    value={editDeliveryMode}
+                                    onChange={(e) => setEditDeliveryMode(e.target.value as 'home' | 'classroom' | 'none')}
+                                >
+                                    <option value="home">Envío a domicilio</option>
+                                    <option value="classroom">Entrega presencial en aula física</option>
+                                    <option value="none">Sin material físico (solo plataforma)</option>
+                                </select>
+                            </div>
+
+                            {editDeliveryMode !== 'none' && (
+                                <div>
+                                    <label className="mb-1 block text-xs font-semibold text-foreground">Kit / Paquete</label>
+                                    <select
+                                        className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
+                                        value={editPackagePresetId}
+                                        onChange={(e) => setEditPackagePresetId(e.target.value)}
+                                    >
+                                        <option value="">Sin kit predefinido</option>
+                                        {packagePresets.map((p) => (
+                                            <option key={p.id} value={p.id}>
+                                                {p.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={() => setEditingDeliveryEnrollment(null)}
+                                className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-muted-foreground hover:bg-muted"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="button"
+                                disabled={savingDelivery}
+                                onClick={() => {
+                                    setSavingDelivery(true);
+                                    router.post(
+                                        `/admin/curso-programado/${cohort.id}/enrollments/${editingDeliveryEnrollment.id}/delivery`,
+                                        {
+                                            delivery_mode: editDeliveryMode,
+                                            package_preset_id:
+                                                editDeliveryMode !== 'none' && editPackagePresetId
+                                                    ? Number(editPackagePresetId)
+                                                    : null,
+                                        },
+                                        {
+                                            preserveScroll: true,
+                                            onSuccess: () => setEditingDeliveryEnrollment(null),
+                                            onFinish: () => setSavingDelivery(false),
+                                        },
+                                    );
+                                }}
+                                className="rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-blue/90 disabled:opacity-50"
+                            >
+                                {savingDelivery ? 'Guardando...' : 'Guardar'}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}

@@ -53,4 +53,9 @@ class Course extends Model
     {
         return $this->hasMany(ScheduledCourse::class, 'curso_id');
     }
+
+    public function defaultSetting()
+    {
+        return $this->hasOne(CourseDefaultSetting::class, 'curso_id');
+    }
 }

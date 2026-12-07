@@ -17,6 +17,7 @@ import {
     CreditCard,
     Package,
     SlidersHorizontal,
+    Trash2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -46,9 +47,33 @@ interface Schedule {
     is_asynchronous?: boolean;
     has_zoom_advisories?: boolean;
     includes_physical_material?: boolean;
+    default_package_preset_id?: number | null;
+    allowed_delivery_modes?: 'both' | 'home_only' | 'classroom_only';
     shipping_payment_mode?: 'included' | 'student_pays' | 'capped';
     shipping_max_covered_amount?: number | null;
     physical_material_notes?: string | null;
+    delivery_rounds?: DeliveryRound[];
+}
+
+interface DeliveryRound {
+    [key: string]: string | number | undefined;
+    id?: number;
+    title: string;
+    confirmation_deadline: string;
+    planned_shipping_date: string;
+    planned_classroom_date: string;
+    classroom_time_window: string;
+    classroom_location: string;
+}
+
+interface CourseDefaultSetting {
+    default_modality?: 'synchronous' | 'asynchronous';
+    default_includes_physical_material?: boolean;
+    default_package_preset_id?: number | null;
+    allowed_delivery_modes?: 'both' | 'home_only' | 'classroom_only';
+    default_shipping_payment_mode?: 'included' | 'student_pays' | 'capped';
+    default_shipping_max_covered_amount?: number | null;
+    default_physical_material_notes?: string | null;
 }
 
 const MSI_MONTH_OPTIONS = [
@@ -76,6 +101,8 @@ interface SchedulesIndexProps {
     instructors: Array<{ id: number; name: string }>;
     selectedCourseId: number | null;
     globalMsiEnabled?: boolean;
+    packagePresets?: Array<{ id: number; name: string }>;
+    courseDefaults?: Record<number, CourseDefaultSetting>;
     filters?: {
         search?: string;
         curso_id?: number | null;
@@ -91,6 +118,8 @@ export default function SchedulesIndex({
     instructors = [],
     selectedCourseId = null,
     globalMsiEnabled = true,
+    packagePresets = [],
+    courseDefaults = {},
     filters = {},
 }: SchedulesIndexProps) {
     const [searchText, setSearchText] = useState(filters.search ?? '');
@@ -117,6 +146,8 @@ export default function SchedulesIndex({
         msi_allow_with_coupons: true,
         modality: 'synchronous' as 'synchronous' | 'asynchronous',
         includes_physical_material: false,
+        default_package_preset_id: '' as string | number,
+        allowed_delivery_modes: 'both' as 'both' | 'home_only' | 'classroom_only',
         shipping_payment_mode: 'included' as 'included' | 'student_pays' | 'capped',
         shipping_max_covered_amount: '',
         physical_material_notes: '',
@@ -125,9 +156,12 @@ export default function SchedulesIndex({
     const [settingsForm, setSettingsForm] = useState({
         modality: 'synchronous' as 'synchronous' | 'asynchronous',
         includes_physical_material: false,
+        default_package_preset_id: '' as string | number,
+        allowed_delivery_modes: 'both' as 'both' | 'home_only' | 'classroom_only',
         shipping_payment_mode: 'included' as 'included' | 'student_pays' | 'capped',
         shipping_max_covered_amount: '',
         physical_material_notes: '',
+        delivery_rounds: [] as DeliveryRound[],
     });
     const [savingSettings, setSavingSettings] = useState(false);
     const [editingMsiItem, setEditingMsiItem] = useState<Schedule | null>(null);
@@ -171,12 +205,23 @@ export default function SchedulesIndex({
         setSettingsForm({
             modality: item.is_asynchronous ? 'asynchronous' : 'synchronous',
             includes_physical_material: Boolean(item.includes_physical_material),
+            default_package_preset_id: item.default_package_preset_id ?? '',
+            allowed_delivery_modes: item.allowed_delivery_modes || 'both',
             shipping_payment_mode: item.shipping_payment_mode || 'included',
             shipping_max_covered_amount:
                 item.shipping_max_covered_amount !== null && item.shipping_max_covered_amount !== undefined
                     ? String(item.shipping_max_covered_amount)
                     : '',
             physical_material_notes: item.physical_material_notes || '',
+            delivery_rounds: (item.delivery_rounds || []).map((r) => ({
+                id: r.id,
+                title: r.title || '',
+                confirmation_deadline: r.confirmation_deadline ? r.confirmation_deadline.slice(0, 10) : '',
+                planned_shipping_date: r.planned_shipping_date ? r.planned_shipping_date.slice(0, 10) : '',
+                planned_classroom_date: r.planned_classroom_date ? r.planned_classroom_date.slice(0, 10) : '',
+                classroom_time_window: r.classroom_time_window || '',
+                classroom_location: r.classroom_location || '',
+            })),
         });
     };
 
@@ -189,6 +234,11 @@ export default function SchedulesIndex({
             {
                 modality: settingsForm.modality,
                 includes_physical_material: settingsForm.includes_physical_material,
+                default_package_preset_id:
+                    settingsForm.includes_physical_material && settingsForm.default_package_preset_id !== ''
+                        ? Number(settingsForm.default_package_preset_id)
+                        : null,
+                allowed_delivery_modes: settingsForm.allowed_delivery_modes,
                 shipping_payment_mode: settingsForm.shipping_payment_mode,
                 shipping_max_covered_amount:
                     settingsForm.shipping_payment_mode === 'capped' && settingsForm.shipping_max_covered_amount !== ''
@@ -197,6 +247,7 @@ export default function SchedulesIndex({
                 physical_material_notes: settingsForm.includes_physical_material
                     ? settingsForm.physical_material_notes.trim() || null
                     : null,
+                delivery_rounds: settingsForm.includes_physical_material ? settingsForm.delivery_rounds : [],
             },
             {
                 preserveScroll: true,
@@ -715,7 +766,28 @@ export default function SchedulesIndex({
                                         required
                                         className="w-full text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-transparent p-2"
                                         value={createForm.course_id}
-                                        onChange={(e) => setCreateForm({ ...createForm, course_id: Number(e.target.value) })}
+                                        onChange={(e) => {
+                                            const cid = Number(e.target.value);
+                                            const defaults = courseDefaults[cid];
+                                            setCreateForm({
+                                                ...createForm,
+                                                course_id: cid,
+                                                modality: defaults?.default_modality ?? 'synchronous',
+                                                includes_physical_material: Boolean(
+                                                    defaults?.default_includes_physical_material ?? false,
+                                                ),
+                                                default_package_preset_id: defaults?.default_package_preset_id ?? '',
+                                                allowed_delivery_modes: defaults?.allowed_delivery_modes ?? 'both',
+                                                shipping_payment_mode:
+                                                    defaults?.default_shipping_payment_mode ?? 'included',
+                                                shipping_max_covered_amount:
+                                                    defaults?.default_shipping_max_covered_amount != null
+                                                        ? String(defaults.default_shipping_max_covered_amount)
+                                                        : '',
+                                                physical_material_notes:
+                                                    defaults?.default_physical_material_notes ?? '',
+                                            });
+                                        }}
                                     >
                                         {courses.map((c) => (
                                             <option key={c.id} value={c.id}>
@@ -890,7 +962,7 @@ export default function SchedulesIndex({
                 {/* Quick Edit Modalidad y Material Físico */}
                 {editingSettingsItem && (
                     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-                        <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
+                        <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
                             <div className="flex items-center justify-between">
                                 <div>
                                     <h3 className="text-base font-bold">Modalidad y Material Físico</h3>
@@ -946,6 +1018,47 @@ export default function SchedulesIndex({
 
                                 {settingsForm.includes_physical_material && (
                                     <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-3.5">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">Kit / Paquete por defecto</Label>
+                                                <select
+                                                    className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-xs"
+                                                    value={settingsForm.default_package_preset_id}
+                                                    onChange={(e) =>
+                                                        setSettingsForm({
+                                                            ...settingsForm,
+                                                            default_package_preset_id: e.target.value ? Number(e.target.value) : '',
+                                                        })
+                                                    }
+                                                >
+                                                    <option value="">Sin kit predefinido</option>
+                                                    {packagePresets.map((preset) => (
+                                                        <option key={preset.id} value={preset.id}>
+                                                            {preset.name}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">Modalidades permitidas</Label>
+                                                <select
+                                                    className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-xs"
+                                                    value={settingsForm.allowed_delivery_modes}
+                                                    onChange={(e) =>
+                                                        setSettingsForm({
+                                                            ...settingsForm,
+                                                            allowed_delivery_modes: e.target.value as 'both' | 'home_only' | 'classroom_only',
+                                                        })
+                                                    }
+                                                >
+                                                    <option value="both">Domicilio y Aula física</option>
+                                                    <option value="home_only">Solo envío a domicilio</option>
+                                                    <option value="classroom_only">Solo entrega en aula</option>
+                                                </select>
+                                            </div>
+                                        </div>
+
                                         <div className="space-y-1">
                                             <Label className="text-xs">Costo del envío</Label>
                                             <select
@@ -991,6 +1104,139 @@ export default function SchedulesIndex({
                                                 }
                                                 placeholder="Ej. Guía impresa + Kit de estudio SAPIUS"
                                             />
+                                        </div>
+
+                                        <div className="space-y-2 border-t border-teal-200/70 pt-3">
+                                            <div className="flex items-center justify-between">
+                                                <Label className="text-xs font-semibold">Rondas de Entrega Previstas</Label>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-7 text-xs gap-1"
+                                                    onClick={() =>
+                                                        setSettingsForm({
+                                                            ...settingsForm,
+                                                            delivery_rounds: [
+                                                                ...settingsForm.delivery_rounds,
+                                                                {
+                                                                    title: `Ronda ${settingsForm.delivery_rounds.length + 1}`,
+                                                                    confirmation_deadline: '',
+                                                                    planned_shipping_date: '',
+                                                                    planned_classroom_date: '',
+                                                                    classroom_time_window: '',
+                                                                    classroom_location: '',
+                                                                },
+                                                            ],
+                                                        })
+                                                    }
+                                                >
+                                                    <Plus className="h-3.5 w-3.5" /> Agregar ronda
+                                                </Button>
+                                            </div>
+
+                                            {settingsForm.delivery_rounds.length === 0 ? (
+                                                <p className="text-[11px] text-neutral-500">
+                                                    No hay rondas configuradas. Agrega al menos una ronda para fechas de corte y entrega.
+                                                </p>
+                                            ) : (
+                                                <div className="space-y-2.5">
+                                                    {settingsForm.delivery_rounds.map((round, idx) => (
+                                                        <div
+                                                            key={round.id ?? idx}
+                                                            className="rounded-lg border border-neutral-200 bg-white p-2.5 space-y-2"
+                                                        >
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <Input
+                                                                    value={round.title}
+                                                                    onChange={(e) => {
+                                                                        const next = [...settingsForm.delivery_rounds];
+                                                                        next[idx] = { ...next[idx], title: e.target.value };
+                                                                        setSettingsForm({ ...settingsForm, delivery_rounds: next });
+                                                                    }}
+                                                                    placeholder="Título de la ronda"
+                                                                    className="h-8 text-xs font-medium"
+                                                                />
+                                                                <Button
+                                                                    type="button"
+                                                                    size="icon"
+                                                                    variant="ghost"
+                                                                    className="h-7 w-7 text-red-500 hover:text-red-600"
+                                                                    onClick={() => {
+                                                                        const next = settingsForm.delivery_rounds.filter((_, i) => i !== idx);
+                                                                        setSettingsForm({ ...settingsForm, delivery_rounds: next });
+                                                                    }}
+                                                                >
+                                                                    <Trash2 className="h-3.5 w-3.5" />
+                                                                </Button>
+                                                            </div>
+                                                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                                                <div>
+                                                                    <Label className="text-[10px] text-neutral-500">Fecha límite confirmación</Label>
+                                                                    <Input
+                                                                        type="date"
+                                                                        value={round.confirmation_deadline}
+                                                                        onChange={(e) => {
+                                                                            const next = [...settingsForm.delivery_rounds];
+                                                                            next[idx] = { ...next[idx], confirmation_deadline: e.target.value };
+                                                                            setSettingsForm({ ...settingsForm, delivery_rounds: next });
+                                                                        }}
+                                                                        className="h-8 text-xs"
+                                                                    />
+                                                                </div>
+                                                                <div>
+                                                                    <Label className="text-[10px] text-neutral-500">Envío a domicilio</Label>
+                                                                    <Input
+                                                                        type="date"
+                                                                        value={round.planned_shipping_date}
+                                                                        onChange={(e) => {
+                                                                            const next = [...settingsForm.delivery_rounds];
+                                                                            next[idx] = { ...next[idx], planned_shipping_date: e.target.value };
+                                                                            setSettingsForm({ ...settingsForm, delivery_rounds: next });
+                                                                        }}
+                                                                        className="h-8 text-xs"
+                                                                    />
+                                                                </div>
+                                                                <div>
+                                                                    <Label className="text-[10px] text-neutral-500">Entrega en aula</Label>
+                                                                    <Input
+                                                                        type="date"
+                                                                        value={round.planned_classroom_date}
+                                                                        onChange={(e) => {
+                                                                            const next = [...settingsForm.delivery_rounds];
+                                                                            next[idx] = { ...next[idx], planned_classroom_date: e.target.value };
+                                                                            setSettingsForm({ ...settingsForm, delivery_rounds: next });
+                                                                        }}
+                                                                        className="h-8 text-xs"
+                                                                    />
+                                                                </div>
+                                                            </div>
+                                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                                <Input
+                                                                    value={round.classroom_time_window}
+                                                                    onChange={(e) => {
+                                                                        const next = [...settingsForm.delivery_rounds];
+                                                                        next[idx] = { ...next[idx], classroom_time_window: e.target.value };
+                                                                        setSettingsForm({ ...settingsForm, delivery_rounds: next });
+                                                                    }}
+                                                                    placeholder="Horario aula (ej. 10:00 - 14:00)"
+                                                                    className="h-8 text-xs"
+                                                                />
+                                                                <Input
+                                                                    value={round.classroom_location}
+                                                                    onChange={(e) => {
+                                                                        const next = [...settingsForm.delivery_rounds];
+                                                                        next[idx] = { ...next[idx], classroom_location: e.target.value };
+                                                                        setSettingsForm({ ...settingsForm, delivery_rounds: next });
+                                                                    }}
+                                                                    placeholder="Lugar / Sede aula"
+                                                                    className="h-8 text-xs"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 )}

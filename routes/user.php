@@ -9,6 +9,7 @@ use App\Http\Controllers\User\DashboardController;
 use App\Http\Controllers\User\ExamController;
 use App\Http\Controllers\User\HomeworkController;
 use App\Http\Controllers\User\InteractivePdfController;
+use App\Http\Controllers\User\MaterialDeliveryController;
 use App\Http\Controllers\User\NotificationController;
 use App\Http\Controllers\User\OpinionController;
 use App\Http\Controllers\User\ProfileCompletionController;
@@ -126,5 +127,9 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
             Route::get('/clases-en-vivo/{zoomClass}/embed', [ZoomRoomController::class, 'embed'])->name('alumno.zoom.embed');
             Route::post('/clases-en-vivo/{zoomClass}/signature', [ZoomRoomController::class, 'signature'])->name('alumno.zoom.signature');
         });
+
+        // Material Didáctico y Envíos (permitido en móvil)
+        Route::get('/envios', [MaterialDeliveryController::class, 'index'])->name('alumno.envios.index');
+        Route::post('/envios/{shipment}/confirm', [MaterialDeliveryController::class, 'confirm'])->name('alumno.envios.confirm');
     });
 });

@@ -27,6 +27,10 @@ import {
     SelectValue 
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import {
+    CourseDefaultDeliveryCard,
+    type PackagePresetOption,
+} from '@/components/admin/CourseDefaultDeliveryCard';
 import AppLayout from '@/layouts/app-layout';
 import { normalizeOptionalRichHtml } from '@/lib/utils';
 import { store as storeCategoryRoute } from '@/routes/admin/categories';
@@ -44,12 +48,24 @@ interface Course {
     image: string | null;
 }
 
+interface DefaultSetting {
+    default_modality?: 'synchronous' | 'asynchronous' | null;
+    default_includes_physical_material?: boolean;
+    default_package_preset_id?: number | null;
+    allowed_delivery_modes?: 'both' | 'home_only' | 'classroom_only' | null;
+    default_shipping_payment_mode?: 'included' | 'student_pays' | 'capped' | null;
+    default_shipping_max_covered_amount?: number | string | null;
+    default_physical_material_notes?: string | null;
+}
+
 interface Props {
     course: Course;
     categories: Category[];
+    packagePresets?: PackagePresetOption[];
+    defaultSetting?: DefaultSetting | null;
 }
 
-export default function Edit({ course, categories }: Props) {
+export default function Edit({ course, categories, packagePresets = [], defaultSetting }: Props) {
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
 
     const { data, setData, post, processing, errors } = useForm({
@@ -58,6 +74,24 @@ export default function Edit({ course, categories }: Props) {
         description: course.description || '',
         image: null as File | null,
         _method: 'PUT', // Method spoofing for Laravel
+        default_modality: (defaultSetting?.default_modality ?? 'synchronous') as 'synchronous' | 'asynchronous',
+        default_includes_physical_material: Boolean(defaultSetting?.default_includes_physical_material ?? false),
+        default_package_preset_id: defaultSetting?.default_package_preset_id
+            ? String(defaultSetting.default_package_preset_id)
+            : '',
+        allowed_delivery_modes: (defaultSetting?.allowed_delivery_modes ?? 'both') as
+            | 'both'
+            | 'home_only'
+            | 'classroom_only',
+        default_shipping_payment_mode: (defaultSetting?.default_shipping_payment_mode ?? 'included') as
+            | 'included'
+            | 'student_pays'
+            | 'capped',
+        default_shipping_max_covered_amount:
+            defaultSetting?.default_shipping_max_covered_amount != null
+                ? String(defaultSetting.default_shipping_max_covered_amount)
+                : '',
+        default_physical_material_notes: defaultSetting?.default_physical_material_notes ?? '',
     });
 
     const categoryForm = useForm({
@@ -243,6 +277,12 @@ export default function Edit({ course, categories }: Props) {
                                 </div>
                             </CardContent>
                         </Card>
+
+                        <CourseDefaultDeliveryCard
+                            packagePresets={packagePresets}
+                            data={data}
+                            setData={setData}
+                        />
                     </div>
                 </form>
             </div>

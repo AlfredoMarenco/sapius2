@@ -131,4 +131,9 @@ class ScheduledCourse extends Model
     {
         return $this->resolvedSetting()['includes_physical_material'];
     }
+
+    public function deliveryRounds()
+    {
+        return $this->hasMany(CohortDeliveryRound::class, 'curso_programado_id')->orderBy('round_number');
+    }
 }

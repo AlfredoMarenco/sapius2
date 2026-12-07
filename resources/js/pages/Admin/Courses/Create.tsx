@@ -27,6 +27,10 @@ import {
     SelectValue 
 } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
+import {
+    CourseDefaultDeliveryCard,
+    type PackagePresetOption,
+} from '@/components/admin/CourseDefaultDeliveryCard';
 import AppLayout from '@/layouts/app-layout';
 import { normalizeOptionalRichHtml } from '@/lib/utils';
 import { store as storeCategoryRoute } from '@/routes/admin/categories';
@@ -38,9 +42,10 @@ interface Category {
 
 interface Props {
     categories: Category[];
+    packagePresets?: PackagePresetOption[];
 }
 
-export default function Create({ categories }: Props) {
+export default function Create({ categories, packagePresets = [] }: Props) {
     const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
     
     const { data, setData, post, processing, errors } = useForm({
@@ -48,6 +53,13 @@ export default function Create({ categories }: Props) {
         category_id: '',
         description: '',
         image: null as File | null,
+        default_modality: 'synchronous' as 'synchronous' | 'asynchronous',
+        default_includes_physical_material: false,
+        default_package_preset_id: '',
+        allowed_delivery_modes: 'both' as 'both' | 'home_only' | 'classroom_only',
+        default_shipping_payment_mode: 'included' as 'included' | 'student_pays' | 'capped',
+        default_shipping_max_covered_amount: '',
+        default_physical_material_notes: '',
     });
 
     const categoryForm = useForm({
@@ -240,6 +252,12 @@ export default function Create({ categories }: Props) {
                                 </div>
                             </CardContent>
                         </Card>
+
+                        <CourseDefaultDeliveryCard
+                            packagePresets={packagePresets}
+                            data={data}
+                            setData={setData}
+                        />
                     </div>
                 </form>
             </div>

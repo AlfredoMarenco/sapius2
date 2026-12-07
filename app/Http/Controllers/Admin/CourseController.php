@@ -6,12 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Answer;
 use App\Models\Category;
 use App\Models\Course;
+use App\Models\CourseDefaultSetting;
 use App\Models\InteractivePdf;
 use App\Models\Lesson;
 use App\Models\Media;
 use App\Models\Module;
 use App\Models\Question;
 use App\Models\Quiz;
+use App\Models\ShippingPackagePreset;
 use App\Models\User;
 use App\Services\CourseCategoryService;
 use App\Traits\OptimizesImages;
@@ -19,6 +21,7 @@ use App\Traits\SanitizesRichHtml;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -65,6 +68,9 @@ class CourseController extends Controller
     {
         return Inertia::render('Admin/Courses/Create', [
             'categories' => Category::all(),
+            'packagePresets' => Schema::hasTable('shipping_package_presets')
+                ? ShippingPackagePreset::query()->where('is_active', true)->orderBy('name')->get()
+                : [],
         ]);
     }
 
@@ -94,6 +100,8 @@ class CourseController extends Controller
             CourseCategoryService::setForCourse($course->id, (int) $validated['category_id']);
             $course->scheduledCourses()->update(['category_id' => (int) $validated['category_id']]);
         }
+
+        $this->saveCourseDefaultSetting($course, $request);
 
         return redirect()->route('admin.courses.index')->with('success', 'Curso creado con éxito');
     }
@@ -132,7 +140,11 @@ class CourseController extends Controller
 
     public function edit($id)
     {
-        $course = Course::with('category')->findOrFail($id);
+        $relations = ['category'];
+        if (Schema::hasTable('course_default_settings')) {
+            $relations[] = 'defaultSetting';
+        }
+        $course = Course::with($relations)->findOrFail($id);
         $resolvedCategoryId = $course->category?->id ?? CourseCategoryService::getCategoryIdForCourse($course->id);
 
         return Inertia::render('Admin/Courses/Edit', [
@@ -140,6 +152,10 @@ class CourseController extends Controller
                 'category_id' => $resolvedCategoryId ?? '',
             ]),
             'categories' => Category::all(),
+            'defaultSetting' => Schema::hasTable('course_default_settings') ? $course->defaultSetting : null,
+            'packagePresets' => Schema::hasTable('shipping_package_presets')
+                ? ShippingPackagePreset::query()->where('is_active', true)->orderBy('name')->get()
+                : [],
         ]);
     }
 
@@ -172,7 +188,45 @@ class CourseController extends Controller
             $course->scheduledCourses()->update(['category_id' => (int) $request->category_id]);
         }
 
+        $this->saveCourseDefaultSetting($course, $request);
+
         return redirect()->route('admin.courses.index')->with('success', 'Curso actualizado con éxito');
+    }
+
+    protected function saveCourseDefaultSetting(Course $course, Request $request): void
+    {
+        if (! Schema::hasTable('course_default_settings')) {
+            return;
+        }
+
+        $hasAnyDefaultField = $request->hasAny([
+            'default_modality',
+            'default_includes_physical_material',
+            'default_package_preset_id',
+            'allowed_delivery_modes',
+            'default_shipping_payment_mode',
+            'default_shipping_max_covered_amount',
+            'default_physical_material_notes',
+        ]);
+
+        if (! $hasAnyDefaultField) {
+            return;
+        }
+
+        CourseDefaultSetting::query()->updateOrCreate(
+            ['curso_id' => $course->id],
+            [
+                'default_modality' => $request->input('default_modality', 'synchronous'),
+                'default_includes_physical_material' => $request->boolean('default_includes_physical_material'),
+                'default_package_preset_id' => $request->input('default_package_preset_id') ?: null,
+                'allowed_delivery_modes' => $request->input('allowed_delivery_modes', 'both'),
+                'default_shipping_payment_mode' => $request->input('default_shipping_payment_mode', 'included'),
+                'default_shipping_max_covered_amount' => $request->input('default_shipping_max_covered_amount') !== null && $request->input('default_shipping_max_covered_amount') !== ''
+                    ? (float) $request->input('default_shipping_max_covered_amount')
+                    : null,
+                'default_physical_material_notes' => $request->input('default_physical_material_notes') ?: null,
+            ]
+        );
     }
 
     public function toggle($id)

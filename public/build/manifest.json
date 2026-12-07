@@ -240,7 +240,7 @@
     "src": "../zoom_classes_integration/node_modules/katex/dist/fonts/KaTeX_Typewriter-Regular.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CoUwWTM6.css",
+    "file": "assets/app-DxfYqd3O.css",
     "name": "app",
     "names": [
       "app.css"
@@ -249,7 +249,7 @@
     "isEntry": true
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-Df2XyHzk.js",
+    "file": "assets/app-CbjzrE6U.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,

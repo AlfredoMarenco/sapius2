@@ -26,6 +26,8 @@ class ScheduledCourseSetting extends Model
         'shipping_payment_mode',
         'shipping_max_covered_amount',
         'physical_material_notes',
+        'default_package_preset_id',
+        'allowed_delivery_modes',
     ];
 
     protected function casts(): array

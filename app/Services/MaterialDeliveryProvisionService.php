@@ -1,0 +1,110 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CohortDeliveryRound;
+use App\Models\Enrollment;
+use App\Models\MaterialShipment;
+use App\Models\ScheduledCourse;
+use App\Models\ShippingPackagePreset;
+use Illuminate\Support\Facades\Schema;
+
+class MaterialDeliveryProvisionService
+{
+    public function ensureDefaultRound(ScheduledCourse $cohort): ?CohortDeliveryRound
+    {
+        if (! Schema::hasTable('cohort_delivery_rounds')) {
+            return null;
+        }
+
+        $existing = CohortDeliveryRound::query()
+            ->where('curso_programado_id', $cohort->id)
+            ->where('is_active', true)
+            ->orderBy('round_number')
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        $preset = ShippingPackagePreset::ensureDefaultExists();
+        $setting = Schema::hasTable('scheduled_course_settings') ? $cohort->setting : null;
+
+        return CohortDeliveryRound::query()->create([
+            'curso_programado_id' => $cohort->id,
+            'round_number' => 1,
+            'title' => 'Entrega Inicial',
+            'package_preset_id' => $setting?->default_package_preset_id ?? $preset?->id,
+            'is_active' => true,
+        ]);
+    }
+
+    public function provisionForEnrollment(
+        Enrollment $enrollment,
+        ?string $explicitDeliveryMode = null,
+        ?int $explicitPresetId = null
+    ): ?MaterialShipment {
+        if (! Schema::hasTable('material_shipments') || ! Schema::hasTable('cohort_delivery_rounds')) {
+            return null;
+        }
+
+        $cohort = $enrollment->scheduledCourse;
+        if (! $cohort || ! $cohort->includesPhysicalMaterial()) {
+            return null;
+        }
+
+        if ($enrollment->aceptado !== 'si') {
+            return null;
+        }
+
+        $round = $this->ensureDefaultRound($cohort);
+        if (! $round) {
+            return null;
+        }
+
+        $setting = Schema::hasTable('scheduled_course_settings') ? $cohort->setting : null;
+        $allowedModes = $setting?->allowed_delivery_modes ?? 'both';
+
+        $deliveryMode = $explicitDeliveryMode;
+        if (! $deliveryMode) {
+            $deliveryMode = match ($allowedModes) {
+                'classroom_only' => MaterialShipment::MODE_CLASSROOM,
+                'shipping_only' => MaterialShipment::MODE_HOME_SHIPPING,
+                default => MaterialShipment::MODE_PENDING_CHOICE,
+            };
+        }
+
+        $status = match ($deliveryMode) {
+            MaterialShipment::MODE_CLASSROOM => MaterialShipment::STATUS_READY_FOR_CLASSROOM,
+            MaterialShipment::MODE_HOME_SHIPPING => MaterialShipment::STATUS_READY_TO_QUOTE,
+            default => MaterialShipment::STATUS_PENDING_STUDENT,
+        };
+
+        $isLateCutoff = $round->confirmation_deadline !== null
+            && now()->startOfDay()->gt($round->confirmation_deadline);
+
+        $presetId = $explicitPresetId
+            ?? $round->package_preset_id
+            ?? $setting?->default_package_preset_id
+            ?? ShippingPackagePreset::ensureDefaultExists()?->id;
+
+        $paidBy = ($setting?->shipping_payment_mode === 'student_pays') ? 'student' : 'sapius';
+
+        return MaterialShipment::query()->firstOrCreate(
+            [
+                'inscripcion_id' => $enrollment->id,
+                'delivery_round_id' => $round->id,
+            ],
+            [
+                'user_id' => $enrollment->user_id,
+                'curso_programado_id' => $cohort->id,
+                'package_preset_id' => $presetId,
+                'delivery_mode' => $deliveryMode,
+                'status' => $status,
+                'is_late_cutoff' => $isLateCutoff,
+                'confirmed_at' => $deliveryMode !== MaterialShipment::MODE_PENDING_CHOICE ? now() : null,
+                'paid_by' => $paidBy,
+            ]
+        );
+    }
+}

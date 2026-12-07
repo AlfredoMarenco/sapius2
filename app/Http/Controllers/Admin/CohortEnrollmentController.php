@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Mail\AutoAceptacionEmail;
 use App\Mail\RegistroEmail;
 use App\Models\Enrollment;
+use App\Models\MaterialShipment;
 use App\Models\Role;
 use App\Models\ScheduledCourse;
+use App\Models\ShippingPackagePreset;
 use App\Models\User;
+use App\Services\MaterialDeliveryProvisionService;
 use App\Services\OpenPayInstallmentService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -16,6 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 
@@ -45,6 +49,13 @@ class CohortEnrollmentController extends Controller
                 $user = $enrollment->user;
                 $parsedPayment = $installmentService->parseTipoPago($enrollment->tipo_pago);
 
+                $shipment = Schema::hasTable('material_shipments')
+                    ? MaterialShipment::query()
+                        ->where('inscripcion_id', $enrollment->id)
+                        ->orderBy('id')
+                        ->first()
+                    : null;
+
                 return [
                     'id' => $enrollment->id,
                     'user_id' => $enrollment->user_id,
@@ -60,6 +71,15 @@ class CohortEnrollmentController extends Controller
                     'payment_label' => $parsedPayment['label'],
                     'payment_short_label' => $parsedPayment['short_label'],
                     'is_msi' => $parsedPayment['is_msi'],
+                    'delivery_summary' => $shipment ? [
+                        'id' => $shipment->id,
+                        'delivery_mode' => $shipment->delivery_mode,
+                        'status' => $shipment->status,
+                        'is_late_cutoff' => (bool) $shipment->is_late_cutoff,
+                        'package_preset_id' => $shipment->package_preset_id,
+                        'tracking_number' => $shipment->tracking_number,
+                        'carrier' => $shipment->carrier,
+                    ] : null,
                 ];
             });
 
@@ -92,9 +112,16 @@ class CohortEnrollmentController extends Controller
                     'id' => $cohort->instructor->id,
                     'name' => $cohort->instructor->name,
                 ] : null,
+                'includes_physical_material' => $cohort->includesPhysicalMaterial(),
+                'allowed_delivery_modes' => Schema::hasTable('scheduled_course_settings')
+                    ? ($cohort->setting?->allowed_delivery_modes ?? 'both')
+                    : 'both',
             ],
             'enrollments' => $enrollments,
             'otherCohorts' => $otherCohorts,
+            'packagePresets' => Schema::hasTable('shipping_package_presets')
+                ? ShippingPackagePreset::query()->where('is_active', true)->orderBy('name')->get()
+                : [],
         ]);
     }
 
@@ -133,7 +160,7 @@ class CohortEnrollmentController extends Controller
             ]);
         }
 
-        [$user, $enrollment, $isNewUser] = DB::transaction(function () use ($userId, $validated, $cohort) {
+        [$user, $enrollment, $isNewUser] = DB::transaction(function () use ($request, $userId, $validated, $cohort) {
             $isNewUser = false;
 
             if (! $userId) {
@@ -201,6 +228,12 @@ class CohortEnrollmentController extends Controller
             $enrollment->aceptado = 'si';
             $enrollment->save();
 
+            app(MaterialDeliveryProvisionService::class)->provisionForEnrollment(
+                $enrollment,
+                $request->input('delivery_mode') ?: null,
+                $request->input('package_preset_id') ? (int) $request->input('package_preset_id') : null
+            );
+
             return [$user, $enrollment, $isNewUser];
         });
 
@@ -251,6 +284,8 @@ class CohortEnrollmentController extends Controller
         $enrollment = Enrollment::findOrFail($enrollmentId);
         $enrollment->aceptado = 'si';
         $enrollment->save();
+
+        app(MaterialDeliveryProvisionService::class)->provisionForEnrollment($enrollment);
 
         return back()->with('success', 'Alumno aceptado exitosamente en el curso');
     }
@@ -311,6 +346,7 @@ class CohortEnrollmentController extends Controller
                     $enrollment->referencia = 'Inscripción agregada por administrador';
                     $enrollment->aceptado = 'si';
                     $enrollment->save();
+                    app(MaterialDeliveryProvisionService::class)->provisionForEnrollment($enrollment);
                     $added++;
                 }
             }
@@ -319,5 +355,44 @@ class CohortEnrollmentController extends Controller
         });
 
         return back()->with('success', "Se agregaron {$added} alumnos exitosamente al curso.");
+    }
+
+    public function updateEnrollmentDelivery(Request $request, $id, Enrollment $enrollment)
+    {
+        if (! Schema::hasTable('material_shipments')) {
+            return back()->withErrors(['delivery' => 'El módulo de envíos aún no está migrado.']);
+        }
+
+        if ((int) $enrollment->curso_programado_id !== (int) $id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'delivery_mode' => 'required|in:pending_choice,classroom,home_shipping',
+            'package_preset_id' => 'nullable|integer|exists:shipping_package_presets,id',
+        ]);
+
+        $shipment = app(MaterialDeliveryProvisionService::class)->provisionForEnrollment(
+            $enrollment,
+            $validated['delivery_mode'],
+            ! empty($validated['package_preset_id']) ? (int) $validated['package_preset_id'] : null
+        );
+
+        if ($shipment) {
+            $status = match ($validated['delivery_mode']) {
+                MaterialShipment::MODE_CLASSROOM => MaterialShipment::STATUS_READY_FOR_CLASSROOM,
+                MaterialShipment::MODE_HOME_SHIPPING => MaterialShipment::STATUS_READY_TO_QUOTE,
+                default => MaterialShipment::STATUS_PENDING_STUDENT,
+            };
+
+            $shipment->update([
+                'delivery_mode' => $validated['delivery_mode'],
+                'status' => $status,
+                'package_preset_id' => ! empty($validated['package_preset_id']) ? (int) $validated['package_preset_id'] : $shipment->package_preset_id,
+                'confirmed_at' => $validated['delivery_mode'] !== MaterialShipment::MODE_PENDING_CHOICE ? now() : null,
+            ]);
+        }
+
+        return back()->with('success', 'Modalidad de entrega actualizada.');
     }
 }

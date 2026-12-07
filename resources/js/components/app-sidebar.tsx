@@ -11,6 +11,7 @@ import {
     LayoutTemplate,
     List,
     MessageSquare,
+    Package,
     PieChart,
     Plus,
     Settings,
@@ -92,6 +93,11 @@ export function AppSidebar() {
                     title: 'Certificados',
                     href: '/admin/certificates',
                     icon: Award,
+                },
+                {
+                    title: 'Logística y Envíos',
+                    href: '/admin/envios',
+                    icon: Package,
                 },
             ],
         },
@@ -181,6 +187,11 @@ export function AppSidebar() {
                     title: 'Mis Certificados',
                     href: '/alumno/certificados',
                     icon: Award,
+                },
+                {
+                    title: 'Mis Envíos',
+                    href: '/alumno/envios',
+                    icon: Package,
                 },
                 {
                     title: 'Cursos disponibles',

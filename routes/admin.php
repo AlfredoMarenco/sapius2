@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\InteractivePdfController;
 use App\Http\Controllers\Admin\Landing\LandingReviewController;
 use App\Http\Controllers\Admin\LandingConfigController;
 use App\Http\Controllers\Admin\ManageableController;
+use App\Http\Controllers\Admin\MaterialDeliveryController;
 use App\Http\Controllers\Admin\MiniTestConfigController;
 use App\Http\Controllers\Admin\QaFeedbackBotController;
 use App\Http\Controllers\Admin\QuizImportController;
@@ -259,6 +260,18 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     // Electron Auto Updater (Legacy URLs: /admin/electron/updater)
     Route::get('/electron/updater', [ElectronUpdaterController::class, 'index'])->name('electron.updater.index');
     Route::post('/electron/updater/upload', [ElectronUpdaterController::class, 'upload'])->name('electron.updater.upload');
+
+    // Material Didáctico y Envíos
+    Route::post('/curso-programado/{id}/enrollments/{enrollment}/delivery', [CohortEnrollmentController::class, 'updateEnrollmentDelivery'])
+        ->name('cursos.enrollments.delivery');
+    Route::get('/envios', [MaterialDeliveryController::class, 'index'])->name('envios.index');
+    Route::post('/envios/{shipment}/classroom-deliver', [MaterialDeliveryController::class, 'markClassroomDelivered'])->name('envios.classroom-deliver');
+    Route::post('/envios/{shipment}/classroom-revert', [MaterialDeliveryController::class, 'revertClassroom'])->name('envios.classroom-revert');
+    Route::post('/envios/{shipment}/mode', [MaterialDeliveryController::class, 'updateMode'])->name('envios.mode');
+    Route::post('/envios/{shipment}/manual-guide', [MaterialDeliveryController::class, 'storeManualGuide'])->name('envios.manual-guide');
+    Route::post('/envios/presets', [MaterialDeliveryController::class, 'storePreset'])->name('envios.presets.store');
+    Route::put('/envios/presets/{preset}', [MaterialDeliveryController::class, 'updatePreset'])->name('envios.presets.update');
+    Route::delete('/envios/presets/{preset}', [MaterialDeliveryController::class, 'destroyPreset'])->name('envios.presets.destroy');
 });
 
 // QA Feedback Bot (Administradores activos o revisores con pase HMAC-SHA256 vigente)

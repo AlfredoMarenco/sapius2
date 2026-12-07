@@ -69,6 +69,8 @@ class EnrollmentFulfillmentService
 
             // Never downgrade an already accepted enrollment back to 'no'.
             if ($enrollment && $enrollment->aceptado === 'si') {
+                app(MaterialDeliveryProvisionService::class)->provisionForEnrollment($enrollment);
+
                 return $enrollment;
             }
 

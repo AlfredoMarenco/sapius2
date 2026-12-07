@@ -191,6 +191,15 @@ export default function Detail({
                                     <span>• Inicio: {scheduled.start_date}</span>
                                 )}
                             </div>
+                            {scheduled.includes_physical_material && (
+                                <div className="pt-2">
+                                    <Button asChild size="sm" className="bg-teal-500 hover:bg-teal-600 text-white font-semibold">
+                                        <Link href="/alumno/envios">
+                                            Programar o ver envío de material
+                                        </Link>
+                                    </Button>
+                                </div>
+                            )}
                         </div>
 
                         {!is_guia ? (

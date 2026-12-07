@@ -3,13 +3,17 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CohortDeliveryRound;
 use App\Models\Course;
+use App\Models\CourseDefaultSetting;
 use App\Models\FileGuia;
 use App\Models\ScheduledCourse;
 use App\Models\ScheduledCourseMsiConfig;
 use App\Models\ScheduledCourseSetting;
+use App\Models\ShippingPackagePreset;
 use App\Models\User;
 use App\Services\CourseCategoryService;
+use App\Services\MaterialDeliveryProvisionService;
 use App\Services\OpenPayInstallmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -141,6 +145,11 @@ class ScheduledCourseController extends Controller
                 'shipping_payment_mode' => $resolvedSetting['shipping_payment_mode'],
                 'shipping_max_covered_amount' => $resolvedSetting['shipping_max_covered_amount'],
                 'physical_material_notes' => $resolvedSetting['physical_material_notes'],
+                'default_package_preset_id' => $s->setting?->default_package_preset_id,
+                'allowed_delivery_modes' => $s->setting?->allowed_delivery_modes ?? 'both',
+                'delivery_rounds' => Schema::hasTable('cohort_delivery_rounds')
+                    ? $s->deliveryRounds()->where('is_active', true)->get()->values()
+                    : [],
             ];
         });
 
@@ -168,6 +177,12 @@ class ScheduledCourseController extends Controller
             'instructors' => $instructors,
             'selectedCourseId' => $cursoId ? (int) $cursoId : null,
             'globalMsiEnabled' => (bool) config('openpay.msi_enabled', true),
+            'packagePresets' => Schema::hasTable('shipping_package_presets')
+                ? ShippingPackagePreset::query()->where('is_active', true)->orderBy('name')->get()
+                : [],
+            'courseDefaults' => Schema::hasTable('course_default_settings')
+                ? CourseDefaultSetting::query()->get()->keyBy('curso_id')
+                : [],
             'filters' => [
                 'search' => $search,
                 'curso_id' => $cursoId ? (int) $cursoId : null,
@@ -300,7 +315,17 @@ class ScheduledCourseController extends Controller
             if ($request->hasAny(['msi_enabled', 'msi_months', 'msi_allow_with_coupons'])) {
                 $this->syncMsiConfig($request, $schedule, $normalizedMsiMonths);
             }
-            if ($request->hasAny(['modality', 'has_zoom_advisories', 'includes_physical_material', 'shipping_payment_mode', 'shipping_max_covered_amount', 'physical_material_notes'])) {
+            if ($request->hasAny([
+                'modality',
+                'has_zoom_advisories',
+                'includes_physical_material',
+                'shipping_payment_mode',
+                'shipping_max_covered_amount',
+                'physical_material_notes',
+                'default_package_preset_id',
+                'allowed_delivery_modes',
+                'delivery_rounds',
+            ])) {
                 $this->syncCourseSetting($request, $schedule);
             }
         });
@@ -387,19 +412,87 @@ class ScheduledCourseController extends Controller
             ? $request->input('shipping_max_covered_amount')
             : null;
 
+        $payload = [
+            'modality' => $modality,
+            'has_zoom_advisories' => $hasZoom,
+            'includes_physical_material' => $includesPhysical,
+            'shipping_payment_mode' => $shippingMode,
+            'shipping_max_covered_amount' => $maxCovered !== null && $maxCovered !== '' ? (float) $maxCovered : null,
+            'physical_material_notes' => $includesPhysical
+                ? ($request->filled('physical_material_notes') ? trim((string) $request->input('physical_material_notes')) : null)
+                : null,
+        ];
+
+        if (Schema::hasColumn('scheduled_course_settings', 'default_package_preset_id')) {
+            $payload['default_package_preset_id'] = $request->input('default_package_preset_id') ?: null;
+        }
+        if (Schema::hasColumn('scheduled_course_settings', 'allowed_delivery_modes')) {
+            $payload['allowed_delivery_modes'] = (string) $request->input('allowed_delivery_modes', 'both');
+        }
+
         ScheduledCourseSetting::updateOrCreate(
             ['curso_programado_id' => $schedule->id],
-            [
-                'modality' => $modality,
-                'has_zoom_advisories' => $hasZoom,
-                'includes_physical_material' => $includesPhysical,
-                'shipping_payment_mode' => $shippingMode,
-                'shipping_max_covered_amount' => $maxCovered !== null && $maxCovered !== '' ? (float) $maxCovered : null,
-                'physical_material_notes' => $includesPhysical
-                    ? ($request->filled('physical_material_notes') ? trim((string) $request->input('physical_material_notes')) : null)
-                    : null,
-            ]
+            $payload
         );
+
+        $this->syncDeliveryRounds($request, $schedule, $includesPhysical);
+    }
+
+    protected function syncDeliveryRounds(Request $request, ScheduledCourse $schedule, bool $includesPhysical): void
+    {
+        if (! Schema::hasTable('cohort_delivery_rounds') || ! $includesPhysical) {
+            return;
+        }
+
+        $rounds = $request->input('delivery_rounds');
+        if (! is_array($rounds) || empty($rounds)) {
+            app(MaterialDeliveryProvisionService::class)->ensureDefaultRound($schedule);
+
+            return;
+        }
+
+        $keptIds = [];
+        foreach (array_values($rounds) as $idx => $roundData) {
+            if (! is_array($roundData)) {
+                continue;
+            }
+            $roundId = ! empty($roundData['id']) ? (int) $roundData['id'] : null;
+            $attributes = [
+                'curso_programado_id' => $schedule->id,
+                'round_number' => (int) ($roundData['round_number'] ?? ($idx + 1)),
+                'title' => trim((string) ($roundData['title'] ?? ('Entrega '.($idx + 1)))),
+                'package_preset_id' => ! empty($roundData['package_preset_id']) ? (int) $roundData['package_preset_id'] : null,
+                'confirmation_deadline' => ! empty($roundData['confirmation_deadline']) ? $roundData['confirmation_deadline'] : null,
+                'planned_shipping_date' => ! empty($roundData['planned_shipping_date']) ? $roundData['planned_shipping_date'] : null,
+                'planned_classroom_date' => ! empty($roundData['planned_classroom_date']) ? $roundData['planned_classroom_date'] : null,
+                'classroom_time_window' => ! empty($roundData['classroom_time_window']) ? trim((string) $roundData['classroom_time_window']) : null,
+                'classroom_location' => ! empty($roundData['classroom_location']) ? trim((string) $roundData['classroom_location']) : null,
+                'is_active' => true,
+            ];
+
+            if ($roundId) {
+                $existing = CohortDeliveryRound::query()
+                    ->where('id', $roundId)
+                    ->where('curso_programado_id', $schedule->id)
+                    ->first();
+                if ($existing) {
+                    $existing->update($attributes);
+                    $keptIds[] = $existing->id;
+
+                    continue;
+                }
+            }
+
+            $created = CohortDeliveryRound::query()->create($attributes);
+            $keptIds[] = $created->id;
+        }
+
+        if (! empty($keptIds)) {
+            CohortDeliveryRound::query()
+                ->where('curso_programado_id', $schedule->id)
+                ->whereNotIn('id', $keptIds)
+                ->update(['is_active' => false]);
+        }
     }
 
     /**
