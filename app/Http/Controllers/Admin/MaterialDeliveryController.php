@@ -6,19 +6,27 @@ use App\Http\Controllers\Controller;
 use App\Models\MaterialShipment;
 use App\Models\ScheduledCourse;
 use App\Models\ShippingPackagePreset;
+use App\Services\Shipping\ShippingManagerService;
+use App\Services\Shipping\ShippingOriginService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
+use Throwable;
 
 class MaterialDeliveryController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, ShippingManagerService $manager, ShippingOriginService $originService)
     {
         if (! Schema::hasTable('material_shipments')) {
             return Inertia::render('Admin/MaterialDelivery/Index', [
                 'shipments' => [],
+                'classroomShipments' => [],
                 'presets' => [],
+                'packagePresets' => [],
                 'cohorts' => [],
+                'providersStatus' => $manager->providersStatus(),
+                'originAddress' => $originService->getOrigin(),
                 'filters' => [],
                 'migrationPending' => true,
             ]);
@@ -70,6 +78,32 @@ class MaterialDeliveryController extends Controller
             ? ShippingPackagePreset::query()->orderBy('name')->get()
             : collect();
 
+        $packagePresets = $presets->map(fn (ShippingPackagePreset $preset) => [
+            'id' => $preset->id,
+            'name' => $preset->name,
+            'description' => $preset->description,
+            'weight_kg' => (float) $preset->weight_kg,
+            'weight_grams' => (int) round((float) $preset->weight_kg * 1000),
+            'length_cm' => (float) $preset->length_cm,
+            'width_cm' => (float) $preset->width_cm,
+            'height_cm' => (float) $preset->height_cm,
+            'sat_consignment_note' => $preset->sat_consignment_note,
+            'sat_package_type' => $preset->sat_package_type,
+            'declared_value' => (float) $preset->declared_value,
+            'is_active' => (bool) $preset->is_active,
+        ]);
+
+        $classroomShipments = MaterialShipment::query()
+            ->with([
+                'user:id,name,nombre_completo,email,phone',
+                'scheduledCourse.course:id,titulo',
+                'deliveredBy:id,name,nombre_completo',
+            ])
+            ->where('delivery_mode', MaterialShipment::MODE_CLASSROOM)
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get();
+
         $cohorts = ScheduledCourse::query()
             ->with('course:id,titulo')
             ->where('activo', 'si')
@@ -82,8 +116,12 @@ class MaterialDeliveryController extends Controller
 
         return Inertia::render('Admin/MaterialDelivery/Index', [
             'shipments' => $shipments,
+            'classroomShipments' => $classroomShipments,
             'presets' => $presets,
+            'packagePresets' => $packagePresets,
             'cohorts' => $cohorts,
+            'providersStatus' => $manager->providersStatus(),
+            'originAddress' => $originService->getOrigin(),
             'filters' => [
                 'search' => (string) $request->input('search', ''),
                 'curso_programado_id' => $request->input('curso_programado_id') ? (int) $request->input('curso_programado_id') : null,
@@ -146,7 +184,7 @@ class MaterialDeliveryController extends Controller
         return back()->with('success', 'Modalidad de entrega actualizada.');
     }
 
-    public function storeManualGuide(Request $request, MaterialShipment $shipment)
+    public function storeManualGuide(Request $request, MaterialShipment $shipment, ShippingManagerService $manager)
     {
         $validated = $request->validate([
             'carrier' => 'required|string|max:80',
@@ -171,7 +209,106 @@ class MaterialDeliveryController extends Controller
             'status' => MaterialShipment::STATUS_LABEL_CREATED,
         ]);
 
+        $shipment->refresh();
+        if (! empty($shipment->tracking_number)) {
+            $manager->sendDispatchedEmail($shipment);
+        }
+
         return back()->with('success', 'Guía manual registrada correctamente.');
+    }
+
+    public function quoteShipment(MaterialShipment $shipment, ShippingManagerService $manager)
+    {
+        try {
+            $result = $manager->quoteShipment($shipment);
+
+            return response()->json($result);
+        } catch (Throwable $e) {
+            return response()->json([
+                'rates' => [],
+                'errors' => [['provider' => 'system', 'message' => $e->getMessage()]],
+            ], 422);
+        }
+    }
+
+    public function emitLabel(Request $request, MaterialShipment $shipment, ShippingManagerService $manager)
+    {
+        $validated = $request->validate([
+            'provider' => 'required|string|in:skydropx,solo_envios',
+            'rate_id' => 'required|string|max:150',
+            'quotation_id' => 'nullable|string|max:150',
+            'quoted_total' => 'nullable|numeric|min:0',
+            'carrier_name' => 'nullable|string|max:100',
+            'service_name' => 'nullable|string|max:100',
+        ]);
+
+        try {
+            $manager->emitLabel(
+                $shipment,
+                $validated['provider'],
+                $validated['rate_id'],
+                $validated['quotation_id'] ?? null,
+                isset($validated['quoted_total']) ? (float) $validated['quoted_total'] : null,
+                $validated['carrier_name'] ?? null,
+                $validated['service_name'] ?? null,
+            );
+
+            return back()->with('success', 'Guía emitida correctamente.');
+        } catch (Throwable $e) {
+            return back()->withErrors(['shipping' => $e->getMessage()]);
+        }
+    }
+
+    public function syncTracking(MaterialShipment $shipment, ShippingManagerService $manager)
+    {
+        try {
+            $manager->syncTracking($shipment);
+
+            return back()->with('success', 'Rastreo actualizado.');
+        } catch (Throwable $e) {
+            return back()->withErrors(['shipping' => $e->getMessage()]);
+        }
+    }
+
+    public function downloadLabel(MaterialShipment $shipment)
+    {
+        if ($shipment->label_local_path) {
+            $fullPath = storage_path('app/'.$shipment->label_local_path);
+            if (File::exists($fullPath)) {
+                return response()->file($fullPath, [
+                    'Content-Type' => 'application/pdf',
+                    'Content-Disposition' => 'inline; filename="guia-envio-'.$shipment->id.'.pdf"',
+                ]);
+            }
+        }
+
+        if ($shipment->label_url) {
+            return redirect()->away($shipment->label_url);
+        }
+
+        abort(404, 'La guía aún no está disponible.');
+    }
+
+    public function updateOrigin(Request $request, ShippingOriginService $originService)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:120',
+            'company' => 'nullable|string|max:120',
+            'phone' => 'required|string|max:30',
+            'email' => 'required|email|max:120',
+            'street' => 'required|string|max:150',
+            'ext_number' => 'nullable|string|max:30',
+            'int_number' => 'nullable|string|max:30',
+            'neighborhood' => 'required|string|max:120',
+            'postal_code' => 'required|string|max:12',
+            'city' => 'required|string|max:100',
+            'state' => 'required|string|max:100',
+            'country_code' => 'nullable|string|size:2',
+        ]);
+
+        $originService->saveOrigin($validated);
+
+        return back()->with('success', 'Dirección remitente actualizada.');
     }
 
     public function storePreset(Request $request)

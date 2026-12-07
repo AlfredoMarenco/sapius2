@@ -265,10 +265,15 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/curso-programado/{id}/enrollments/{enrollment}/delivery', [CohortEnrollmentController::class, 'updateEnrollmentDelivery'])
         ->name('cursos.enrollments.delivery');
     Route::get('/envios', [MaterialDeliveryController::class, 'index'])->name('envios.index');
+    Route::post('/envios/origin', [MaterialDeliveryController::class, 'updateOrigin'])->name('envios.origin.update');
     Route::post('/envios/{shipment}/classroom-deliver', [MaterialDeliveryController::class, 'markClassroomDelivered'])->name('envios.classroom-deliver');
     Route::post('/envios/{shipment}/classroom-revert', [MaterialDeliveryController::class, 'revertClassroom'])->name('envios.classroom-revert');
     Route::post('/envios/{shipment}/mode', [MaterialDeliveryController::class, 'updateMode'])->name('envios.mode');
     Route::post('/envios/{shipment}/manual-guide', [MaterialDeliveryController::class, 'storeManualGuide'])->name('envios.manual-guide');
+    Route::post('/envios/{shipment}/quote', [MaterialDeliveryController::class, 'quoteShipment'])->name('envios.quote');
+    Route::post('/envios/{shipment}/emit-label', [MaterialDeliveryController::class, 'emitLabel'])->name('envios.emit-label');
+    Route::post('/envios/{shipment}/sync-tracking', [MaterialDeliveryController::class, 'syncTracking'])->name('envios.sync-tracking');
+    Route::get('/envios/{shipment}/label', [MaterialDeliveryController::class, 'downloadLabel'])->name('envios.label');
     Route::post('/envios/presets', [MaterialDeliveryController::class, 'storePreset'])->name('envios.presets.store');
     Route::put('/envios/presets/{preset}', [MaterialDeliveryController::class, 'updatePreset'])->name('envios.presets.update');
     Route::delete('/envios/presets/{preset}', [MaterialDeliveryController::class, 'destroyPreset'])->name('envios.presets.destroy');

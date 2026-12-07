@@ -11,6 +11,11 @@ import {
     RotateCcw,
     AlertTriangle,
     X,
+    MapPin,
+    FileDown,
+    RefreshCw,
+    Calculator,
+    Loader2,
 } from 'lucide-react';
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -33,8 +38,34 @@ interface ShipmentItem {
     carrier?: string | null;
     tracking_number?: string | null;
     tracking_url?: string | null;
+    label_url?: string | null;
     classroom_notes?: string | null;
     package_preset_name?: string | null;
+}
+
+interface OriginAddress {
+    name?: string | null;
+    company?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    street?: string | null;
+    ext_number?: string | null;
+    int_number?: string | null;
+    neighborhood?: string | null;
+    postal_code?: string | null;
+    city?: string | null;
+    state?: string | null;
+}
+
+interface QuoteRate {
+    provider: string;
+    rate_id: string;
+    quotation_id?: string | null;
+    carrier_name: string;
+    service_name: string;
+    days?: number | string | null;
+    total: number;
+    pickup?: boolean | string | null;
 }
 
 interface PackagePreset {
@@ -63,6 +94,7 @@ interface Props {
         skydropx?: ProviderStatus;
         solo_envios?: ProviderStatus;
     };
+    originAddress?: OriginAddress | null;
     filters?: {
         scheduled_course_id?: string | number | null;
         status?: string | null;
@@ -76,6 +108,7 @@ export default function MaterialDeliveryIndex({
     packagePresets = [],
     cohorts = [],
     providersStatus = {},
+    originAddress = null,
     filters = {},
 }: Props) {
     const [activeTab, setActiveTab] = useState<'home' | 'classroom' | 'presets'>('home');
@@ -112,6 +145,34 @@ export default function MaterialDeliveryIndex({
         height_cm: '10',
     });
     const [savingPreset, setSavingPreset] = useState(false);
+
+    // Modal Dirección Remitente Sapius
+    const [originModalOpen, setOriginModalOpen] = useState(false);
+    const [savingOrigin, setSavingOrigin] = useState(false);
+    const [originForm, setOriginForm] = useState({
+        name: originAddress?.name ?? '',
+        company: originAddress?.company ?? '',
+        phone: originAddress?.phone ?? '',
+        email: originAddress?.email ?? '',
+        street: originAddress?.street ?? '',
+        ext_number: originAddress?.ext_number ?? '',
+        int_number: originAddress?.int_number ?? '',
+        neighborhood: originAddress?.neighborhood ?? '',
+        postal_code: originAddress?.postal_code ?? '',
+        city: originAddress?.city ?? '',
+        state: originAddress?.state ?? '',
+    });
+
+    // Modal Cotizar y Generar Guía
+    const [quoteShipment, setQuoteShipment] = useState<ShipmentItem | null>(null);
+    const [quoting, setQuoting] = useState(false);
+    const [quoteRates, setQuoteRates] = useState<QuoteRate[]>([]);
+    const [quoteWarnings, setQuoteWarnings] = useState<string[]>([]);
+    const [quoteError, setQuoteError] = useState<string | null>(null);
+    const [emittingRateId, setEmittingRateId] = useState<string | null>(null);
+
+    // Sincronizar Rastreo
+    const [syncingId, setSyncingId] = useState<number | null>(null);
 
     const homeList = shipments.filter((s) => s.delivery_mode === 'home');
     const classroomList =
@@ -220,6 +281,109 @@ export default function MaterialDeliveryIndex({
         }
     };
 
+    const openOriginModal = () => {
+        setOriginForm({
+            name: originAddress?.name ?? '',
+            company: originAddress?.company ?? '',
+            phone: originAddress?.phone ?? '',
+            email: originAddress?.email ?? '',
+            street: originAddress?.street ?? '',
+            ext_number: originAddress?.ext_number ?? '',
+            int_number: originAddress?.int_number ?? '',
+            neighborhood: originAddress?.neighborhood ?? '',
+            postal_code: originAddress?.postal_code ?? '',
+            city: originAddress?.city ?? '',
+            state: originAddress?.state ?? '',
+        });
+        setOriginModalOpen(true);
+    };
+
+    const handleSaveOrigin = (e: React.FormEvent) => {
+        e.preventDefault();
+        setSavingOrigin(true);
+        router.post('/admin/envios/origin', originForm, {
+            preserveScroll: true,
+            onSuccess: () => setOriginModalOpen(false),
+            onFinish: () => setSavingOrigin(false),
+        });
+    };
+
+    const openQuoteModal = async (shipment: ShipmentItem) => {
+        setQuoteShipment(shipment);
+        setQuoting(true);
+        setQuoteRates([]);
+        setQuoteWarnings([]);
+        setQuoteError(null);
+
+        const csrfToken =
+            document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+
+        try {
+            const response = await fetch(`/admin/envios/${shipment.id}/quote`, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                setQuoteError(data?.message ?? 'No se pudo obtener la cotización.');
+                if (Array.isArray(data?.warnings)) {
+                    setQuoteWarnings(data.warnings);
+                }
+                return;
+            }
+
+            setQuoteRates(Array.isArray(data?.rates) ? data.rates : []);
+            if (Array.isArray(data?.warnings)) {
+                setQuoteWarnings(data.warnings);
+            }
+            if (Array.isArray(data?.errors) && data.errors.length > 0) {
+                setQuoteWarnings((prev) => [...prev, ...data.errors]);
+            }
+        } catch {
+            setQuoteError('Error de red al consultar las tarifas de envío.');
+        } finally {
+            setQuoting(false);
+        }
+    };
+
+    const handleEmitLabel = (rate: QuoteRate) => {
+        if (!quoteShipment) return;
+        setEmittingRateId(rate.rate_id);
+        router.post(
+            `/admin/envios/${quoteShipment.id}/emit-label`,
+            {
+                provider: rate.provider,
+                rate_id: rate.rate_id,
+                quotation_id: rate.quotation_id ?? null,
+                total: rate.total,
+                carrier_name: rate.carrier_name,
+                service_name: rate.service_name,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setQuoteShipment(null),
+                onFinish: () => setEmittingRateId(null),
+            },
+        );
+    };
+
+    const handleSyncTracking = (shipmentId: number) => {
+        setSyncingId(shipmentId);
+        router.post(
+            `/admin/envios/${shipmentId}/sync-tracking`,
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setSyncingId(null),
+            },
+        );
+    };
+
     return (
         <>
             <Head title="Logística y Envíos" />
@@ -268,8 +432,8 @@ export default function MaterialDeliveryIndex({
                 {/* TAB 1: ENVÍOS A DOMICILIO */}
                 {activeTab === 'home' && (
                     <div className="space-y-4">
-                        {/* Indicador Sandbox/Prod */}
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {/* Indicador Sandbox/Prod + Dirección Remitente Sapius */}
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                             {[
                                 { key: 'skydropx', label: 'Skydropx', data: providersStatus.skydropx },
                                 { key: 'solo_envios', label: 'Solo Envíos', data: providersStatus.solo_envios },
@@ -288,6 +452,27 @@ export default function MaterialDeliveryIndex({
                                     </CardContent>
                                 </Card>
                             ))}
+                            <Card className="border-border">
+                                <CardContent className="flex items-center justify-between gap-2 p-4">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-semibold">Remitente Sapius</p>
+                                        <p className="truncate text-xs text-muted-foreground">
+                                            {originAddress?.postal_code
+                                                ? `${originAddress.city ?? ''}, CP ${originAddress.postal_code}`
+                                                : 'Sin dirección configurada'}
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="shrink-0 gap-1.5 text-xs"
+                                        onClick={openOriginModal}
+                                    >
+                                        <MapPin className="h-3.5 w-3.5" /> Dirección Remitente Sapius
+                                    </Button>
+                                </CardContent>
+                            </Card>
                         </div>
 
                         {/* Filtros */}
@@ -398,6 +583,45 @@ export default function MaterialDeliveryIndex({
                                                         )}
                                                     </td>
                                                     <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                                                        {((Boolean(item.address_summary) &&
+                                                            !item.tracking_number &&
+                                                            !item.label_url) ||
+                                                            item.status === 'ready_to_quote' ||
+                                                            item.status === 'address_confirmed') && (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                className="h-7 gap-1 text-xs"
+                                                                onClick={() => openQuoteModal(item)}
+                                                            >
+                                                                <Calculator className="h-3 w-3" /> Cotizar y Generar Guía
+                                                            </Button>
+                                                        )}
+                                                        {(item.tracking_number || item.label_url) && (
+                                                            <>
+                                                                <a
+                                                                    href={`/admin/envios/${item.id}/label`}
+                                                                    target="_blank"
+                                                                    rel="noreferrer"
+                                                                    className="inline-flex h-7 items-center gap-1 rounded-md border border-border bg-background px-2.5 text-xs font-medium hover:bg-muted"
+                                                                >
+                                                                    <FileDown className="h-3 w-3" /> Descargar Etiqueta PDF
+                                                                </a>
+                                                                <Button
+                                                                    type="button"
+                                                                    size="sm"
+                                                                    variant="outline"
+                                                                    className="h-7 gap-1 text-xs"
+                                                                    disabled={syncingId === item.id}
+                                                                    onClick={() => handleSyncTracking(item.id)}
+                                                                >
+                                                                    <RefreshCw
+                                                                        className={`h-3 w-3 ${syncingId === item.id ? 'animate-spin' : ''}`}
+                                                                    />
+                                                                    Sincronizar Rastreo
+                                                                </Button>
+                                                            </>
+                                                        )}
                                                         <Button
                                                             type="button"
                                                             size="sm"
@@ -773,6 +997,258 @@ export default function MaterialDeliveryIndex({
                                 </Button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Dirección Remitente Sapius */}
+            {originModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-lg rounded-lg border border-border bg-background p-5 shadow-lg max-h-[90vh] overflow-y-auto">
+                        <div className="mb-4 flex items-center justify-between">
+                            <h3 className="text-base font-bold">Dirección Remitente Sapius</h3>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setOriginModalOpen(false)}
+                            >
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        <form onSubmit={handleSaveOrigin} className="space-y-3">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <Label className="text-xs">Nombre contacto</Label>
+                                    <Input
+                                        required
+                                        value={originForm.name}
+                                        onChange={(e) => setOriginForm({ ...originForm, name: e.target.value })}
+                                        className="mt-1 h-9 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Empresa</Label>
+                                    <Input
+                                        required
+                                        value={originForm.company}
+                                        onChange={(e) => setOriginForm({ ...originForm, company: e.target.value })}
+                                        className="mt-1 h-9 text-xs"
+                                    />
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <Label className="text-xs">Teléfono</Label>
+                                    <Input
+                                        required
+                                        value={originForm.phone}
+                                        onChange={(e) => setOriginForm({ ...originForm, phone: e.target.value })}
+                                        className="mt-1 h-9 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Email</Label>
+                                    <Input
+                                        type="email"
+                                        required
+                                        value={originForm.email}
+                                        onChange={(e) => setOriginForm({ ...originForm, email: e.target.value })}
+                                        className="mt-1 h-9 text-xs"
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <Label className="text-xs">Calle</Label>
+                                <Input
+                                    required
+                                    value={originForm.street}
+                                    onChange={(e) => setOriginForm({ ...originForm, street: e.target.value })}
+                                    className="mt-1 h-9 text-xs"
+                                />
+                            </div>
+                            <div className="grid grid-cols-3 gap-2">
+                                <div>
+                                    <Label className="text-xs">No. Ext</Label>
+                                    <Input
+                                        required
+                                        value={originForm.ext_number}
+                                        onChange={(e) =>
+                                            setOriginForm({ ...originForm, ext_number: e.target.value })
+                                        }
+                                        className="mt-1 h-9 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">No. Int</Label>
+                                    <Input
+                                        value={originForm.int_number}
+                                        onChange={(e) =>
+                                            setOriginForm({ ...originForm, int_number: e.target.value })
+                                        }
+                                        className="mt-1 h-9 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Código Postal</Label>
+                                    <Input
+                                        required
+                                        value={originForm.postal_code}
+                                        onChange={(e) =>
+                                            setOriginForm({ ...originForm, postal_code: e.target.value })
+                                        }
+                                        className="mt-1 h-9 text-xs"
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <Label className="text-xs">Colonia</Label>
+                                <Input
+                                    required
+                                    value={originForm.neighborhood}
+                                    onChange={(e) =>
+                                        setOriginForm({ ...originForm, neighborhood: e.target.value })
+                                    }
+                                    className="mt-1 h-9 text-xs"
+                                />
+                            </div>
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <Label className="text-xs">Ciudad / Municipio</Label>
+                                    <Input
+                                        required
+                                        value={originForm.city}
+                                        onChange={(e) => setOriginForm({ ...originForm, city: e.target.value })}
+                                        className="mt-1 h-9 text-xs"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Estado</Label>
+                                    <Input
+                                        required
+                                        value={originForm.state}
+                                        onChange={(e) => setOriginForm({ ...originForm, state: e.target.value })}
+                                        className="mt-1 h-9 text-xs"
+                                    />
+                                </div>
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setOriginModalOpen(false)}
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button type="submit" size="sm" disabled={savingOrigin}>
+                                    {savingOrigin ? 'Guardando...' : 'Guardar Remitente'}
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Cotizar y Generar Guía */}
+            {quoteShipment && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-3xl rounded-lg border border-border bg-background p-5 shadow-lg max-h-[90vh] overflow-y-auto">
+                        <div className="mb-4 flex items-center justify-between">
+                            <div>
+                                <h3 className="text-base font-bold">
+                                    Cotizar y Generar Guía — {quoteShipment.student_name}
+                                </h3>
+                                <p className="text-xs text-muted-foreground">
+                                    {quoteShipment.address_summary}
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setQuoteShipment(null)}
+                            >
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+
+                        {quoting && (
+                            <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+                                <Loader2 className="h-5 w-5 animate-spin" /> Consultando tarifas en vivo...
+                            </div>
+                        )}
+
+                        {!quoting && quoteError && (
+                            <div className="mb-3 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
+                                {quoteError}
+                            </div>
+                        )}
+
+                        {!quoting && quoteWarnings.length > 0 && (
+                            <div className="mb-3 space-y-1 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+                                {quoteWarnings.map((w, idx) => (
+                                    <p key={idx} className="flex items-center gap-1.5">
+                                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {w}
+                                    </p>
+                                ))}
+                            </div>
+                        )}
+
+                        {!quoting && !quoteError && quoteRates.length === 0 && (
+                            <p className="py-8 text-center text-xs text-muted-foreground">
+                                No se encontraron tarifas disponibles para este envío.
+                            </p>
+                        )}
+
+                        {!quoting && quoteRates.length > 0 && (
+                            <div className="overflow-x-auto rounded-md border border-border">
+                                <table className="w-full text-left text-xs">
+                                    <thead className="border-b border-border bg-muted/40 text-muted-foreground">
+                                        <tr>
+                                            <th className="px-3 py-2 font-semibold">Proveedor</th>
+                                            <th className="px-3 py-2 font-semibold">Paquetería</th>
+                                            <th className="px-3 py-2 font-semibold">Servicio</th>
+                                            <th className="px-3 py-2 font-semibold">Días</th>
+                                            <th className="px-3 py-2 font-semibold">Recolección</th>
+                                            <th className="px-3 py-2 font-semibold">Total (MXN)</th>
+                                            <th className="px-3 py-2 text-right font-semibold">Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-border">
+                                        {quoteRates.map((rate) => (
+                                            <tr key={`${rate.provider}-${rate.rate_id}`} className="hover:bg-muted/20">
+                                                <td className="px-3 py-2 font-medium capitalize">
+                                                    {rate.provider.replace('_', ' ')}
+                                                </td>
+                                                <td className="px-3 py-2">{rate.carrier_name}</td>
+                                                <td className="px-3 py-2">{rate.service_name}</td>
+                                                <td className="px-3 py-2">{rate.days ?? '-'}</td>
+                                                <td className="px-3 py-2">
+                                                    {rate.pickup ? 'Sí' : 'No'}
+                                                </td>
+                                                <td className="px-3 py-2 font-semibold">
+                                                    ${Number(rate.total).toFixed(2)} MXN
+                                                </td>
+                                                <td className="px-3 py-2 text-right">
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        className="h-7 text-xs"
+                                                        disabled={emittingRateId !== null}
+                                                        onClick={() => handleEmitLabel(rate)}
+                                                    >
+                                                        {emittingRateId === rate.rate_id
+                                                            ? 'Emitiendo...'
+                                                            : 'Emitir Guía'}
+                                                    </Button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

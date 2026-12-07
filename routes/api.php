@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\QaFeedbackBotController;
+use App\Http\Controllers\Api\ShippingWebhookController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // App\Http\Controllers\Api is defined for these routes
@@ -75,8 +78,8 @@ Route::namespace('App\Http\Controllers\Api')->group(function () {
     });
 
     // Endpoint directo para reportes QA desde Electron Desktop (sin requerir cookie de admin)
-    Route::post('/electron/qa-report', function (\Illuminate\Http\Request $request) {
-        if (! \App\Http\Controllers\Admin\QaFeedbackBotController::isEnabled()) {
+    Route::post('/electron/qa-report', function (Request $request) {
+        if (! QaFeedbackBotController::isEnabled()) {
             abort(404);
         }
 
@@ -106,7 +109,9 @@ Route::namespace('App\Http\Controllers\Api')->group(function () {
         foreach ($reports as $r) {
             if (isset($r['id']) && preg_match('/QA-(\d+)/', $r['id'], $m)) {
                 $num = (int) $m[1];
-                if ($num >= $nextIdNum) $nextIdNum = $num + 1;
+                if ($num >= $nextIdNum) {
+                    $nextIdNum = $num + 1;
+                }
             }
         }
         $id = sprintf('QA-%03d', $nextIdNum);
@@ -145,4 +150,7 @@ Route::namespace('App\Http\Controllers\Api')->group(function () {
             'id' => $id,
         ]);
     })->middleware('throttle:5,1');
+
+    Route::post('/webhooks/shipping/{provider}', [ShippingWebhookController::class, 'handle'])
+        ->name('webhooks.shipping');
 });
