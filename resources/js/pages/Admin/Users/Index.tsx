@@ -12,7 +12,15 @@ import {
     UserPlus,
     Rocket,
     Trash2,
+    MoreHorizontal,
 } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -546,120 +554,97 @@ export default function UsersIndex({
                                             )}
                                         </TableCell>
                                         <TableCell className="text-right whitespace-nowrap">
-                                            <div className="flex items-center justify-end gap-1">
-                                                {user.is_blocked && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        className="h-8 w-8 p-0 rounded-lg border-amber-200 text-amber-600 hover:bg-amber-50 hover:text-amber-700"
-                                                        onClick={() => handleUnlock(user.id)}
-                                                        title="Desbloquear alumno y resetear strikes"
-                                                    >
-                                                        <Unlock className="h-3.5 w-3.5" />
-                                                    </Button>
-                                                )}
-
-                                                {user.mac_address && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        className="h-8 w-8 p-0 rounded-lg border-neutral-200 text-neutral-500 hover:bg-red-50 hover:text-red-600"
-                                                        onClick={() => handleClearMac(user.id)}
-                                                        title="Desvincular MAC address"
-                                                    >
-                                                        <Laptop className="h-3.5 w-3.5" />
-                                                    </Button>
-                                                )}
-
+                                            <div className="flex items-center justify-end gap-1.5">
                                                 <Button
                                                     asChild
                                                     size="sm"
                                                     variant="outline"
-                                                    className="h-8 w-8 p-0 rounded-lg border-orange-200 text-orange-600 hover:bg-orange-50 hover:text-orange-700"
-                                                >
-                                                    <Link
-                                                        href={`/admin/users/${user.id}/edit`}
-                                                        title="Editar Usuario"
-                                                    >
-                                                        <Edit3 className="h-3.5 w-3.5" />
-                                                    </Link>
-                                                </Button>
-
-                                                <Button
-                                                    asChild
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="h-8 w-8 p-0 rounded-lg border-blue-200 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
-                                                    title="Verificar Expediente y Documentación"
-                                                >
-                                                    <Link href={`/admin/users/${user.id}/verify`}>
-                                                        <FileCheck className="h-3.5 w-3.5" />
-                                                    </Link>
-                                                </Button>
-
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className={`h-8 w-8 p-0 rounded-lg ${
-                                                        user.is_active
-                                                            ? 'border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700'
-                                                            : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700'
-                                                    }`}
-                                                    onClick={() => handleToggleActive(user.id)}
-                                                    title={
-                                                        user.is_active
-                                                            ? 'Desactivar usuario'
-                                                            : 'Activar usuario'
-                                                    }
-                                                >
-                                                    {user.is_active ? (
-                                                        <XCircle className="h-3.5 w-3.5" />
-                                                    ) : (
-                                                        <CheckCircle className="h-3.5 w-3.5" />
-                                                    )}
-                                                </Button>
-
-                                                {user.role === 'alumno' && (
-                                                    <Button
-                                                        size="sm"
-                                                        variant={user.is_v2_pilot ? 'default' : 'outline'}
-                                                        className={`h-8 w-8 p-0 rounded-lg ${
-                                                            user.is_v2_pilot
-                                                                ? 'bg-indigo-600 text-white hover:bg-indigo-700'
-                                                                : 'border-indigo-200 text-indigo-600 hover:bg-indigo-50'
-                                                        }`}
-                                                        onClick={() => handleToggleV2Pilot(user.id)}
-                                                        title={
-                                                            user.is_v2_pilot
-                                                                ? 'Piloto V2 activo (clic para regresar a v1)'
-                                                                : 'Asignar a Piloto V2 (v2.sapius.com.mx)'
-                                                        }
-                                                    >
-                                                        <Rocket className="h-3.5 w-3.5" />
-                                                    </Button>
-                                                )}
-
-                                                <Button
-                                                    asChild
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="h-8 w-8 p-0 rounded-lg border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-700"
+                                                    className="h-8 px-2.5 rounded-lg border-slate-200 text-slate-700 hover:bg-slate-50 text-xs"
                                                     title="Ver Detalles"
                                                 >
                                                     <Link href={`/admin/users/${user.id}/view`}>
-                                                        <Eye className="h-3.5 w-3.5" />
+                                                        <Eye className="h-3.5 w-3.5 mr-1" />
+                                                        Ver
                                                     </Link>
                                                 </Button>
 
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="h-8 w-8 p-0 rounded-lg border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800"
-                                                    onClick={() => setDeleteTargetUser(user)}
-                                                    title="Eliminar cuenta permanentemente (ARCO)"
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                </Button>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="h-8 w-8 p-0 rounded-lg"
+                                                            title="Más acciones"
+                                                        >
+                                                            <MoreHorizontal className="h-4 w-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-56">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/admin/users/${user.id}/edit`}>
+                                                                <Edit3 className="h-4 w-4 mr-2 text-orange-600" />
+                                                                Editar usuario
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/admin/users/${user.id}/verify`}>
+                                                                <FileCheck className="h-4 w-4 mr-2 text-blue-600" />
+                                                                Verificar expediente / Docs
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        {user.is_blocked && (
+                                                            <DropdownMenuItem
+                                                                onClick={() => handleUnlock(user.id)}
+                                                                className="text-amber-700 focus:text-amber-700"
+                                                            >
+                                                                <Unlock className="h-4 w-4 mr-2" />
+                                                                Desbloquear y resetear strikes
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        {user.mac_address && (
+                                                            <DropdownMenuItem onClick={() => handleClearMac(user.id)}>
+                                                                <Laptop className="h-4 w-4 mr-2 text-neutral-600" />
+                                                                Desvincular MAC
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        {user.role === 'alumno' && (
+                                                            <DropdownMenuItem onClick={() => handleToggleV2Pilot(user.id)}>
+                                                                <Rocket className="h-4 w-4 mr-2 text-indigo-600" />
+                                                                {user.is_v2_pilot
+                                                                    ? 'Quitar de Piloto V2'
+                                                                    : 'Asignar a Piloto V2'}
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            onClick={() => handleToggleActive(user.id)}
+                                                            className={
+                                                                user.is_active
+                                                                    ? 'text-red-600 focus:text-red-600'
+                                                                    : 'text-emerald-600 focus:text-emerald-600'
+                                                            }
+                                                        >
+                                                            {user.is_active ? (
+                                                                <>
+                                                                    <XCircle className="h-4 w-4 mr-2" />
+                                                                    Desactivar usuario
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <CheckCircle className="h-4 w-4 mr-2" />
+                                                                    Activar usuario
+                                                                </>
+                                                            )}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            onClick={() => setDeleteTargetUser(user)}
+                                                            className="text-red-600 focus:text-red-600"
+                                                        >
+                                                            <Trash2 className="h-4 w-4 mr-2" />
+                                                            Eliminar cuenta (ARCO)
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </div>
                                         </TableCell>
                                     </TableRow>

@@ -27,8 +27,16 @@ import {
     ChevronLeft,
     ChevronRight,
     Tag,
-    Copy
+    Copy,
+    MoreHorizontal,
 } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import { useState, useMemo } from 'react';
 
@@ -290,36 +298,49 @@ export default function Index({ courses }: Props) {
                                             </span>
                                         </div>
                                     </TableCell>
-                                    <TableCell className="text-right">
-                                        <div className="flex justify-end gap-1.5">
+                                    <TableCell className="text-right whitespace-nowrap">
+                                        <div className="flex justify-end items-center gap-1.5">
                                             <Button asChild variant="outline" size="sm" className="h-8 px-2.5 gap-1.5 rounded-lg text-xs text-blue-600 border-blue-200 hover:bg-blue-50">
                                                 <Link href={`/admin/courses/${course.id}/builder`} title="Constructor de Contenido">
                                                     <Layout className="w-3.5 h-3.5" />
-                                                    <span className="hidden lg:inline">Contenido</span>
+                                                    Contenido
                                                 </Link>
                                             </Button>
-                                            <Button asChild variant="outline" size="sm" className="h-8 px-2.5 gap-1.5 rounded-lg text-xs text-orange-600 border-orange-200 hover:bg-orange-50">
-                                                <Link href={`/admin/courses/${course.id}/edit`} title="Editar Información">
-                                                    <Edit3 className="w-3.5 h-3.5" />
-                                                    <span className="hidden lg:inline">Editar</span>
-                                                </Link>
-                                            </Button>
-                                            <Button asChild variant="outline" size="sm" className="h-8 px-2.5 gap-1.5 rounded-lg text-xs text-[#101E33] border-neutral-200 hover:bg-neutral-50 dark:text-neutral-200">
-                                                <Link href={`/admin/courses/${course.id}`} title="Ver y Programar Cohortes">
-                                                    <Calendar className="w-3.5 h-3.5" />
-                                                    <span className="hidden lg:inline">Programar</span>
-                                                </Link>
-                                            </Button>
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => handleDelete(course.id)}
-                                                className="h-8 px-2.5 gap-1.5 rounded-lg text-xs text-red-600 border-red-200 hover:bg-red-50"
-                                                title="Eliminar Curso"
-                                            >
-                                                <Trash2 className="w-3.5 h-3.5" />
-                                                <span className="hidden xl:inline">Eliminar</span>
-                                            </Button>
+
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        className="h-8 w-8 p-0 rounded-lg"
+                                                        title="Más acciones"
+                                                    >
+                                                        <MoreHorizontal className="w-4 h-4" />
+                                                    </Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent align="end" className="w-48">
+                                                    <DropdownMenuItem asChild>
+                                                        <Link href={`/admin/courses/${course.id}`}>
+                                                            <Calendar className="w-4 h-4 mr-2 text-[#101E33]" />
+                                                            Programar cohortes
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem asChild>
+                                                        <Link href={`/admin/courses/${course.id}/edit`}>
+                                                            <Edit3 className="w-4 h-4 mr-2 text-orange-600" />
+                                                            Editar curso
+                                                        </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuSeparator />
+                                                    <DropdownMenuItem
+                                                        onClick={() => handleDelete(course.id)}
+                                                        className="text-red-600 focus:text-red-600"
+                                                    >
+                                                        <Trash2 className="w-4 h-4 mr-2" />
+                                                        Eliminar curso
+                                                    </DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
                                         </div>
                                     </TableCell>
                                 </TableRow>

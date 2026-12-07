@@ -18,7 +18,15 @@ import {
     Package,
     SlidersHorizontal,
     Trash2,
+    MoreHorizontal,
 } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -533,16 +541,17 @@ export default function SchedulesIndex({
 
                 {/* Desktop & Laptop Compact Table (5 columns - Zero Horizontal Overflow) */}
                 <Card className="hidden md:block rounded-xl border-neutral-200/80 dark:border-neutral-800 shadow-xs overflow-hidden">
-                    <Table className="table-fixed">
-                        <TableHeader>
-                            <TableRow className="bg-neutral-50/70 dark:bg-neutral-900/50">
-                                <TableHead className="w-[36%]">Curso y Generación</TableHead>
-                                <TableHead className="w-[15%]">Vigencia</TableHead>
-                                <TableHead className="w-[10%] text-center">Alumnos</TableHead>
-                                <TableHead className="w-[11%] text-center">Estatus</TableHead>
-                                <TableHead className="w-[28%] text-right">Acciones</TableHead>
-                            </TableRow>
-                        </TableHeader>
+                    <div className="overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow className="bg-neutral-50/70 dark:bg-neutral-900/50">
+                                    <TableHead className="min-w-[260px]">Curso y Generación</TableHead>
+                                    <TableHead className="w-[120px] whitespace-nowrap">Vigencia</TableHead>
+                                    <TableHead className="w-[90px] text-center whitespace-nowrap">Alumnos</TableHead>
+                                    <TableHead className="w-[100px] text-center whitespace-nowrap">Estatus</TableHead>
+                                    <TableHead className="w-[165px] text-right whitespace-nowrap">Acciones</TableHead>
+                                </TableRow>
+                            </TableHeader>
                         <TableBody>
                             {schedules.data.length === 0 ? (
                                 <TableRow>
@@ -553,7 +562,7 @@ export default function SchedulesIndex({
                             ) : (
                                 schedules.data.map((item) => (
                                     <TableRow key={item.id}>
-                                        <TableCell className="max-w-0">
+                                        <TableCell className="min-w-[260px] max-w-[380px]">
                                             <div className="min-w-0 space-y-1">
                                                 <div className="flex items-center gap-1.5 min-w-0">
                                                     <span className="font-mono text-[11px] text-neutral-400 shrink-0">#{item.id}</span>
@@ -562,8 +571,8 @@ export default function SchedulesIndex({
                                                     </span>
                                                 </div>
                                                 <div className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
-                                                    <Badge variant="outline" className="font-mono text-[11px] font-medium max-w-[200px] truncate" title={item.internal_id || 'Sin ID'}>
-                                                        {item.internal_id || 'Sin ID'}
+                                                    <Badge variant="outline" className="font-mono text-[11px] font-medium max-w-[220px] justify-start" title={item.internal_id || 'Sin ID'}>
+                                                        <span className="truncate">{item.internal_id || 'Sin ID'}</span>
                                                     </Badge>
                                                     <span className="truncate max-w-[160px]" title={item.instructor_name}>
                                                         · {item.instructor_name}
@@ -614,86 +623,85 @@ export default function SchedulesIndex({
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right whitespace-nowrap">
-                                            <div className="flex items-center justify-end gap-1">
+                                            <div className="flex items-center justify-end gap-1.5">
                                                 <Button
                                                     asChild
                                                     size="sm"
                                                     variant="outline"
-                                                    className="h-8 px-2 text-xs rounded-lg text-amber-600 hover:text-amber-700 hover:bg-amber-50 border-amber-200"
-                                                    title="Programar fechas de contenido del curso"
-                                                >
-                                                    <Link href={`/admin/registro/contenido?cp_id=${item.id}`}>
-                                                        <BookOpen className="w-3.5 h-3.5 xl:mr-1" />
-                                                        <span className="hidden xl:inline">Contenido</span>
-                                                    </Link>
-                                                </Button>
-                                                {!item.is_asynchronous ? (
-                                                    <Button
-                                                        asChild
-                                                        size="sm"
-                                                        variant="outline"
-                                                        className="h-8 px-2 text-xs rounded-lg text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border-indigo-200"
-                                                        title="Gestionar clases en vivo Zoom"
-                                                    >
-                                                        <Link href={`/admin/schedules/${item.id}/zoom-classes`}>
-                                                            <Video className="w-3.5 h-3.5 xl:mr-1" />
-                                                            <span className="hidden xl:inline">
-                                                                Zoom{item.zoom_classes_count && item.zoom_classes_count > 0 ? ` (${item.zoom_classes_count})` : ''}
-                                                            </span>
-                                                        </Link>
-                                                    </Button>
-                                                ) : (
-                                                    <Button
-                                                        size="sm"
-                                                        variant="outline"
-                                                        disabled
-                                                        className="h-8 px-2 text-xs rounded-lg opacity-45"
-                                                        title="Cohorte asincrónica (sin asesorías Zoom)"
-                                                    >
-                                                        <Video className="w-3.5 h-3.5" />
-                                                    </Button>
-                                                )}
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="h-8 px-2 text-xs rounded-lg text-teal-700 hover:text-teal-800 hover:bg-teal-50 border-teal-200"
-                                                    onClick={() => openSettingsModal(item)}
-                                                    title="Configurar modalidad (Zoom/Asincrónico) y material físico"
-                                                >
-                                                    <SlidersHorizontal className="w-3.5 h-3.5 xl:mr-1" />
-                                                    <span className="hidden xl:inline">Modalidad</span>
-                                                </Button>
-                                                <Button
-                                                    asChild
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="h-8 px-2 text-xs rounded-lg text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200"
+                                                    className="h-8 px-2.5 text-xs rounded-lg text-blue-600 hover:text-blue-700 hover:bg-blue-50 border-blue-200"
                                                     title="Ver alumnos inscritos"
                                                 >
                                                     <Link href={`/admin/curso/${item.id}`}>
-                                                        <Users className="w-3.5 h-3.5 xl:mr-1" />
-                                                        <span className="hidden xl:inline">Alumnos</span>
+                                                        <Users className="w-3.5 h-3.5 mr-1" />
+                                                        Alumnos
                                                     </Link>
                                                 </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    className="h-8 px-2 text-xs rounded-lg text-purple-600 hover:text-purple-700 hover:bg-purple-50 border-purple-200"
-                                                    onClick={() => openMsiModal(item)}
-                                                    title="Configurar Meses Sin Intereses"
-                                                >
-                                                    <CreditCard className="w-3.5 h-3.5 xl:mr-1" />
-                                                    <span className="hidden xl:inline">MSI</span>
-                                                </Button>
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    className={`h-8 w-8 p-0 rounded-lg ${item.is_active ? 'text-neutral-400 hover:text-red-600' : 'text-emerald-600 hover:bg-emerald-50'}`}
-                                                    onClick={() => handleToggleActive(item.id)}
-                                                    title={item.is_active ? 'Desactivar cohorte' : 'Activar cohorte'}
-                                                >
-                                                    {item.is_active ? <XCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                                                </Button>
+
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="h-8 w-8 p-0 rounded-lg"
+                                                            title="Más acciones"
+                                                        >
+                                                            <MoreHorizontal className="w-4 h-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end" className="w-52">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/admin/registro/contenido?cp_id=${item.id}`}>
+                                                                <BookOpen className="w-4 h-4 mr-2 text-amber-600" />
+                                                                Programar contenido
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        {!item.is_asynchronous ? (
+                                                            <DropdownMenuItem asChild>
+                                                                <Link href={`/admin/schedules/${item.id}/zoom-classes`}>
+                                                                    <Video className="w-4 h-4 mr-2 text-indigo-600" />
+                                                                    Clases Zoom
+                                                                    {item.zoom_classes_count && item.zoom_classes_count > 0
+                                                                        ? ` (${item.zoom_classes_count})`
+                                                                        : ''}
+                                                                </Link>
+                                                            </DropdownMenuItem>
+                                                        ) : (
+                                                            <DropdownMenuItem disabled>
+                                                                <Video className="w-4 h-4 mr-2 opacity-50" />
+                                                                Asincrónico (sin Zoom)
+                                                            </DropdownMenuItem>
+                                                        )}
+                                                        <DropdownMenuItem onClick={() => openSettingsModal(item)}>
+                                                            <SlidersHorizontal className="w-4 h-4 mr-2 text-teal-600" />
+                                                            Modalidad y material
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => openMsiModal(item)}>
+                                                            <CreditCard className="w-4 h-4 mr-2 text-purple-600" />
+                                                            Configurar MSI
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            onClick={() => handleToggleActive(item.id)}
+                                                            className={
+                                                                item.is_active
+                                                                    ? 'text-red-600 focus:text-red-600'
+                                                                    : 'text-emerald-600 focus:text-emerald-600'
+                                                            }
+                                                        >
+                                                            {item.is_active ? (
+                                                                <>
+                                                                    <XCircle className="w-4 h-4 mr-2" />
+                                                                    Desactivar cohorte
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <CheckCircle2 className="w-4 h-4 mr-2" />
+                                                                    Activar cohorte
+                                                                </>
+                                                            )}
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </div>
                                         </TableCell>
                                     </TableRow>
@@ -701,6 +709,7 @@ export default function SchedulesIndex({
                             )}
                         </TableBody>
                     </Table>
+                    </div>
                 </Card>
 
                 {/* Paginación */}
