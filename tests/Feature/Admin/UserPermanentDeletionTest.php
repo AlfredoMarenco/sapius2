@@ -245,3 +245,26 @@ test('student can submit formal ARCO deletion request from profile settings', fu
             && str_contains($mail->datos['mensaje'], 'JESUSNL1');
     });
 });
+
+test('account deleted email renders with branded Sapius header and footer', function () {
+    $mailable = new AccountDeletedEmail([
+        'nombre' => 'JESUS',
+        'apellido' => 'NUNEZ',
+        'nombre_completo' => 'JESUS NUNEZ',
+        'username' => 'JESUSNL1',
+        'email' => 'jn4566660@gmail.com',
+        'role_label' => 'alumno',
+        'deleted_data_summary' => 'nombre y correo electrónico',
+        'request_date' => '26 de noviembre de 2026',
+    ]);
+
+    $html = $mailable->render();
+
+    expect($html)
+        ->toContain('#002146')
+        ->toContain('logo-sapius-light.png')
+        ->toContain('Todos los derechos reservados.')
+        ->toContain('JESUSNL1')
+        ->toContain('26 de noviembre de 2026')
+        ->toContain('nombre y correo electrónico');
+});
