@@ -31,6 +31,10 @@ interface Course {
     modules_count: number;
     lessons_count: number;
     start_date: string | null;
+    modality?: 'synchronous' | 'asynchronous';
+    is_asynchronous?: boolean;
+    has_zoom_advisories?: boolean;
+    includes_physical_material?: boolean;
     msi?: {
         enabled: boolean;
         maxMonths: number;
@@ -294,6 +298,22 @@ export default function Catalog({
                                             {stripHtml(course.description) ||
                                                 'Sin descripción disponible por el momento.'}
                                         </p>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {course.is_asynchronous ? (
+                                                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                                    100% Asincrónico
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold text-sky-700">
+                                                    Asesorías Zoom en vivo
+                                                </span>
+                                            )}
+                                            {course.includes_physical_material && (
+                                                <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold text-teal-700">
+                                                    Incluye material físico
+                                                </span>
+                                            )}
+                                        </div>
                                         {course.msi?.enabled && (
                                             <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700">
                                                 <span>

@@ -35,6 +35,11 @@ class ZoomRoomController extends Controller
         if ($user->hasRole('alumno')) {
             $this->accessService->requireActiveEnrollment($user, (int) $zoomClass->curso_programado_id);
 
+            $schedule = $zoomClass->scheduledCourse;
+            if ($schedule && ! $schedule->hasZoomAdvisories()) {
+                abort(403, 'Este curso es en modalidad asincrónica y no incluye asesorías en vivo vía Zoom.');
+            }
+
             if (! $zoomClass->is_active || $zoomClass->status === 'cancelled') {
                 abort(404, 'Esta sesión de clase en vivo no está disponible.');
             }

@@ -55,6 +55,9 @@ class CheckoutController extends Controller
         if (Schema::hasTable('scheduled_course_msi_configs')) {
             $relations[] = 'msiConfig';
         }
+        if (Schema::hasTable('scheduled_course_settings')) {
+            $relations[] = 'setting';
+        }
 
         $scheduled = ScheduledCourse::with($relations)->find($cursoId);
 
@@ -74,6 +77,7 @@ class CheckoutController extends Controller
         }
 
         $pricing = $this->resolveCouponPricing($scheduled);
+        $resolvedSetting = $scheduled->resolvedSetting();
 
         return Inertia::render('User/Checkout/Index', [
             'course' => [
@@ -85,6 +89,12 @@ class CheckoutController extends Controller
                 'originalPrice' => $pricing['originalPrice'],
                 'price' => $pricing['finalPrice'],
                 'image' => $scheduled->course->image,
+                'modality' => $resolvedSetting['modality'],
+                'is_asynchronous' => $resolvedSetting['is_asynchronous'],
+                'has_zoom_advisories' => $resolvedSetting['has_zoom_advisories'],
+                'includes_physical_material' => $resolvedSetting['includes_physical_material'],
+                'shipping_payment_mode' => $resolvedSetting['shipping_payment_mode'],
+                'physical_material_notes' => $resolvedSetting['physical_material_notes'],
             ],
             'coupon' => $pricing['activeCoupon'],
             'user' => [

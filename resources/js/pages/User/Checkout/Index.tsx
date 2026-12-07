@@ -38,6 +38,10 @@ interface CheckoutProps {
         originalPrice: number;
         price: number;
         image: string | null;
+        modality?: 'synchronous' | 'asynchronous';
+        is_asynchronous?: boolean;
+        has_zoom_advisories?: boolean;
+        includes_physical_material?: boolean;
     };
     coupon: {
         code: string;
@@ -601,6 +605,16 @@ return;
                                 {course.identifier && (
                                     <CardDescription className="text-xs">Identificador: {course.identifier}</CardDescription>
                                 )}
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                    <Badge variant="outline" className={course.is_asynchronous ? 'border-amber-200 bg-amber-50 text-amber-800 text-[10px]' : 'border-sky-200 bg-sky-50 text-sky-700 text-[10px]'}>
+                                        {course.is_asynchronous ? '100% Asincrónico (sin Zoom)' : 'Incluye asesorías en vivo (Zoom)'}
+                                    </Badge>
+                                    {course.includes_physical_material && (
+                                        <Badge variant="outline" className="border-teal-200 bg-teal-50 text-teal-700 text-[10px]">
+                                            Incluye envío de material físico
+                                        </Badge>
+                                    )}
+                                </div>
                             </CardHeader>
 
                             <CardContent className="p-5 pt-0 space-y-4">

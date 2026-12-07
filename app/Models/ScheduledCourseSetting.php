@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class ScheduledCourseSetting extends Model
+{
+    public const MODALITY_SYNCHRONOUS = 'synchronous';
+
+    public const MODALITY_ASYNCHRONOUS = 'asynchronous';
+
+    public const SHIPPING_INCLUDED = 'included';
+
+    public const SHIPPING_STUDENT_PAYS = 'student_pays';
+
+    public const SHIPPING_CAPPED = 'capped';
+
+    protected $table = 'scheduled_course_settings';
+
+    protected $fillable = [
+        'curso_programado_id',
+        'modality',
+        'has_zoom_advisories',
+        'includes_physical_material',
+        'shipping_payment_mode',
+        'shipping_max_covered_amount',
+        'physical_material_notes',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'has_zoom_advisories' => 'boolean',
+            'includes_physical_material' => 'boolean',
+            'shipping_max_covered_amount' => 'float',
+        ];
+    }
+
+    public function scheduledCourse()
+    {
+        return $this->belongsTo(ScheduledCourse::class, 'curso_programado_id');
+    }
+}

@@ -50,6 +50,14 @@ interface ScheduledCourse {
         allowed_months?: number[] | null;
         allow_with_coupons: boolean;
     } | null;
+    setting?: {
+        modality?: 'synchronous' | 'asynchronous';
+        has_zoom_advisories?: boolean;
+        includes_physical_material?: boolean;
+        shipping_payment_mode?: 'included' | 'student_pays' | 'capped';
+        shipping_max_covered_amount?: number | null;
+        physical_material_notes?: string | null;
+    } | null;
 }
 
 const MSI_MONTH_OPTIONS = [
@@ -121,6 +129,12 @@ function ScheduleModalForm({
             : true,
     );
     const [guiaFile, setGuiaFile] = useState<File | null>(null);
+    const [modality, setModality] = useState<'synchronous' | 'asynchronous'>(
+        initialData?.setting?.modality === 'asynchronous' ? 'asynchronous' : 'synchronous',
+    );
+    const [includesPhysicalMaterial, setIncludesPhysicalMaterial] = useState<boolean>(
+        Boolean(initialData?.setting?.includes_physical_material),
+    );
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -146,6 +160,8 @@ function ScheduleModalForm({
         formData.append('is_active', isActive ? '1' : '0');
         formData.append('msi_enabled', msiEnabled ? '1' : '0');
         formData.append('msi_allow_with_coupons', msiAllowWithCoupons ? '1' : '0');
+        formData.append('modality', modality);
+        formData.append('includes_physical_material', includesPhysicalMaterial ? '1' : '0');
         if (msiEnabled) {
             msiMonths.forEach((m) => formData.append('msi_months[]', String(m)));
         }
@@ -363,6 +379,53 @@ function ScheduleModalForm({
                         </p>
                     </div>
                     <Switch checked={isActive} onCheckedChange={(val) => setIsActive(val)} />
+                </div>
+
+                {/* Modalidad y Material Físico */}
+                <div className="col-span-2 space-y-3 rounded-[2rem] border-2 border-teal-100 bg-teal-50/40 p-5">
+                    <div className="space-y-1">
+                        <Label className="text-xs font-black tracking-tight text-brand-navy uppercase">
+                            Modalidad del Curso
+                        </Label>
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setModality('synchronous')}
+                                className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                                    modality === 'synchronous'
+                                        ? 'border-sky-600 bg-sky-600 text-white'
+                                        : 'border-neutral-200 bg-white text-neutral-700'
+                                }`}
+                            >
+                                Sincrónico (Con Zoom)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setModality('asynchronous')}
+                                className={`rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${
+                                    modality === 'asynchronous'
+                                        ? 'border-amber-600 bg-amber-600 text-white'
+                                        : 'border-neutral-200 bg-white text-neutral-700'
+                                }`}
+                            >
+                                Asincrónico (Sin Zoom)
+                            </button>
+                        </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                        <div className="space-y-0.5">
+                            <Label className="text-xs font-bold text-brand-navy">
+                                Incluye material didáctico físico
+                            </Label>
+                            <p className="text-[10px] font-medium text-gray-500">
+                                Habilita el envío de kit o guía impresa para esta cohorte.
+                            </p>
+                        </div>
+                        <Switch
+                            checked={includesPhysicalMaterial}
+                            onCheckedChange={(val) => setIncludesPhysicalMaterial(val)}
+                        />
+                    </div>
                 </div>
 
                 {/* MSI (Meses Sin Intereses) Configuration */}

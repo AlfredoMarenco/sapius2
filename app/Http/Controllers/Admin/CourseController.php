@@ -104,6 +104,9 @@ class CourseController extends Controller
         if (Schema::hasTable('scheduled_course_msi_configs')) {
             $relations[] = 'scheduledCourses.msiConfig';
         }
+        if (Schema::hasTable('scheduled_course_settings')) {
+            $relations[] = 'scheduledCourses.setting';
+        }
 
         $course = Course::with($relations)
             ->withCount('modules')

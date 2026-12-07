@@ -234,21 +234,34 @@ class CalendarController extends Controller
         try {
             $scheduledIds = collect($coursesSummary)->pluck('scheduled_id')->filter()->unique()->values()->all();
             if (! empty($scheduledIds) && Schema::hasTable('zoom_classes')) {
-                $zoomClasses = ZoomClass::with(['scheduledCourse.course'])
-                    ->whereIn('curso_programado_id', $scheduledIds)
-                    ->where('is_active', true)
-                    ->where('status', '!=', 'cancelled')
-                    ->orderBy('scheduled_at', 'asc')
-                    ->get()
-                    ->map(function (ZoomClass $zc) {
-                        $arr = $zc->toStudentArray();
-                        $arr['course_title'] = $zc->scheduledCourse?->course?->title ?? 'Curso';
-                        $arr['identifier'] = $zc->scheduledCourse?->identificador;
+                if (Schema::hasTable('scheduled_course_settings')) {
+                    $asyncIds = \App\Models\ScheduledCourseSetting::whereIn('curso_programado_id', $scheduledIds)
+                        ->where(function ($q) {
+                            $q->where('modality', 'asynchronous')
+                                ->orWhere('has_zoom_advisories', false);
+                        })
+                        ->pluck('curso_programado_id')
+                        ->all();
+                    $scheduledIds = array_values(array_diff($scheduledIds, $asyncIds));
+                }
 
-                        return $arr;
-                    })
-                    ->values()
-                    ->toArray();
+                if (! empty($scheduledIds)) {
+                    $zoomClasses = ZoomClass::with(['scheduledCourse.course'])
+                        ->whereIn('curso_programado_id', $scheduledIds)
+                        ->where('is_active', true)
+                        ->where('status', '!=', 'cancelled')
+                        ->orderBy('scheduled_at', 'asc')
+                        ->get()
+                        ->map(function (ZoomClass $zc) {
+                            $arr = $zc->toStudentArray();
+                            $arr['course_title'] = $zc->scheduledCourse?->course?->title ?? 'Curso';
+                            $arr['identifier'] = $zc->scheduledCourse?->identificador;
+
+                            return $arr;
+                        })
+                        ->values()
+                        ->toArray();
+                }
             }
         } catch (\Throwable $e) {
             //

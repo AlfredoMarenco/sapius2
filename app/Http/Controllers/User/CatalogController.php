@@ -33,6 +33,9 @@ class CatalogController extends Controller
         if (Schema::hasTable('scheduled_course_msi_configs')) {
             $relations[] = 'msiConfig';
         }
+        if (Schema::hasTable('scheduled_course_settings')) {
+            $relations[] = 'setting';
+        }
 
         $query = ScheduledCourse::with($relations)
             ->where('activo', 'si')
@@ -64,6 +67,8 @@ class CatalogController extends Controller
         $installmentService = app(OpenPayInstallmentService::class);
 
         return $query->get()->map(function ($scheduled) use ($installmentService) {
+            $resolvedSetting = $scheduled->resolvedSetting();
+
             return [
                 'id' => $scheduled->id,
                 'course_id' => $scheduled->course_id,
@@ -80,6 +85,12 @@ class CatalogController extends Controller
                 }) : 0,
                 'start_date' => $scheduled->fecha_inicio ? Carbon::parse($scheduled->fecha_inicio)->format('d/m/Y') : null,
                 'msi' => $installmentService->getCatalogBadge($scheduled),
+                'modality' => $resolvedSetting['modality'],
+                'is_asynchronous' => $resolvedSetting['is_asynchronous'],
+                'has_zoom_advisories' => $resolvedSetting['has_zoom_advisories'],
+                'includes_physical_material' => $resolvedSetting['includes_physical_material'],
+                'shipping_payment_mode' => $resolvedSetting['shipping_payment_mode'],
+                'physical_material_notes' => $resolvedSetting['physical_material_notes'],
             ];
         });
     }

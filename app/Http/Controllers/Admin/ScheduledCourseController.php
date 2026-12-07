@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\FileGuia;
 use App\Models\ScheduledCourse;
 use App\Models\ScheduledCourseMsiConfig;
+use App\Models\ScheduledCourseSetting;
 use App\Models\User;
 use App\Services\CourseCategoryService;
 use App\Services\OpenPayInstallmentService;
@@ -28,12 +29,17 @@ class ScheduledCourseController extends Controller
         $search = trim((string) $request->input('search', ''));
         $status = (string) $request->input('status', 'vigentes');
         $instructorId = $request->input('instructor_id');
+        $modality = (string) $request->input('modality', '');
         $now = now();
 
         $query = ScheduledCourse::with(['course', 'instructor'])->withCount('enrollments');
 
         if (Schema::hasTable('scheduled_course_msi_configs')) {
             $query->with('msiConfig');
+        }
+
+        if (Schema::hasTable('scheduled_course_settings')) {
+            $query->with('setting');
         }
 
         if (Schema::hasTable('zoom_classes')) {
@@ -56,6 +62,19 @@ class ScheduledCourseController extends Controller
             $query->where('activo', 'si');
         } elseif ($status === 'inactive') {
             $query->where('activo', 'no');
+        }
+
+        if (Schema::hasTable('scheduled_course_settings')) {
+            if ($modality === 'asynchronous') {
+                $query->whereHas('setting', fn ($q) => $q->where('modality', ScheduledCourseSetting::MODALITY_ASYNCHRONOUS));
+            } elseif ($modality === 'synchronous') {
+                $query->where(function ($q) {
+                    $q->whereDoesntHave('setting')
+                        ->orWhereHas('setting', fn ($sq) => $sq->where('modality', ScheduledCourseSetting::MODALITY_SYNCHRONOUS));
+                });
+            } elseif ($modality === 'physical_material') {
+                $query->whereHas('setting', fn ($q) => $q->where('includes_physical_material', true));
+            }
         }
 
         if ($search !== '') {
@@ -94,6 +113,7 @@ class ScheduledCourseController extends Controller
         $schedules = $query->orderBy('id', 'desc')->paginate(15)->withQueryString()->through(function ($s) use ($now, $installmentService) {
             $isExpired = $s->fecha_fin ? $s->fecha_fin->lt($now) : false;
             $msiConfig = $s->relationLoaded('msiConfig') ? $s->msiConfig : null;
+            $resolvedSetting = $s->resolvedSetting();
 
             return [
                 'id' => $s->id,
@@ -114,6 +134,13 @@ class ScheduledCourseController extends Controller
                 'msi_enabled' => (bool) ($msiConfig?->enabled ?? false),
                 'msi_months' => $installmentService->normalizeMonths($msiConfig?->allowed_months ?? []),
                 'msi_allow_with_coupons' => (bool) ($msiConfig?->allow_with_coupons ?? true),
+                'modality' => $resolvedSetting['modality'],
+                'is_asynchronous' => $resolvedSetting['is_asynchronous'],
+                'has_zoom_advisories' => $resolvedSetting['has_zoom_advisories'],
+                'includes_physical_material' => $resolvedSetting['includes_physical_material'],
+                'shipping_payment_mode' => $resolvedSetting['shipping_payment_mode'],
+                'shipping_max_covered_amount' => $resolvedSetting['shipping_max_covered_amount'],
+                'physical_material_notes' => $resolvedSetting['physical_material_notes'],
             ];
         });
 
@@ -146,6 +173,7 @@ class ScheduledCourseController extends Controller
                 'curso_id' => $cursoId ? (int) $cursoId : null,
                 'status' => in_array($status, ['vigentes', 'expired', 'all', 'active', 'inactive'], true) ? $status : 'vigentes',
                 'instructor_id' => $instructorId ? (int) $instructorId : null,
+                'modality' => in_array($modality, ['synchronous', 'asynchronous', 'physical_material'], true) ? $modality : '',
             ],
         ]);
     }
@@ -172,6 +200,12 @@ class ScheduledCourseController extends Controller
             'msi_months' => 'nullable|array',
             'msi_months.*' => 'integer|in:3,6,9,12',
             'msi_allow_with_coupons' => 'nullable|boolean',
+            'modality' => 'nullable|in:synchronous,asynchronous',
+            'has_zoom_advisories' => 'nullable|boolean',
+            'includes_physical_material' => 'nullable|boolean',
+            'shipping_payment_mode' => 'nullable|in:included,student_pays,capped',
+            'shipping_max_covered_amount' => 'nullable|numeric|min:0',
+            'physical_material_notes' => 'nullable|string|max:255',
         ]);
 
         $installmentService = app(OpenPayInstallmentService::class);
@@ -189,7 +223,7 @@ class ScheduledCourseController extends Controller
         $saleStart = $validated['fecha_inicio_venta'] ?? $validated['sale_start_date'] ?? null;
         $saleEnd = $validated['fecha_fin_venta'] ?? $validated['sale_end_date'] ?? null;
 
-        DB::transaction(function () use ($request, $validated, $courseId, $resolvedCategoryId, $saleStart, $saleEnd) {
+        DB::transaction(function () use ($request, $validated, $courseId, $resolvedCategoryId, $saleStart, $saleEnd, $normalizedMsiMonths) {
             $schedule = ScheduledCourse::create([
                 'curso_id' => $courseId,
                 'category_id' => $resolvedCategoryId,
@@ -205,6 +239,7 @@ class ScheduledCourseController extends Controller
 
             $this->storeGuiaFileIfPresent($request, $schedule);
             $this->syncMsiConfig($request, $schedule, $normalizedMsiMonths);
+            $this->syncCourseSetting($request, $schedule);
         });
 
         return redirect()->back()->with('success', 'Programación de cohorte creada correctamente.');
@@ -227,6 +262,12 @@ class ScheduledCourseController extends Controller
             'msi_months' => 'nullable|array',
             'msi_months.*' => 'integer|in:3,6,9,12',
             'msi_allow_with_coupons' => 'nullable|boolean',
+            'modality' => 'nullable|in:synchronous,asynchronous',
+            'has_zoom_advisories' => 'nullable|boolean',
+            'includes_physical_material' => 'nullable|boolean',
+            'shipping_payment_mode' => 'nullable|in:included,student_pays,capped',
+            'shipping_max_covered_amount' => 'nullable|numeric|min:0',
+            'physical_material_notes' => 'nullable|string|max:255',
         ]);
 
         $installmentService = app(OpenPayInstallmentService::class);
@@ -259,6 +300,9 @@ class ScheduledCourseController extends Controller
             if ($request->hasAny(['msi_enabled', 'msi_months', 'msi_allow_with_coupons'])) {
                 $this->syncMsiConfig($request, $schedule, $normalizedMsiMonths);
             }
+            if ($request->hasAny(['modality', 'has_zoom_advisories', 'includes_physical_material', 'shipping_payment_mode', 'shipping_max_covered_amount', 'physical_material_notes'])) {
+                $this->syncCourseSetting($request, $schedule);
+            }
         });
 
         return redirect()->back()->with('success', 'Programación actualizada exitosamente.');
@@ -289,6 +333,12 @@ class ScheduledCourseController extends Controller
             'msi_months' => 'nullable|array',
             'msi_months.*' => 'integer|in:3,6,9,12',
             'msi_allow_with_coupons' => 'nullable|boolean',
+            'modality' => 'nullable|in:synchronous,asynchronous',
+            'has_zoom_advisories' => 'nullable|boolean',
+            'includes_physical_material' => 'nullable|boolean',
+            'shipping_payment_mode' => 'nullable|in:included,student_pays,capped',
+            'shipping_max_covered_amount' => 'nullable|numeric|min:0',
+            'physical_material_notes' => 'nullable|string|max:255',
         ]);
 
         $installmentService = app(OpenPayInstallmentService::class);
@@ -303,6 +353,53 @@ class ScheduledCourseController extends Controller
         $this->syncMsiConfig($request, $schedule, $normalizedMsiMonths);
 
         return redirect()->back()->with('success', 'Configuración de Meses Sin Intereses actualizada.');
+    }
+
+    public function updateSettings(Request $request, ScheduledCourse $schedule)
+    {
+        $request->validate([
+            'modality' => 'required|in:synchronous,asynchronous',
+            'includes_physical_material' => 'required|boolean',
+            'shipping_payment_mode' => 'nullable|in:included,student_pays,capped',
+            'shipping_max_covered_amount' => 'nullable|numeric|min:0',
+            'physical_material_notes' => 'nullable|string|max:255',
+        ]);
+
+        $this->syncCourseSetting($request, $schedule);
+
+        return redirect()->back()->with('success', 'Configuración de modalidad y material físico actualizada.');
+    }
+
+    protected function syncCourseSetting(Request $request, ScheduledCourse $schedule): void
+    {
+        if (! Schema::hasTable('scheduled_course_settings')) {
+            return;
+        }
+
+        $modality = (string) $request->input('modality', ScheduledCourseSetting::MODALITY_SYNCHRONOUS);
+        $hasZoom = $modality === ScheduledCourseSetting::MODALITY_ASYNCHRONOUS
+            ? false
+            : ($request->has('has_zoom_advisories') ? $request->boolean('has_zoom_advisories') : true);
+
+        $includesPhysical = $request->boolean('includes_physical_material');
+        $shippingMode = (string) $request->input('shipping_payment_mode', ScheduledCourseSetting::SHIPPING_INCLUDED);
+        $maxCovered = $shippingMode === ScheduledCourseSetting::SHIPPING_CAPPED
+            ? $request->input('shipping_max_covered_amount')
+            : null;
+
+        ScheduledCourseSetting::updateOrCreate(
+            ['curso_programado_id' => $schedule->id],
+            [
+                'modality' => $modality,
+                'has_zoom_advisories' => $hasZoom,
+                'includes_physical_material' => $includesPhysical,
+                'shipping_payment_mode' => $shippingMode,
+                'shipping_max_covered_amount' => $maxCovered !== null && $maxCovered !== '' ? (float) $maxCovered : null,
+                'physical_material_notes' => $includesPhysical
+                    ? ($request->filled('physical_material_notes') ? trim((string) $request->input('physical_material_notes')) : null)
+                    : null,
+            ]
+        );
     }
 
     /**

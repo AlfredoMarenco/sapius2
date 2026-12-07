@@ -14,7 +14,9 @@ import {
     X, 
     Save,
     Video,
-    CreditCard 
+    CreditCard,
+    Package,
+    SlidersHorizontal,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -40,6 +42,13 @@ interface Schedule {
     msi_enabled?: boolean;
     msi_months?: number[];
     msi_allow_with_coupons?: boolean;
+    modality?: 'synchronous' | 'asynchronous';
+    is_asynchronous?: boolean;
+    has_zoom_advisories?: boolean;
+    includes_physical_material?: boolean;
+    shipping_payment_mode?: 'included' | 'student_pays' | 'capped';
+    shipping_max_covered_amount?: number | null;
+    physical_material_notes?: string | null;
 }
 
 const MSI_MONTH_OPTIONS = [
@@ -72,6 +81,7 @@ interface SchedulesIndexProps {
         curso_id?: number | null;
         status?: 'vigentes' | 'expired' | 'all' | 'active' | 'inactive';
         instructor_id?: number | null;
+        modality?: string;
     };
 }
 
@@ -91,6 +101,7 @@ export default function SchedulesIndex({
     const [instructorFilter, setInstructorFilter] = useState<string>(
         filters.instructor_id ? String(filters.instructor_id) : '',
     );
+    const [modalityFilter, setModalityFilter] = useState<string>(filters.modality ?? '');
 
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [createForm, setCreateForm] = useState({
@@ -104,7 +115,21 @@ export default function SchedulesIndex({
         msi_enabled: false,
         msi_months: [3, 6] as number[],
         msi_allow_with_coupons: true,
+        modality: 'synchronous' as 'synchronous' | 'asynchronous',
+        includes_physical_material: false,
+        shipping_payment_mode: 'included' as 'included' | 'student_pays' | 'capped',
+        shipping_max_covered_amount: '',
+        physical_material_notes: '',
     });
+    const [editingSettingsItem, setEditingSettingsItem] = useState<Schedule | null>(null);
+    const [settingsForm, setSettingsForm] = useState({
+        modality: 'synchronous' as 'synchronous' | 'asynchronous',
+        includes_physical_material: false,
+        shipping_payment_mode: 'included' as 'included' | 'student_pays' | 'capped',
+        shipping_max_covered_amount: '',
+        physical_material_notes: '',
+    });
+    const [savingSettings, setSavingSettings] = useState(false);
     const [editingMsiItem, setEditingMsiItem] = useState<Schedule | null>(null);
     const [msiForm, setMsiForm] = useState({
         msi_enabled: false,
@@ -141,23 +166,66 @@ export default function SchedulesIndex({
         );
     };
 
+    const openSettingsModal = (item: Schedule) => {
+        setEditingSettingsItem(item);
+        setSettingsForm({
+            modality: item.is_asynchronous ? 'asynchronous' : 'synchronous',
+            includes_physical_material: Boolean(item.includes_physical_material),
+            shipping_payment_mode: item.shipping_payment_mode || 'included',
+            shipping_max_covered_amount:
+                item.shipping_max_covered_amount !== null && item.shipping_max_covered_amount !== undefined
+                    ? String(item.shipping_max_covered_amount)
+                    : '',
+            physical_material_notes: item.physical_material_notes || '',
+        });
+    };
+
+    const handleSettingsSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editingSettingsItem) return;
+        setSavingSettings(true);
+        router.patch(
+            `/admin/schedules/${editingSettingsItem.id}/settings`,
+            {
+                modality: settingsForm.modality,
+                includes_physical_material: settingsForm.includes_physical_material,
+                shipping_payment_mode: settingsForm.shipping_payment_mode,
+                shipping_max_covered_amount:
+                    settingsForm.shipping_payment_mode === 'capped' && settingsForm.shipping_max_covered_amount !== ''
+                        ? Number(settingsForm.shipping_max_covered_amount)
+                        : null,
+                physical_material_notes: settingsForm.includes_physical_material
+                    ? settingsForm.physical_material_notes.trim() || null
+                    : null,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setEditingSettingsItem(null),
+                onFinish: () => setSavingSettings(false),
+            },
+        );
+    };
+
     const applyFilters = (overrides?: {
         search?: string;
         curso_id?: string;
         status?: string;
         instructor_id?: string;
+        modality?: string;
     }) => {
         const nextSearch = overrides?.search !== undefined ? overrides.search : searchText;
         const nextCourse = overrides?.curso_id !== undefined ? overrides.curso_id : courseFilter;
         const nextStatus = overrides?.status !== undefined ? overrides.status : statusFilter;
         const nextInstructor =
             overrides?.instructor_id !== undefined ? overrides.instructor_id : instructorFilter;
+        const nextModality = overrides?.modality !== undefined ? overrides.modality : modalityFilter;
 
         const params: Record<string, string> = {};
         if (nextSearch.trim() !== '') params.search = nextSearch.trim();
         if (nextCourse !== '') params.curso_id = nextCourse;
         if (nextStatus !== '' && nextStatus !== 'vigentes') params.status = nextStatus;
         if (nextInstructor !== '') params.instructor_id = nextInstructor;
+        if (nextModality !== '') params.modality = nextModality;
 
         router.get('/admin/registro/programacion', params, {
             preserveState: true,
@@ -170,6 +238,7 @@ export default function SchedulesIndex({
         setCourseFilter('');
         setStatusFilter('vigentes');
         setInstructorFilter('');
+        setModalityFilter('');
         router.get('/admin/registro/programacion', {}, { preserveState: true });
     };
 
@@ -177,7 +246,8 @@ export default function SchedulesIndex({
         searchText.trim() !== '' ||
         courseFilter !== '' ||
         (statusFilter !== '' && statusFilter !== 'vigentes') ||
-        instructorFilter !== '';
+        instructorFilter !== '' ||
+        modalityFilter !== '';
 
     const handleToggleActive = (id: number) => {
         router.patch(`/admin/schedules/${id}/toggle`);
@@ -287,18 +357,16 @@ export default function SchedulesIndex({
                     <div className="lg:col-span-2">
                         <select
                             className="h-9 w-full rounded-lg border border-neutral-200 bg-transparent px-2.5 text-xs dark:border-neutral-700"
-                            value={instructorFilter}
+                            value={modalityFilter}
                             onChange={(e) => {
-                                setInstructorFilter(e.target.value);
-                                applyFilters({ instructor_id: e.target.value });
+                                setModalityFilter(e.target.value);
+                                applyFilters({ modality: e.target.value });
                             }}
                         >
-                            <option value="">Todos los instructores</option>
-                            {instructors.map((i) => (
-                                <option key={i.id} value={i.id}>
-                                    {i.name}
-                                </option>
-                            ))}
+                            <option value="">Todas las modalidades</option>
+                            <option value="synchronous">Sincrónico (Zoom)</option>
+                            <option value="asynchronous">Asincrónico (Sin Zoom)</option>
+                            <option value="physical_material">Con material físico</option>
                         </select>
                     </div>
 
@@ -369,11 +437,21 @@ export default function SchedulesIndex({
                                             <BookOpen className="w-3.5 h-3.5 mr-1" /> Contenido
                                         </Link>
                                     </Button>
-                                    <Button asChild size="sm" variant="outline" className="h-8 rounded-lg px-2.5 text-xs text-indigo-600 border-indigo-200">
-                                        <Link href={`/admin/schedules/${item.id}/zoom-classes`}>
-                                            <Video className="w-3.5 h-3.5 mr-1" /> Zoom
-                                            {item.zoom_classes_count && item.zoom_classes_count > 0 ? ` (${item.zoom_classes_count})` : ''}
-                                        </Link>
+                                    {!item.is_asynchronous && (
+                                        <Button asChild size="sm" variant="outline" className="h-8 rounded-lg px-2.5 text-xs text-indigo-600 border-indigo-200">
+                                            <Link href={`/admin/schedules/${item.id}/zoom-classes`}>
+                                                <Video className="w-3.5 h-3.5 mr-1" /> Zoom
+                                                {item.zoom_classes_count && item.zoom_classes_count > 0 ? ` (${item.zoom_classes_count})` : ''}
+                                            </Link>
+                                        </Button>
+                                    )}
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-8 rounded-lg px-2.5 text-xs text-teal-700 border-teal-200"
+                                        onClick={() => openSettingsModal(item)}
+                                    >
+                                        <SlidersHorizontal className="w-3.5 h-3.5 mr-1" /> Modalidad
                                     </Button>
                                     <Button asChild size="sm" variant="outline" className="h-8 rounded-lg px-2.5 text-xs text-blue-600 border-blue-200">
                                         <Link href={`/admin/curso/${item.id}`}>
@@ -444,6 +522,20 @@ export default function SchedulesIndex({
                                                             MSI {item.msi_months.join('/')}
                                                         </Badge>
                                                     )}
+                                                    {item.is_asynchronous ? (
+                                                        <Badge className="bg-amber-50 text-amber-800 border border-amber-200 text-[10px]">
+                                                            Asincrónico
+                                                        </Badge>
+                                                    ) : (
+                                                        <Badge className="bg-sky-50 text-sky-700 border border-sky-200 text-[10px]">
+                                                            Zoom en vivo
+                                                        </Badge>
+                                                    )}
+                                                    {item.includes_physical_material && (
+                                                        <Badge className="bg-teal-50 text-teal-700 border border-teal-200 text-[10px] gap-1">
+                                                            <Package className="h-2.5 w-2.5" /> Material físico
+                                                        </Badge>
+                                                    )}
                                                 </div>
                                             </div>
                                         </TableCell>
@@ -484,19 +576,41 @@ export default function SchedulesIndex({
                                                         <span className="hidden xl:inline">Contenido</span>
                                                     </Link>
                                                 </Button>
+                                                {!item.is_asynchronous ? (
+                                                    <Button
+                                                        asChild
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="h-8 px-2 text-xs rounded-lg text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border-indigo-200"
+                                                        title="Gestionar clases en vivo Zoom"
+                                                    >
+                                                        <Link href={`/admin/schedules/${item.id}/zoom-classes`}>
+                                                            <Video className="w-3.5 h-3.5 xl:mr-1" />
+                                                            <span className="hidden xl:inline">
+                                                                Zoom{item.zoom_classes_count && item.zoom_classes_count > 0 ? ` (${item.zoom_classes_count})` : ''}
+                                                            </span>
+                                                        </Link>
+                                                    </Button>
+                                                ) : (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled
+                                                        className="h-8 px-2 text-xs rounded-lg opacity-45"
+                                                        title="Cohorte asincrónica (sin asesorías Zoom)"
+                                                    >
+                                                        <Video className="w-3.5 h-3.5" />
+                                                    </Button>
+                                                )}
                                                 <Button
-                                                    asChild
                                                     size="sm"
                                                     variant="outline"
-                                                    className="h-8 px-2 text-xs rounded-lg text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 border-indigo-200"
-                                                    title="Gestionar clases en vivo Zoom"
+                                                    className="h-8 px-2 text-xs rounded-lg text-teal-700 hover:text-teal-800 hover:bg-teal-50 border-teal-200"
+                                                    onClick={() => openSettingsModal(item)}
+                                                    title="Configurar modalidad (Zoom/Asincrónico) y material físico"
                                                 >
-                                                    <Link href={`/admin/schedules/${item.id}/zoom-classes`}>
-                                                        <Video className="w-3.5 h-3.5 xl:mr-1" />
-                                                        <span className="hidden xl:inline">
-                                                            Zoom{item.zoom_classes_count && item.zoom_classes_count > 0 ? ` (${item.zoom_classes_count})` : ''}
-                                                        </span>
-                                                    </Link>
+                                                    <SlidersHorizontal className="w-3.5 h-3.5 xl:mr-1" />
+                                                    <span className="hidden xl:inline">Modalidad</span>
                                                 </Button>
                                                 <Button
                                                     asChild
@@ -668,6 +782,44 @@ export default function SchedulesIndex({
                                     />
                                 </div>
 
+                                <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-3.5">
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setCreateForm({ ...createForm, modality: 'synchronous' })}
+                                            className={`rounded-lg border px-2.5 py-2 text-xs font-semibold ${
+                                                createForm.modality === 'synchronous'
+                                                    ? 'border-sky-600 bg-sky-600 text-white'
+                                                    : 'border-neutral-200 bg-white text-neutral-700'
+                                            }`}
+                                        >
+                                            Sincrónico (Con Zoom)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setCreateForm({ ...createForm, modality: 'asynchronous' })}
+                                            className={`rounded-lg border px-2.5 py-2 text-xs font-semibold ${
+                                                createForm.modality === 'asynchronous'
+                                                    ? 'border-amber-600 bg-amber-600 text-white'
+                                                    : 'border-neutral-200 bg-white text-neutral-700'
+                                            }`}
+                                        >
+                                            Asincrónico (Sin Zoom)
+                                        </button>
+                                    </div>
+                                    <label className="flex items-center justify-between text-xs font-medium text-neutral-700">
+                                        <span>¿Incluye envío de material didáctico físico?</span>
+                                        <input
+                                            type="checkbox"
+                                            checked={createForm.includes_physical_material}
+                                            onChange={(e) =>
+                                                setCreateForm({ ...createForm, includes_physical_material: e.target.checked })
+                                            }
+                                            className="h-4 w-4 rounded border-gray-300 text-teal-600"
+                                        />
+                                    </label>
+                                </div>
+
                                 <div className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/40 p-3.5">
                                     <div className="flex items-center justify-between">
                                         <Label className="text-xs font-semibold text-[#101E33]">Habilitar Meses Sin Intereses (MSI)</Label>
@@ -728,6 +880,127 @@ export default function SchedulesIndex({
                                     </Button>
                                     <Button type="submit" size="sm" className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white font-semibold">
                                         <Save className="w-4 h-4 mr-1.5" /> Guardar Programación
+                                    </Button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
+
+                {/* Quick Edit Modalidad y Material Físico */}
+                {editingSettingsItem && (
+                    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+                        <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <h3 className="text-base font-bold">Modalidad y Material Físico</h3>
+                                    <p className="text-xs text-neutral-500 truncate max-w-[280px]">
+                                        {editingSettingsItem.course_title} · {editingSettingsItem.internal_id || `#${editingSettingsItem.id}`}
+                                    </p>
+                                </div>
+                                <button onClick={() => setEditingSettingsItem(null)} className="text-neutral-400 hover:text-neutral-600">
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+
+                            <form onSubmit={handleSettingsSubmit} className="space-y-4">
+                                <div className="space-y-1.5">
+                                    <Label className="text-xs font-semibold">Modalidad del curso</Label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setSettingsForm({ ...settingsForm, modality: 'synchronous' })}
+                                            className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                                                settingsForm.modality === 'synchronous'
+                                                    ? 'border-sky-600 bg-sky-600 text-white'
+                                                    : 'border-neutral-200 bg-white text-neutral-700'
+                                            }`}
+                                        >
+                                            Sincrónico (Con Zoom)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setSettingsForm({ ...settingsForm, modality: 'asynchronous' })}
+                                            className={`rounded-lg border px-3 py-2 text-xs font-semibold ${
+                                                settingsForm.modality === 'asynchronous'
+                                                    ? 'border-amber-600 bg-amber-600 text-white'
+                                                    : 'border-neutral-200 bg-white text-neutral-700'
+                                            }`}
+                                        >
+                                            Asincrónico (Sin Zoom)
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <label className="flex items-center justify-between rounded-xl border border-neutral-200 p-3 text-xs font-medium">
+                                    <span>Incluye envío de material didáctico físico</span>
+                                    <input
+                                        type="checkbox"
+                                        checked={settingsForm.includes_physical_material}
+                                        onChange={(e) =>
+                                            setSettingsForm({ ...settingsForm, includes_physical_material: e.target.checked })
+                                        }
+                                        className="h-4 w-4 rounded border-gray-300 text-teal-600"
+                                    />
+                                </label>
+
+                                {settingsForm.includes_physical_material && (
+                                    <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-3.5">
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Costo del envío</Label>
+                                            <select
+                                                className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-xs"
+                                                value={settingsForm.shipping_payment_mode}
+                                                onChange={(e) =>
+                                                    setSettingsForm({
+                                                        ...settingsForm,
+                                                        shipping_payment_mode: e.target.value as 'included' | 'student_pays' | 'capped',
+                                                    })
+                                                }
+                                            >
+                                                <option value="included">Incluido en el curso (cubre Sapius)</option>
+                                                <option value="student_pays">El alumno cubre el envío</option>
+                                                <option value="capped">Sapius cubre hasta un monto máximo</option>
+                                            </select>
+                                        </div>
+
+                                        {settingsForm.shipping_payment_mode === 'capped' && (
+                                            <div className="space-y-1">
+                                                <Label className="text-xs">Monto máximo cubierto ($ MXN)</Label>
+                                                <Input
+                                                    type="number"
+                                                    step="0.01"
+                                                    value={settingsForm.shipping_max_covered_amount}
+                                                    onChange={(e) =>
+                                                        setSettingsForm({
+                                                            ...settingsForm,
+                                                            shipping_max_covered_amount: e.target.value,
+                                                        })
+                                                    }
+                                                    placeholder="Ej. 200.00"
+                                                />
+                                            </div>
+                                        )}
+
+                                        <div className="space-y-1">
+                                            <Label className="text-xs">Descripción del material físico (opcional)</Label>
+                                            <Input
+                                                value={settingsForm.physical_material_notes}
+                                                onChange={(e) =>
+                                                    setSettingsForm({ ...settingsForm, physical_material_notes: e.target.value })
+                                                }
+                                                placeholder="Ej. Guía impresa + Kit de estudio SAPIUS"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="flex justify-end gap-2 pt-2">
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setEditingSettingsItem(null)}>
+                                        Cancelar
+                                    </Button>
+                                    <Button type="submit" size="sm" disabled={savingSettings} className="bg-teal-600 hover:bg-teal-700 text-white">
+                                        {savingSettings ? 'Guardando...' : 'Guardar Configuración'}
                                     </Button>
                                 </div>
                             </form>

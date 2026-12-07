@@ -42,6 +42,7 @@ class ZoomClassController extends Controller
         $user = $this->authorizeCohortAccess($schedule);
 
         $schedule->load(['course', 'instructor']);
+        $resolvedSetting = $schedule->resolvedSetting();
 
         $now = now();
         $availableCohortsQuery = ScheduledCourse::with('course:id,titulo')
@@ -116,6 +117,8 @@ class ZoomClassController extends Controller
                 'course_title' => $schedule->course?->title ?? 'Curso',
                 'internal_id' => $schedule->identificador ?? "Cohorte #{$schedule->id}",
                 'instructor_name' => $schedule->instructor?->name ?? 'Sin asignar',
+                'is_asynchronous' => $resolvedSetting['is_asynchronous'],
+                'has_zoom_advisories' => $resolvedSetting['has_zoom_advisories'],
             ],
             'availableCohorts' => $availableCohorts,
             'modules' => $modules,
@@ -129,6 +132,12 @@ class ZoomClassController extends Controller
     public function store(Request $request, ScheduledCourse $schedule)
     {
         $user = $this->authorizeCohortAccess($schedule);
+
+        if (! $schedule->hasZoomAdvisories()) {
+            throw ValidationException::withMessages([
+                'title' => 'Esta cohorte está configurada como asincrónica (sin asesorías en vivo vía Zoom). Cambia su modalidad en Programación si deseas agregar clases en vivo.',
+            ]);
+        }
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',

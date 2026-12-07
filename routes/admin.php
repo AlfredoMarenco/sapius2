@@ -166,6 +166,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::resource('courses.schedules', ScheduledCourseController::class)->shallow();
     Route::patch('/schedules/{schedule}/toggle', [ScheduledCourseController::class, 'toggle'])->name('schedules.toggle');
     Route::patch('/schedules/{schedule}/msi', [ScheduledCourseController::class, 'updateMsi'])->name('schedules.msi');
+    Route::patch('/schedules/{schedule}/settings', [ScheduledCourseController::class, 'updateSettings'])->name('schedules.settings');
     Route::resource('categories', CategoryController::class);
 
     // Clases en Vivo Zoom por Cohorte

@@ -182,9 +182,10 @@ class CourseLearningController extends Controller
 
         $globalProgress = $totalClases > 0 ? min(100, (int) round((count($completedLessonIds) / $totalClases) * 100)) : 0;
 
+        $resolvedSetting = $scheduled->resolvedSetting();
         $cohortZoomClasses = [];
         try {
-            if (Schema::hasTable('zoom_classes')) {
+            if ($resolvedSetting['has_zoom_advisories'] && Schema::hasTable('zoom_classes')) {
                 $cohortZoomClasses = ZoomClass::where('curso_programado_id', $scheduled->id)
                     ->where('is_active', true)
                     ->where('status', '!=', 'cancelled')
@@ -209,6 +210,11 @@ class CourseLearningController extends Controller
                 'instructor' => $scheduled->instructor ? $scheduled->instructor->name : 'Sapius Team',
                 'start_date' => $scheduled->fecha_inicio ? Carbon::parse($scheduled->fecha_inicio)->format('d/m/Y') : null,
                 'end_date' => $scheduled->fecha_fin ? Carbon::parse($scheduled->fecha_fin)->format('d/m/Y') : null,
+                'modality' => $resolvedSetting['modality'],
+                'is_asynchronous' => $resolvedSetting['is_asynchronous'],
+                'has_zoom_advisories' => $resolvedSetting['has_zoom_advisories'],
+                'includes_physical_material' => $resolvedSetting['includes_physical_material'],
+                'physical_material_notes' => $resolvedSetting['physical_material_notes'],
             ],
             'enrollment' => [
                 'id' => $inscripcion->id,
@@ -454,7 +460,7 @@ class CourseLearningController extends Controller
 
         $lessonZoomClasses = [];
         try {
-            if (Schema::hasTable('zoom_classes')) {
+            if ($scheduled->hasZoomAdvisories() && Schema::hasTable('zoom_classes')) {
                 $lessonZoomClasses = ZoomClass::where('curso_programado_id', $scheduled->id)
                     ->where('is_active', true)
                     ->where('status', '!=', 'cancelled')

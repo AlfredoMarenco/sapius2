@@ -59,6 +59,11 @@ interface CourseDetailProps {
         instructor: string;
         start_date: string | null;
         end_date: string | null;
+        modality?: 'synchronous' | 'asynchronous';
+        is_asynchronous?: boolean;
+        has_zoom_advisories?: boolean;
+        includes_physical_material?: boolean;
+        physical_material_notes?: string | null;
     };
     enrollment: {
         id: number;
@@ -160,6 +165,14 @@ export default function Detail({
                                 {scheduled.identifier && (
                                     <Badge variant="outline" className="text-white/80 border-white/20">
                                         {scheduled.identifier}
+                                    </Badge>
+                                )}
+                                <Badge variant="outline" className={scheduled.is_asynchronous ? 'border-amber-300/40 bg-amber-500/20 text-amber-100' : 'border-sky-300/40 bg-sky-500/20 text-sky-100'}>
+                                    {scheduled.is_asynchronous ? 'Modalidad Asincrónica' : 'Asesorías Zoom en vivo'}
+                                </Badge>
+                                {scheduled.includes_physical_material && (
+                                    <Badge variant="outline" className="border-teal-300/40 bg-teal-500/20 text-teal-100">
+                                        Material físico incluido
                                     </Badge>
                                 )}
                             </div>
