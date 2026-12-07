@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Shield, AlertTriangle, Rocket, Keyboard, MapPin, History } from 'lucide-react';
+import { ArrowLeft, Shield, AlertTriangle, Rocket, Keyboard, MapPin, History, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import PermanentDeleteUserDialog, { type UserDeletionSummary } from '@/components/admin/PermanentDeleteUserDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -34,10 +35,12 @@ interface UserDetailProps {
         created_at: string;
     }>;
     strikeHistory?: AdminStrikeItem[];
+    deletionSummary?: UserDeletionSummary | null;
 }
 
-export default function UserShow({ user, enrollments = [], strikeHistory = [] }: UserDetailProps) {
+export default function UserShow({ user, enrollments = [], strikeHistory = [], deletionSummary = null }: UserDetailProps) {
     const [strikeFilter, setStrikeFilter] = useState<'all' | 'retro' | 'capture' | 'keys'>('all');
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
     const filteredStrikes = strikeHistory.filter((item) => {
         if (strikeFilter === 'retro') return item.grave_block || item.feedback_mode;
@@ -402,9 +405,43 @@ export default function UserShow({ user, enrollments = [], strikeHistory = [] }:
                                 )}
                             </CardContent>
                         </Card>
+
+                        {/* Zona de Peligro: Eliminación Definitiva (ARCO) */}
+                        <Card className="border-red-200/80 dark:border-red-900/50 bg-red-50/30 dark:bg-red-950/10 shadow-sm">
+                            <CardHeader className="pb-3">
+                                <CardTitle className="text-base font-bold flex items-center gap-2 text-red-700 dark:text-red-400">
+                                    <Trash2 className="w-4 h-4" />
+                                    Zona de Peligro — Eliminación Definitiva (Derechos ARCO)
+                                </CardTitle>
+                                <CardDescription>
+                                    Elimina permanentemente esta cuenta, sus datos personales y archivos asociados de la base de datos y el servidor.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <p className="text-xs text-neutral-600 dark:text-neutral-400">
+                                    Esta acción es irreversible. Se puede enviar automáticamente el correo formal de confirmación ARCO al usuario.
+                                </p>
+                                <Button
+                                    type="button"
+                                    variant="destructive"
+                                    className="shrink-0 gap-1.5"
+                                    onClick={() => setIsDeleteDialogOpen(true)}
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                    Eliminar cuenta permanentemente
+                                </Button>
+                            </CardContent>
+                        </Card>
                     </div>
                 </div>
             </div>
+
+            <PermanentDeleteUserDialog
+                open={isDeleteDialogOpen}
+                onOpenChange={setIsDeleteDialogOpen}
+                user={user}
+                initialSummary={deletionSummary}
+            />
         </>
     );
 }

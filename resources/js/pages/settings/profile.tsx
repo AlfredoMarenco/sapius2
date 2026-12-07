@@ -1,17 +1,28 @@
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { Transition } from '@headlessui/react';
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Head, Link, useForm, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
-import { UserCheck, ArrowRight } from 'lucide-react';
+import { UserCheck, ArrowRight, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { useState } from 'react';
 
 export default function Profile({
     mustVerifyEmail,
@@ -23,6 +34,21 @@ export default function Profile({
     const { auth } = usePage<any>().props;
     const userRole = auth?.user?.role?.toLowerCase();
     const isStudent = !userRole || userRole === 'alumno';
+    const [isArcoDialogOpen, setIsArcoDialogOpen] = useState(false);
+    const arcoForm = useForm({
+        motivo: '',
+    });
+
+    const handleArcoSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        arcoForm.post('/settings/profile/request-deletion', {
+            preserveScroll: true,
+            onSuccess: () => {
+                setIsArcoDialogOpen(false);
+                arcoForm.reset();
+            },
+        });
+    };
 
     return (
         <>
@@ -151,6 +177,72 @@ export default function Profile({
                                     Completar datos académicos <ArrowRight className="w-4 h-4 ml-1.5" />
                                 </Link>
                             </Button>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {isStudent && (
+                    <Card className="border-neutral-200 dark:border-neutral-800 shadow-xs">
+                        <CardHeader className="pb-3">
+                            <CardTitle className="text-base font-bold flex items-center gap-2 text-neutral-900 dark:text-neutral-100">
+                                <ShieldAlert className="w-5 h-5 text-red-600" />
+                                Cancelación de Datos y Eliminación de Cuenta (Derechos ARCO)
+                            </CardTitle>
+                            <CardDescription className="text-xs">
+                                Si deseas ejercer tus derechos ARCO para eliminar definitivamente tu cuenta y cancelar tus datos personales, envía una solicitud formal a Atención Sapius.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            {status === 'deletion-request-sent' && (
+                                <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-200">
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                                    Tu solicitud de eliminación de cuenta fue enviada a atención@sapius.com.mx. Te confirmaremos por correo electrónico.
+                                </div>
+                            )}
+                            <Dialog open={isArcoDialogOpen} onOpenChange={setIsArcoDialogOpen}>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm" className="border-red-200 text-red-700 hover:bg-red-50">
+                                        Solicitar eliminación de cuenta
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="sm:max-w-[460px]">
+                                    <DialogHeader>
+                                        <DialogTitle>Solicitar eliminación definitiva de cuenta</DialogTitle>
+                                        <DialogDescription>
+                                            Enviaremos tu solicitud formal de cancelación de datos personales (Derechos ARCO) a <strong>atencion@sapius.com.mx</strong> con los datos de tu cuenta.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <form onSubmit={handleArcoSubmit} className="space-y-4">
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="arco_motivo">Comentarios adicionales (opcional)</Label>
+                                            <Textarea
+                                                id="arco_motivo"
+                                                rows={3}
+                                                value={arcoForm.data.motivo}
+                                                onChange={(e) => arcoForm.setData('motivo', e.target.value)}
+                                                placeholder="Ej. Motivos personales, ya no utilizaré la plataforma..."
+                                            />
+                                            <InputError message={arcoForm.errors.motivo} />
+                                        </div>
+                                        <DialogFooter className="gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                onClick={() => setIsArcoDialogOpen(false)}
+                                            >
+                                                Cancelar
+                                            </Button>
+                                            <Button
+                                                type="submit"
+                                                variant="destructive"
+                                                disabled={arcoForm.processing}
+                                            >
+                                                {arcoForm.processing ? 'Enviando...' : 'Enviar solicitud formal'}
+                                            </Button>
+                                        </DialogFooter>
+                                    </form>
+                                </DialogContent>
+                            </Dialog>
                         </CardContent>
                     </Card>
                 )}

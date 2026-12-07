@@ -8,6 +8,7 @@ use App\Mail\RegistroEmail;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Models\UserStrikeHistory;
+use App\Services\UserPermanentDeletionService;
 use App\Support\StrikeDetails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -127,6 +128,7 @@ class UserController extends Controller
             ],
             'enrollments' => $enrollments,
             'strikeHistory' => $strikeHistory,
+            'deletionSummary' => app(UserPermanentDeletionService::class)->inspect($user, request()->user()),
         ]);
     }
 
@@ -282,6 +284,47 @@ class UserController extends Controller
         $status = $user->activo == 'si' ? 'activado' : 'desactivado';
 
         return redirect()->back()->with('success', 'El usuario ha sido '.$status.'.');
+    }
+
+    public function deletionSummary(Request $request, $id, UserPermanentDeletionService $deletionService)
+    {
+        $user = User::with('roles')->findOrFail($id);
+
+        return response()->json($deletionService->inspect($user, $request->user()));
+    }
+
+    public function forceDestroy(Request $request, $id, UserPermanentDeletionService $deletionService)
+    {
+        $user = User::with('roles')->findOrFail($id);
+
+        $validated = $request->validate([
+            'confirm_username' => 'required|string|max:255',
+            'force_with_enrollments' => 'nullable|boolean',
+            'send_confirmation_email' => 'nullable|boolean',
+            'request_date' => 'nullable|string|max:100',
+        ]);
+
+        $expectedToken = (string) ($user->username ?: $user->email ?: $user->id);
+        if (trim($validated['confirm_username']) !== $expectedToken) {
+            return redirect()->back()->withErrors([
+                'confirm_username' => "Debes escribir exactamente '{$expectedToken}' para confirmar la eliminación definitiva.",
+            ]);
+        }
+
+        $result = $deletionService->deletePermanently($user, $request->user(), [
+            'force_with_enrollments' => (bool) ($validated['force_with_enrollments'] ?? false),
+            'send_confirmation_email' => $request->has('send_confirmation_email')
+                ? $request->boolean('send_confirmation_email')
+                : true,
+            'request_date' => $validated['request_date'] ?? null,
+        ]);
+
+        $msg = 'La cuenta fue eliminada permanentemente.';
+        if ($result['email_sent']) {
+            $msg .= ' Se envió el correo de confirmación ARCO al usuario.';
+        }
+
+        return redirect()->route('admin.users.index')->with('success', $msg);
     }
 
     public function update(Request $request, $id)

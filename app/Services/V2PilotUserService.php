@@ -52,6 +52,21 @@ class V2PilotUserService
         return $enabled;
     }
 
+    public static function removePilotUser(int $userId): void
+    {
+        $ids = self::getPilotUserIds();
+        if (! in_array($userId, $ids, true)) {
+            return;
+        }
+
+        $filtered = array_values(array_filter($ids, fn (int $id) => $id !== $userId));
+
+        Storage::disk('local')->put(
+            self::$filePath,
+            json_encode(['user_ids' => $filtered], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
+        );
+    }
+
     public static function createSsoToken(int $userId, string $targetUrl = '/alumno'): string
     {
         $payload = [

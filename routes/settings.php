@@ -9,6 +9,9 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::post('settings/profile/request-deletion', [ProfileController::class, 'requestDeletion'])
+        ->middleware('throttle:3,60')
+        ->name('profile.request-deletion');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

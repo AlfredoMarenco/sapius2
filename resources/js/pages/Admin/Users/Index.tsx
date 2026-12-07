@@ -11,10 +11,12 @@ import {
     Edit3,
     UserPlus,
     Rocket,
+    Trash2,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import PermanentDeleteUserDialog from '@/components/admin/PermanentDeleteUserDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -94,6 +96,7 @@ export default function UsersIndex({
 }: UsersProps) {
     const [search, setSearch] = useState(searchTerm);
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [deleteTargetUser, setDeleteTargetUser] = useState<UserRecord | null>(null);
 
     const createForm = useForm({
         nombre: '',
@@ -408,6 +411,14 @@ export default function UsersIndex({
                                             <Eye className="h-3.5 w-3.5" /> Detalles
                                         </Link>
                                     </Button>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-8 gap-1 rounded-lg border-red-300 px-2.5 text-xs text-red-700 hover:bg-red-50"
+                                        onClick={() => setDeleteTargetUser(user)}
+                                    >
+                                        <Trash2 className="h-3.5 w-3.5" /> Eliminar (ARCO)
+                                    </Button>
                                 </div>
                             </div>
                         ))
@@ -638,6 +649,16 @@ export default function UsersIndex({
                                                     <Link href={`/admin/users/${user.id}/view`}>
                                                         <Eye className="h-3.5 w-3.5" />
                                                     </Link>
+                                                </Button>
+
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-8 w-8 p-0 rounded-lg border-red-300 text-red-700 hover:bg-red-50 hover:text-red-800"
+                                                    onClick={() => setDeleteTargetUser(user)}
+                                                    title="Eliminar cuenta permanentemente (ARCO)"
+                                                >
+                                                    <Trash2 className="h-3.5 w-3.5" />
                                                 </Button>
                                             </div>
                                         </TableCell>
@@ -902,6 +923,16 @@ export default function UsersIndex({
                     </form>
                 </DialogContent>
             </Dialog>
+
+            <PermanentDeleteUserDialog
+                open={Boolean(deleteTargetUser)}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setDeleteTargetUser(null);
+                    }
+                }}
+                user={deleteTargetUser}
+            />
         </>
     );
 }

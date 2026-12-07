@@ -236,6 +236,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/users/documento/{file}', [UserController::class, 'documento'])->name('users.documento');
     Route::get('/users/pase/{file}', [UserController::class, 'pase'])->name('users.pase');
     Route::match(['put', 'post'], '/users/{id}', [UserController::class, 'update'])->name('users.update');
+    Route::get('/users/{id}/deletion-summary', [UserController::class, 'deletionSummary'])->whereNumber('id')->name('users.deletion-summary');
+    Route::delete('/users/{id}/force-delete', [UserController::class, 'forceDestroy'])->whereNumber('id')->name('users.force-destroy');
     Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
 
     // Reports (Legacy URL: /admin/reports)
