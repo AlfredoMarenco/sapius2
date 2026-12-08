@@ -130,4 +130,53 @@ class MaterialDeliveryProvisionService
             $attributes
         );
     }
+
+    public function provisionForCohort(ScheduledCourse $cohort): int
+    {
+        if (! Schema::hasTable('material_shipments') || ! Schema::hasTable('cohort_delivery_rounds')) {
+            return 0;
+        }
+
+        $cohort->loadMissing('setting');
+        if (! $cohort->includesPhysicalMaterial()) {
+            return 0;
+        }
+
+        $enrollments = Enrollment::query()
+            ->with('user')
+            ->where('curso_programado_id', $cohort->id)
+            ->where('aceptado', 'si')
+            ->get();
+
+        $created = 0;
+        foreach ($enrollments as $enrollment) {
+            $enrollment->setRelation('scheduledCourse', $cohort);
+            $shipment = $this->provisionForEnrollment($enrollment);
+            if ($shipment && $shipment->wasRecentlyCreated) {
+                $created++;
+            }
+        }
+
+        return $created;
+    }
+
+    public function provisionAllPhysicalCohorts(): int
+    {
+        if (! Schema::hasTable('scheduled_course_settings') || ! Schema::hasTable('material_shipments')) {
+            return 0;
+        }
+
+        $cohorts = ScheduledCourse::query()
+            ->with('setting')
+            ->where('activo', 'si')
+            ->whereHas('setting', fn ($q) => $q->where('includes_physical_material', true))
+            ->get();
+
+        $total = 0;
+        foreach ($cohorts as $cohort) {
+            $total += $this->provisionForCohort($cohort);
+        }
+
+        return $total;
+    }
 }

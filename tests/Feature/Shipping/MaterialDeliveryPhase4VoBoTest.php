@@ -282,3 +282,54 @@ test('syncTracking sends alert on failed delivery attempt and deadline command s
     Mail::assertSent(MaterialShipmentAlertEmail::class);
     expect($shipment->fresh()->incident_notified_at)->not->toBeNull();
 });
+
+it('retroactively provisions shipments for historical enrollments when physical material is enabled or synced', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    $uadyStudent = User::factory()->create(['universidad_procedencia' => 'UADY']);
+    $unamStudent = User::factory()->create(['universidad_procedencia' => 'UNAM']);
+
+    $course = Course::create(['titulo' => 'Curso Histórico', 'identificador' => 'HIST-1', 'precio' => 1000]);
+    $cohort = ScheduledCourse::create([
+        'curso_id' => $course->id,
+        'identificador' => 'HIST-C1',
+        'fecha_inicio' => now()->subMonth(),
+        'fecha_fin' => now()->addMonth(),
+        'precio' => 1000,
+        'activo' => 'si',
+    ]);
+
+    Enrollment::create([
+        'user_id' => $uadyStudent->id,
+        'curso_programado_id' => $cohort->id,
+        'aceptado' => 'si',
+        'estatus' => 'pagado',
+        'fecha_inscripcion' => now()->subDays(20),
+    ]);
+    Enrollment::create([
+        'user_id' => $unamStudent->id,
+        'curso_programado_id' => $cohort->id,
+        'aceptado' => 'si',
+        'estatus' => 'pagado',
+        'fecha_inscripcion' => now()->subDays(20),
+    ]);
+
+    expect(MaterialShipment::count())->toBe(0);
+
+    $this->actingAs($admin)->patch("/admin/schedules/{$cohort->id}/settings", [
+        'modality' => 'synchronous',
+        'includes_physical_material' => true,
+        'shipping_payment_mode' => 'included',
+    ])->assertRedirect();
+
+    expect(MaterialShipment::count())->toBe(2);
+    expect(MaterialShipment::where('user_id', $uadyStudent->id)->first()->delivery_mode)->toBe('classroom');
+    expect(MaterialShipment::where('user_id', $unamStudent->id)->first()->delivery_mode)->toBe('pending_choice');
+
+    // Re-running sync endpoint must be idempotent (no duplicates)
+    $this->actingAs($admin)->post('/admin/envios/sync-enrollments', [
+        'scheduled_course_id' => $cohort->id,
+    ])->assertRedirect();
+
+    expect(MaterialShipment::count())->toBe(2);
+});

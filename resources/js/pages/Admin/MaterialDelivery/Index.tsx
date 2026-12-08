@@ -223,6 +223,19 @@ export default function MaterialDeliveryIndex({
         delivery_instructions: '',
     });
     const [savingUni, setSavingUni] = useState(false);
+    const [syncingEnrollments, setSyncingEnrollments] = useState(false);
+
+    const handleSyncEnrollments = () => {
+        setSyncingEnrollments(true);
+        router.post(
+            '/admin/envios/sync-enrollments',
+            { scheduled_course_id: cohortFilter ? Number(cohortFilter) : undefined },
+            {
+                preserveScroll: true,
+                onFinish: () => setSyncingEnrollments(false),
+            },
+        );
+    };
 
     const safeShipments: ShipmentItem[] = Array.isArray(shipments)
         ? shipments
@@ -568,9 +581,20 @@ export default function MaterialDeliveryIndex({
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">Logística y Envíos</h1>
                         <p className="text-sm text-muted-foreground">
-                            Gestiona envíos a domicilio, entregas en aula física y catálogo de kits.
+                            Gestiona envíos a domicilio, entregas personales en Universidades (Yucatán) y catálogo de kits.
                         </p>
                     </div>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5"
+                        disabled={syncingEnrollments}
+                        onClick={handleSyncEnrollments}
+                    >
+                        <RefreshCw className={`h-3.5 w-3.5 ${syncingEnrollments ? 'animate-spin' : ''}`} />
+                        {syncingEnrollments ? 'Sincronizando...' : 'Sincronizar inscritos'}
+                    </Button>
                 </div>
 
                 {/* Tabs */}

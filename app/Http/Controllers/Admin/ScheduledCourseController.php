@@ -436,6 +436,10 @@ class ScheduledCourseController extends Controller
         );
 
         $this->syncDeliveryRounds($request, $schedule, $includesPhysical);
+
+        if ($includesPhysical) {
+            app(MaterialDeliveryProvisionService::class)->provisionForCohort($schedule->fresh(['setting']));
+        }
     }
 
     protected function syncDeliveryRounds(Request $request, ScheduledCourse $schedule, bool $includesPhysical): void

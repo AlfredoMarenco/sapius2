@@ -265,6 +265,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/curso-programado/{id}/enrollments/{enrollment}/delivery', [CohortEnrollmentController::class, 'updateEnrollmentDelivery'])
         ->name('cursos.enrollments.delivery');
     Route::get('/envios', [MaterialDeliveryController::class, 'index'])->name('envios.index');
+    Route::post('/envios/sync-enrollments', [MaterialDeliveryController::class, 'syncExistingEnrollments'])->name('envios.sync-enrollments');
     Route::post('/envios/origin', [MaterialDeliveryController::class, 'updateOrigin'])->name('envios.origin.update');
     Route::post('/envios/{shipment}/classroom-deliver', [MaterialDeliveryController::class, 'markClassroomDelivered'])->name('envios.classroom-deliver');
     Route::post('/envios/{shipment}/mark-classroom-delivered', [MaterialDeliveryController::class, 'markClassroomDelivered'])->name('envios.mark-classroom-delivered');

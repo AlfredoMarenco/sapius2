@@ -8,6 +8,7 @@ use App\Models\ScheduledCourse;
 use App\Models\ShippingPackagePreset;
 use App\Models\ShippingPickup;
 use App\Models\YucatanDeliveryUniversity;
+use App\Services\MaterialDeliveryProvisionService;
 use App\Services\Shipping\ShippingManagerService;
 use App\Services\Shipping\ShippingOriginService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -618,6 +619,24 @@ class MaterialDeliveryController extends Controller
         $university->update($validated);
 
         return back()->with('success', 'Datos de entrega de la universidad actualizados.');
+    }
+
+    public function syncExistingEnrollments(Request $request, MaterialDeliveryProvisionService $provisionService)
+    {
+        $validated = $request->validate([
+            'scheduled_course_id' => 'nullable|integer|exists:cursos_programados,id',
+        ]);
+
+        if (! empty($validated['scheduled_course_id'])) {
+            $cohort = ScheduledCourse::query()
+                ->with('setting')
+                ->findOrFail((int) $validated['scheduled_course_id']);
+            $created = $provisionService->provisionForCohort($cohort);
+        } else {
+            $created = $provisionService->provisionAllPhysicalCohorts();
+        }
+
+        return back()->with('success', "Sincronización completada: {$created} nuevo(s) registro(s) generados para alumnos inscritos.");
     }
 
     public function exportUniversityList(Request $request)

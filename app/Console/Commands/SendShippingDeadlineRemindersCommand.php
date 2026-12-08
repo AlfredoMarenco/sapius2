@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Mail\MaterialDeliveryReminderEmail;
 use App\Models\MaterialShipment;
 use App\Notifications\ShippingAlertNotification;
+use App\Services\MaterialDeliveryProvisionService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -22,6 +23,8 @@ class SendShippingDeadlineRemindersCommand extends Command
         if (! Schema::hasTable('material_shipments') || ! Schema::hasTable('cohort_delivery_rounds')) {
             return self::SUCCESS;
         }
+
+        app(MaterialDeliveryProvisionService::class)->provisionAllPhysicalCohorts();
 
         $windowEnd = now()->addHours(48)->endOfDay();
 
