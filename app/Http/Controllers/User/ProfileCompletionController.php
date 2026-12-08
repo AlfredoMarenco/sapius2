@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\YucatanDeliveryUniversity;
+use App\Services\MaterialDeliveryProvisionService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -39,6 +40,7 @@ class ProfileCompletionController extends Controller
             ],
             'role' => $role,
             'yucatanUniversities' => $yucatanUniversities,
+            'hasSustentationDate' => Schema::hasColumn('users', 'fecha_sustentacion'),
         ]);
     }
 
@@ -100,6 +102,7 @@ class ProfileCompletionController extends Controller
         }
 
         $targetUser->save();
+        app(MaterialDeliveryProvisionService::class)->syncUnshippedForUser($targetUser->fresh());
 
         return redirect()->route('alumno.home')->with('success', 'Perfil completado exitosamente.');
     }

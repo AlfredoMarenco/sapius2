@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
 import { Save, ArrowLeft, UserCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -20,6 +21,10 @@ interface UserData {
     apellido: string;
     username: string;
     email: string;
+    telefono?: string | null;
+    folio?: string | null;
+    universidad_procedencia?: string | null;
+    especialidad?: string | null;
     rol_id: number | null;
 }
 
@@ -29,19 +34,42 @@ interface Role {
     slug: string;
 }
 
+interface YucatanUniversity {
+    id: number;
+    name: string;
+    short_name: string;
+    city: string;
+}
+
 interface Props {
     user: UserData;
     roles: Role[];
+    yucatanUniversities?: YucatanUniversity[];
 }
 
-export default function EditUser({ user, roles }: Props) {
+export default function EditUser({ user, roles, yucatanUniversities = [] }: Props) {
     const { data, setData, put, processing, errors } = useForm({
         nombre: user.nombre || '',
         apellido: user.apellido || '',
         username: user.username || '',
         email: user.email || '',
+        telefono: user.telefono || '',
+        folio: user.folio || '',
+        universidad_procedencia: user.universidad_procedencia || '',
+        especialidad: user.especialidad || '',
         rol_id: user.rol_id ? String(user.rol_id) : '',
     });
+
+    const isPresetUni = yucatanUniversities.some(
+        (u) => u.name === (user.universidad_procedencia || ''),
+    );
+    const [uniOption, setUniOption] = useState<string>(
+        !user.universidad_procedencia
+            ? ''
+            : isPresetUni
+              ? user.universidad_procedencia
+              : '__other__',
+    );
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -132,6 +160,78 @@ export default function EditUser({ user, roles }: Props) {
                                         className={errors.email ? 'border-red-500' : ''}
                                     />
                                     {errors.email && <p className="text-sm text-red-500">{errors.email}</p>}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="telefono" className="font-semibold">Teléfono</Label>
+                                    <Input
+                                        id="telefono"
+                                        value={data.telefono}
+                                        onChange={(e) => setData('telefono', e.target.value)}
+                                        placeholder="10 dígitos"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="folio" className="font-semibold">Folio CENEVAL / Registro</Label>
+                                    <Input
+                                        id="folio"
+                                        value={data.folio}
+                                        onChange={(e) => setData('folio', e.target.value)}
+                                        placeholder="Opcional"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="universidad_procedencia" className="font-semibold">Universidad de Procedencia</Label>
+                                    {yucatanUniversities.length > 0 ? (
+                                        <div className="space-y-2">
+                                            <select
+                                                id="universidad_procedencia"
+                                                value={uniOption}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setUniOption(val);
+                                                    if (val === '__other__') {
+                                                        if (isPresetUni) {
+                                                            setData('universidad_procedencia', '');
+                                                        }
+                                                    } else {
+                                                        setData('universidad_procedencia', val);
+                                                    }
+                                                }}
+                                                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                            >
+                                                <option value="">Selecciona universidad...</option>
+                                                {yucatanUniversities.map((u) => (
+                                                    <option key={u.id} value={u.name}>
+                                                        {u.name} ({u.city})
+                                                    </option>
+                                                ))}
+                                                <option value="__other__">Otra universidad (fuera de Yucatán)</option>
+                                            </select>
+                                            {uniOption === '__other__' && (
+                                                <Input
+                                                    value={data.universidad_procedencia}
+                                                    onChange={(e) => setData('universidad_procedencia', e.target.value)}
+                                                    placeholder="Ej. UNAM, UANL..."
+                                                />
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <Input
+                                            id="universidad_procedencia"
+                                            value={data.universidad_procedencia}
+                                            onChange={(e) => setData('universidad_procedencia', e.target.value)}
+                                            placeholder="Ej. UNAM, UADY..."
+                                        />
+                                    )}
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="especialidad" className="font-semibold">Carrera / Especialidad</Label>
+                                    <Input
+                                        id="especialidad"
+                                        value={data.especialidad}
+                                        onChange={(e) => setData('especialidad', e.target.value)}
+                                        placeholder="Ej. Nutrición, Medicina..."
+                                    />
                                 </div>
                                 <div className="space-y-2 md:col-span-2">
                                     <Label htmlFor="rol_id" className="font-semibold">Rol del Sistema</Label>

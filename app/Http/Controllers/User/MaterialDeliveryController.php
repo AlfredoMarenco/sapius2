@@ -50,6 +50,7 @@ class MaterialDeliveryController extends Controller
         foreach ($activeEnrollments as $enrollment) {
             $provisionService->provisionForEnrollment($enrollment);
         }
+        $provisionService->syncUnshippedForUser($user);
 
         $shipments = MaterialShipment::query()
             ->with([

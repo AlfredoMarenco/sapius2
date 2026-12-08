@@ -40,6 +40,23 @@ class MaterialDeliveryController extends Controller
         ShippingPackagePreset::ensureDefaultExists();
         YucatanDeliveryUniversity::ensureDefaultUniversitiesExist();
 
+        $provisionService = app(MaterialDeliveryProvisionService::class);
+        $staleUsers = MaterialShipment::query()
+            ->with('user')
+            ->whereNull('tracking_number')
+            ->whereNull('label_url')
+            ->where(function ($q) {
+                $q->whereNotNull('yucatan_university_id')
+                    ->orWhere('status', MaterialShipment::STATUS_AWAITING_EXCEPTION_PAYMENT);
+            })
+            ->get()
+            ->pluck('user')
+            ->filter()
+            ->unique('id');
+        foreach ($staleUsers as $staleUser) {
+            $provisionService->syncUnshippedForUser($staleUser);
+        }
+
         $query = MaterialShipment::query()
             ->with([
                 'user',
@@ -252,12 +269,22 @@ class MaterialDeliveryController extends Controller
             default => MaterialShipment::STATUS_PENDING_STUDENT,
         };
 
-        $shipment->update([
+        $updateData = [
             'delivery_mode' => $normalizedMode,
             'status' => $status,
             'package_preset_id' => $validated['package_preset_id'] ?? $shipment->package_preset_id,
             'confirmed_at' => $normalizedMode !== MaterialShipment::MODE_PENDING_CHOICE ? now() : null,
-        ]);
+        ];
+
+        if ($normalizedMode === MaterialShipment::MODE_HOME_SHIPPING && $shipment->status === MaterialShipment::STATUS_AWAITING_EXCEPTION_PAYMENT) {
+            $updateData['is_local_exception_shipping'] = false;
+            $updateData['reship_base_cost'] = null;
+            $updateData['reship_charge_amount'] = null;
+            $updateData['reship_paid_at'] = null;
+            $updateData['paid_by'] = 'sapius';
+        }
+
+        $shipment->update($updateData);
 
         return back()->with('success', 'Modalidad de entrega actualizada.');
     }

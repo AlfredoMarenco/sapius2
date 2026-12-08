@@ -49,6 +49,7 @@ interface ShipmentItem {
     has_id_document?: boolean;
     shipment_number?: number;
     reship_charge_amount?: number | null;
+    reship_paid_at?: string | null;
     pickup_id?: string | null;
     pickup_scheduled_date?: string | null;
     auto_pickup_date?: string | null;
@@ -445,6 +446,7 @@ export default function MaterialDeliveryIndex({
 
     const handleEmitLabel = (rate: QuoteRate) => {
         if (!quoteShipment) return;
+        setQuoteError(null);
         setEmittingRateId(rate.rate_id);
         router.post(
             `/admin/envios/${quoteShipment.id}/emit-label`,
@@ -459,6 +461,14 @@ export default function MaterialDeliveryIndex({
             {
                 preserveScroll: true,
                 onSuccess: () => setQuoteShipment(null),
+                onError: (errs) => {
+                    const errMap = errs as Record<string, string>;
+                    setQuoteError(
+                        errMap?.shipping ||
+                            Object.values(errMap)[0] ||
+                            'No se pudo emitir la guía.',
+                    );
+                },
                 onFinish: () => setEmittingRateId(null),
             },
         );
@@ -848,6 +858,16 @@ export default function MaterialDeliveryIndex({
                                                                     <AlertTriangle className="mr-1 h-3 w-3" /> Fuera de corte
                                                                 </Badge>
                                                             )}
+                                                            {(item.status === 'awaiting_exception_payment' ||
+                                                                item.status === 'awaiting_reship_payment') &&
+                                                                !item.reship_paid_at && (
+                                                                    <Badge className="bg-amber-500/15 text-amber-800">
+                                                                        Pago envío pend.
+                                                                        {item.reship_charge_amount
+                                                                            ? ` ($${Number(item.reship_charge_amount).toFixed(2)})`
+                                                                            : ''}
+                                                                    </Badge>
+                                                                )}
                                                         </div>
                                                         {item.tracking_number && (
                                                             <p className="text-[11px] font-mono text-muted-foreground">

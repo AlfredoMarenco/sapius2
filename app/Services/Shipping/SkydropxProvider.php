@@ -300,7 +300,7 @@ class SkydropxProvider implements ShippingProviderInterface
             'company' => (string) ($address['company'] ?? 'Particular'),
             'phone' => (string) ($address['phone'] ?? '9990000000'),
             'email' => (string) ($address['email'] ?? 'envios@sapius.mx'),
-            'reference' => (string) ($address['reference'] ?? $address['references'] ?? ''),
+            'reference' => trim((string) ($address['reference'] ?? $address['references'] ?? '')) ?: 'Domicilio particular',
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Models\Enrollment;
 use App\Models\MaterialShipment;
 use App\Models\ScheduledCourse;
 use App\Models\ShippingPackagePreset;
+use App\Models\User;
 use App\Models\YucatanDeliveryUniversity;
 use Illuminate\Support\Facades\Schema;
 
@@ -122,13 +123,82 @@ class MaterialDeliveryProvisionService
             $attributes['payment_settled'] = $paymentSettled;
         }
 
-        return MaterialShipment::query()->firstOrCreate(
+        $shipment = MaterialShipment::query()->firstOrCreate(
             [
                 'inscripcion_id' => $enrollment->id,
                 'delivery_round_id' => $round->id,
             ],
             $attributes
         );
+
+        if (! $shipment->wasRecentlyCreated && $user) {
+            $this->syncUnshippedForUser($user);
+            $shipment->refresh();
+        }
+
+        return $shipment;
+    }
+
+    public function syncUnshippedForUser(User $user): void
+    {
+        if (! Schema::hasTable('material_shipments') || ! Schema::hasTable('yucatan_delivery_universities')) {
+            return;
+        }
+
+        YucatanDeliveryUniversity::ensureDefaultUniversitiesExist();
+        $rawUniversity = trim((string) ($user->universidad_procedencia ?? ''));
+        $matchedUniversity = YucatanDeliveryUniversity::matchByName($rawUniversity);
+
+        $shipments = MaterialShipment::query()
+            ->with('scheduledCourse.setting')
+            ->where('user_id', $user->id)
+            ->whereNull('tracking_number')
+            ->whereNull('label_url')
+            ->whereNotIn('status', [
+                MaterialShipment::STATUS_LABEL_CREATED,
+                MaterialShipment::STATUS_IN_TRANSIT,
+                MaterialShipment::STATUS_DELIVERED,
+                'classroom_delivered',
+                MaterialShipment::STATUS_CANCELLED,
+                MaterialShipment::STATUS_RETURNED_TO_ORIGIN,
+                MaterialShipment::STATUS_AWAITING_RESHIP_PAYMENT,
+            ])
+            ->get();
+
+        foreach ($shipments as $shipment) {
+            $updates = [];
+            $targetUniName = $matchedUniversity?->name ?? ($rawUniversity !== '' ? $rawUniversity : null);
+            $targetUniId = $matchedUniversity?->id;
+
+            if (Schema::hasColumn('material_shipments', 'university_name') && $shipment->university_name !== $targetUniName) {
+                $updates['university_name'] = $targetUniName;
+            }
+            if (Schema::hasColumn('material_shipments', 'yucatan_university_id') && $shipment->yucatan_university_id !== $targetUniId) {
+                $updates['yucatan_university_id'] = $targetUniId;
+            }
+
+            if ($matchedUniversity === null && ($shipment->yucatan_university_id !== null || $shipment->is_local_exception_shipping)) {
+                $updates['is_local_exception_shipping'] = false;
+                $updates['reship_base_cost'] = null;
+                $updates['reship_charge_amount'] = null;
+                $updates['reship_paid_at'] = null;
+                $updates['paid_by'] = ($shipment->scheduledCourse?->setting?->shipping_payment_mode === 'student_pays')
+                    ? 'student'
+                    : 'sapius';
+
+                $hasAddress = is_array($shipment->address_snapshot) && ! empty($shipment->address_snapshot['postal_code']);
+                $updates['delivery_mode'] = $hasAddress ? MaterialShipment::MODE_HOME_SHIPPING : MaterialShipment::MODE_PENDING_CHOICE;
+                $updates['status'] = $hasAddress ? MaterialShipment::STATUS_READY_TO_QUOTE : MaterialShipment::STATUS_PENDING_STUDENT;
+            } elseif ($matchedUniversity !== null && $shipment->yucatan_university_id !== $matchedUniversity->id && ! $shipment->is_local_exception_shipping) {
+                $updates['delivery_mode'] = MaterialShipment::MODE_CLASSROOM;
+                $updates['status'] = MaterialShipment::STATUS_READY_FOR_CLASSROOM;
+                $updates['confirmed_at'] = $shipment->confirmed_at ?? now();
+            }
+
+            if ($updates !== []) {
+                $shipment->update($updates);
+            }
+        }
     }
 
     public function provisionForCohort(ScheduledCourse $cohort): int

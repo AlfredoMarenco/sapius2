@@ -8,7 +8,10 @@ use App\Mail\RegistroEmail;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Models\UserStrikeHistory;
+use App\Models\YucatanDeliveryUniversity;
+use App\Services\MaterialDeliveryProvisionService;
 use App\Services\UserPermanentDeletionService;
+use App\Services\V2PilotUserService;
 use App\Support\StrikeDetails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,7 +36,7 @@ class UserController extends Controller
         } elseif ($activo == 'blocked') {
             $query->where('is_blocked', 1);
         } elseif ($activo == 'v2_pilot') {
-            $pilotIds = \App\Services\V2PilotUserService::getPilotUserIds();
+            $pilotIds = V2PilotUserService::getPilotUserIds();
             $query->whereIn('id', $pilotIds !== [] ? $pilotIds : [0]);
         }
 
@@ -48,7 +51,7 @@ class UserController extends Controller
             });
         }
 
-        $pilotLookup = array_flip(\App\Services\V2PilotUserService::getPilotUserIds());
+        $pilotLookup = array_flip(V2PilotUserService::getPilotUserIds());
 
         $users = $query->orderBy('id', 'desc')->paginate(20)->withQueryString()->through(function ($u) use ($pilotLookup) {
             $role = $u->roles->first();
@@ -120,7 +123,7 @@ class UserController extends Controller
                 'is_active' => $user->activo === 'si',
                 'is_validated' => $user->validado === 'si',
                 'is_blocked' => (bool) $user->is_blocked,
-                'is_v2_pilot' => \App\Services\V2PilotUserService::isPilotUser((int) $user->id),
+                'is_v2_pilot' => V2PilotUserService::isPilotUser((int) $user->id),
                 'strikes' => $user->strikes ?? 0,
                 'mac_address' => $user->mac_address,
                 'pending_mac_address' => $user->pending_mac_address,
@@ -213,6 +216,10 @@ class UserController extends Controller
     {
         $user = User::with('roles')->findOrFail($id);
         $roles = DB::table('roles')->get();
+        YucatanDeliveryUniversity::ensureDefaultUniversitiesExist();
+        $yucatanUniversities = Schema::hasTable('yucatan_delivery_universities')
+            ? YucatanDeliveryUniversity::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'short_name', 'city'])
+            : [];
 
         return Inertia::render('Admin/Users/Edit', [
             'user' => [
@@ -221,16 +228,21 @@ class UserController extends Controller
                 'apellido' => $user->apellido,
                 'username' => $user->username,
                 'email' => $user->email,
+                'telefono' => $user->telefono,
+                'folio' => $user->folio,
+                'universidad_procedencia' => $user->universidad_procedencia,
+                'especialidad' => $user->especialidad,
                 'rol_id' => $user->roles->first() ? $user->roles->first()->id : null,
             ],
             'roles' => $roles,
+            'yucatanUniversities' => $yucatanUniversities,
         ]);
     }
 
     public function toggleV2Pilot($id)
     {
         $user = User::findOrFail($id);
-        $enabled = \App\Services\V2PilotUserService::togglePilotUser((int) $user->id);
+        $enabled = V2PilotUserService::togglePilotUser((int) $user->id);
         $msg = $enabled
             ? "Alumno {$user->name} asignado a la Nueva Versión (v2.sapius.com.mx)."
             : "Alumno {$user->name} regresado a la versión clásica (sapius.com.mx).";
@@ -338,13 +350,29 @@ class UserController extends Controller
             'email' => 'required|email|max:255|unique:users,email,'.$id,
             'rol_id' => 'required|exists:roles,id',
             'password' => 'nullable|string|min:8',
+            'telefono' => 'nullable|string|max:30',
+            'folio' => 'nullable|string|max:100',
+            'universidad_procedencia' => 'nullable|string|max:255',
+            'especialidad' => 'nullable|string|max:255',
         ]);
 
-        DB::transaction(function () use ($user, $validated) {
+        DB::transaction(function () use ($request, $user, $validated) {
             $user->nombre = strip_tags($validated['nombre']);
             $user->apellido = strip_tags($validated['apellido']);
             $user->username = strip_tags($validated['username']);
             $user->email = strip_tags($validated['email']);
+            if ($request->has('telefono')) {
+                $user->telefono = $validated['telefono'] !== null ? strip_tags($validated['telefono']) : null;
+            }
+            if ($request->has('folio')) {
+                $user->folio = $validated['folio'] !== null ? strip_tags($validated['folio']) : null;
+            }
+            if ($request->has('universidad_procedencia')) {
+                $user->universidad_procedencia = $validated['universidad_procedencia'] !== null ? strip_tags($validated['universidad_procedencia']) : null;
+            }
+            if ($request->has('especialidad')) {
+                $user->especialidad = $validated['especialidad'] !== null ? strip_tags($validated['especialidad']) : null;
+            }
             if (! empty($validated['password'])) {
                 $user->password = Hash::make($validated['password']);
             }
@@ -359,6 +387,8 @@ class UserController extends Controller
             ]);
             $user->unsetRelation('roles');
         });
+
+        app(MaterialDeliveryProvisionService::class)->syncUnshippedForUser($user->fresh());
 
         return redirect()->route('admin.users.index')->with('success', 'Usuario actualizado correctamente.');
     }

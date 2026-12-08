@@ -367,3 +367,65 @@ it('allows updating a scheduled course with a long internal_id up to 255 chars',
 
     expect($cohort->fresh()->identificador)->toBe($longId);
 });
+
+it('syncs unshipped shipments and clears exception fee when user university changes from Yucatan to outside Yucatan', function () {
+    YucatanDeliveryUniversity::ensureDefaultUniversitiesExist();
+    $uady = YucatanDeliveryUniversity::where('short_name', 'UADY')->first();
+
+    $student = User::factory()->create(['universidad_procedencia' => $uady->name]);
+    $student->assignRole('alumno');
+
+    $course = Course::create(['titulo' => 'Curso Sync Uni', 'identificador' => 'SYNC-1', 'precio' => 1000]);
+    $cohort = ScheduledCourse::create([
+        'curso_id' => $course->id,
+        'identificador' => 'SYNC-C1',
+        'fecha_inicio' => now(),
+        'fecha_fin' => now()->addMonth(),
+        'precio' => 1000,
+        'activo' => 'si',
+    ]);
+    $round = CohortDeliveryRound::create([
+        'curso_programado_id' => $cohort->id,
+        'round_number' => 1,
+        'title' => 'Ronda 1',
+        'is_active' => true,
+    ]);
+    $enrollment = Enrollment::create([
+        'user_id' => $student->id,
+        'curso_programado_id' => $cohort->id,
+        'aceptado' => 'si',
+        'estatus' => 'pagado',
+        'fecha_inscripcion' => now(),
+    ]);
+
+    $shipment = MaterialShipment::create([
+        'inscripcion_id' => $enrollment->id,
+        'user_id' => $student->id,
+        'curso_programado_id' => $cohort->id,
+        'delivery_round_id' => $round->id,
+        'university_name' => $uady->name,
+        'yucatan_university_id' => $uady->id,
+        'is_local_exception_shipping' => true,
+        'delivery_mode' => MaterialShipment::MODE_HOME_SHIPPING,
+        'status' => MaterialShipment::STATUS_AWAITING_EXCEPTION_PAYMENT,
+        'reship_base_cost' => 182.70,
+        'reship_charge_amount' => 200.97,
+        'paid_by' => 'student',
+        'address_snapshot' => ['postal_code' => '27000', 'city' => 'Torreon', 'state' => 'Coahuila'],
+    ]);
+
+    $this->actingAs($student)->put("/alumno/users/{$student->id}/updateComplete", [
+        'nombre' => $student->nombre ?? 'Test',
+        'apellido' => $student->apellido ?? 'User',
+        'universidad_procedencia' => 'UNAM',
+    ])->assertRedirect();
+
+    $fresh = $shipment->fresh();
+    expect($fresh->yucatan_university_id)->toBeNull()
+        ->and($fresh->university_name)->toBe('UNAM')
+        ->and($fresh->is_local_exception_shipping)->toBeFalse()
+        ->and($fresh->reship_charge_amount)->toBeNull()
+        ->and($fresh->paid_by)->toBe('sapius')
+        ->and($fresh->delivery_mode)->toBe(MaterialShipment::MODE_HOME_SHIPPING)
+        ->and($fresh->status)->toBe(MaterialShipment::STATUS_READY_TO_QUOTE);
+});

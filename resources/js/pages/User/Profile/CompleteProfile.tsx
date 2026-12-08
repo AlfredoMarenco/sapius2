@@ -51,6 +51,7 @@ interface CompleteProfileProps {
     user: UserProfile;
     role: string;
     yucatanUniversities?: YucatanUniversity[];
+    hasSustentationDate?: boolean;
 }
 
 function getBaseFilename(path?: string | null): string {
@@ -61,7 +62,7 @@ return '';
     return path.split('/').pop() || path;
 }
 
-export default function CompleteProfile({ user, yucatanUniversities = [] }: CompleteProfileProps) {
+export default function CompleteProfile({ user, yucatanUniversities = [], hasSustentationDate = false }: CompleteProfileProps) {
     const [nombre, setNombre] = useState(user.first_name || '');
     const [apellido, setApellido] = useState(user.last_name || '');
     const [telefono, setTelefono] = useState(user.phone || '');
@@ -341,22 +342,24 @@ export default function CompleteProfile({ user, yucatanUniversities = [] }: Comp
                                 </div>
                             </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="fecha_sustentacion">
-                                    Fecha Programada de Examen
-                                </Label>
-                                <Input
-                                    id="fecha_sustentacion"
-                                    type="date"
-                                    value={fechaSustentacion}
-                                    onChange={(e) => setFechaSustentacion(e.target.value)}
-                                />
-                                {errors.fecha_sustentacion && (
-                                    <p className="text-xs text-red-500">
-                                        {errors.fecha_sustentacion}
-                                    </p>
-                                )}
-                            </div>
+                            {hasSustentationDate && (
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="fecha_sustentacion">
+                                        Fecha Programada de Examen
+                                    </Label>
+                                    <Input
+                                        id="fecha_sustentacion"
+                                        type="date"
+                                        value={fechaSustentacion}
+                                        onChange={(e) => setFechaSustentacion(e.target.value)}
+                                    />
+                                    {errors.fecha_sustentacion && (
+                                        <p className="text-xs text-red-500">
+                                            {errors.fecha_sustentacion}
+                                        </p>
+                                    )}
+                                </div>
+                            )}
 
                             {/* Documentación & Fotografía */}
                             <div className="space-y-4 border-t border-neutral-100 pt-4 dark:border-neutral-800">
