@@ -209,6 +209,7 @@ class ScheduledCourseController extends Controller
             'sale_end_date' => 'nullable|date',
             'price' => 'required|numeric|min:0',
             'internal_id' => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
             'is_active' => 'boolean',
             'guia_file' => 'nullable|file|mimes:pdf|max:51200',
             'msi_enabled' => 'nullable|boolean',
@@ -272,6 +273,7 @@ class ScheduledCourseController extends Controller
             'sale_end_date' => 'nullable|date',
             'price' => 'required|numeric|min:0',
             'internal_id' => 'nullable|string|max:255',
+            'is_active' => 'nullable|boolean',
             'guia_file' => 'nullable|file|mimes:pdf|max:51200',
             'msi_enabled' => 'nullable|boolean',
             'msi_months' => 'nullable|array',
@@ -293,7 +295,7 @@ class ScheduledCourseController extends Controller
                 ->withInput();
         }
 
-        DB::transaction(function () use ($request, $validated, $schedule) {
+        DB::transaction(function () use ($request, $validated, $schedule, $normalizedMsiMonths) {
             $updateData = [
                 'user_id' => $validated['instructor_id'],
                 'fecha_inicio' => $validated['start_date'],
@@ -308,6 +310,10 @@ class ScheduledCourseController extends Controller
 
             if ($request->hasAny(['fecha_fin_venta', 'sale_end_date'])) {
                 $updateData['fecha_fin_venta'] = $validated['fecha_fin_venta'] ?? $validated['sale_end_date'] ?? null;
+            }
+
+            if ($request->has('is_active')) {
+                $updateData['activo'] = $request->boolean('is_active') ? 'si' : 'no';
             }
 
             $schedule->update($updateData);
