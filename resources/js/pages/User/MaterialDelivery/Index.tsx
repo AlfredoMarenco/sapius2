@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Head, router } from '@inertiajs/react';
 import {
     Package,
@@ -9,7 +9,15 @@ import {
     Calendar,
     MapPin,
     Clock,
+    CreditCard,
+    Lock,
 } from 'lucide-react';
+
+declare global {
+    interface Window {
+        OpenPay: any;
+    }
+}
 import AppLayout from '@/layouts/app-layout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -83,8 +91,117 @@ interface Props {
     };
 }
 
-export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddress = null }: Props) {
+export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddress = null, openpay }: Props) {
     const safeShipments: StudentShipment[] = Array.isArray(shipments) ? shipments : [];
+    const needsShippingPayment = safeShipments.some(
+        (s) => s.requires_shipping_payment && Number(s.shipping_payment_amount || 0) > 0,
+    );
+
+    const [payingShipmentId, setPayingShipmentId] = useState<number | null>(null);
+    const [cardHolder, setCardHolder] = useState('');
+    const [cardNumber, setCardNumber] = useState('');
+    const [cardMonth, setCardMonth] = useState('');
+    const [cardYear, setCardYear] = useState('');
+    const [cardCvv, setCardCvv] = useState('');
+    const [isTokenizing, setIsTokenizing] = useState(false);
+    const [paymentError, setPaymentError] = useState<string | null>(null);
+    const [deviceSessionId, setDeviceSessionId] = useState('');
+    const [openpayReady, setOpenpayReady] = useState(false);
+
+    useEffect(() => {
+        if (!needsShippingPayment || !openpay?.merchantId || !openpay?.publicKey) {
+            return;
+        }
+
+        const initOpenPay = () => {
+            if (window.OpenPay) {
+                window.OpenPay.setId(openpay.merchantId);
+                window.OpenPay.setApiKey(openpay.publicKey);
+                window.OpenPay.setSandboxMode(Boolean(openpay.sandbox));
+                if (window.OpenPay.deviceData) {
+                    setDeviceSessionId(window.OpenPay.deviceData.setup());
+                }
+                setOpenpayReady(true);
+            }
+        };
+
+        const loadScript = (src: string) =>
+            new Promise<void>((resolve, reject) => {
+                if (document.querySelector(`script[src="${src}"]`)) {
+                    resolve();
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = src;
+                script.async = true;
+                script.onload = () => resolve();
+                script.onerror = () => reject(new Error(`No se pudo cargar ${src}`));
+                document.head.appendChild(script);
+            });
+
+        if (window.OpenPay && window.OpenPay.deviceData) {
+            initOpenPay();
+        } else {
+            loadScript('https://openpay.s3.amazonaws.com/openpay.v1.min.js')
+                .then(() => loadScript('https://openpay.s3.amazonaws.com/openpay-data.v1.min.js'))
+                .then(() => initOpenPay())
+                .catch(() => {
+                    setPaymentError('No se pudo cargar el módulo de pago seguro de OpenPay. Recarga la página.');
+                });
+        }
+    }, [needsShippingPayment, openpay?.merchantId, openpay?.publicKey, openpay?.sandbox]);
+
+    const handlePayShipping = (e: React.FormEvent, shipmentId: number) => {
+        e.preventDefault();
+        setPaymentError(null);
+        if (!openpayReady || !window.OpenPay) {
+            setPaymentError('El módulo de pago aún está cargando. Espera un momento e intenta de nuevo.');
+            return;
+        }
+        const cleanCard = cardNumber.replace(/\s+/g, '');
+        if (!cardHolder.trim() || !cleanCard || !cardMonth.trim() || !cardYear.trim() || !cardCvv.trim()) {
+            setPaymentError('Por favor completa todos los datos de tu tarjeta.');
+            return;
+        }
+        setIsTokenizing(true);
+        window.OpenPay.token.create(
+            {
+                card_number: cleanCard,
+                holder_name: cardHolder.trim(),
+                expiration_year: cardYear.trim().slice(-2),
+                expiration_month: cardMonth.trim().padStart(2, '0'),
+                cvv2: cardCvv.trim(),
+            },
+            (response: any) => {
+                router.post(
+                    `/alumno/envios/${shipmentId}/pay-shipping`,
+                    {
+                        token_id: response.data.id,
+                        device_session_id: deviceSessionId,
+                    },
+                    {
+                        preserveScroll: true,
+                        onFinish: () => setIsTokenizing(false),
+                        onSuccess: () => {
+                            setPayingShipmentId(null);
+                            setCardNumber('');
+                            setCardCvv('');
+                        },
+                        onError: (errs) => {
+                            const firstErr = Object.values(errs)[0] as string | undefined;
+                            setPaymentError(firstErr || 'Ocurrió un error al procesar el pago.');
+                        },
+                    },
+                );
+            },
+            (errResponse: any) => {
+                setIsTokenizing(false);
+                setPaymentError(
+                    errResponse?.data?.description || 'Datos de tarjeta inválidos. Verifica e intenta de nuevo.',
+                );
+            },
+        );
+    };
 
     const [selectedModes, setSelectedModes] = useState<Record<number, 'home' | 'classroom'>>(() => {
         const init: Record<number, 'home' | 'classroom'> = {};
@@ -299,17 +416,128 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                         ) : null}
 
                                         {shipment.requires_shipping_payment && (
-                                            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs space-y-2">
-                                                <p className="font-semibold text-amber-900">
-                                                    {shipment.shipment_number && shipment.shipment_number > 1
-                                                        ? 'Paquete devuelto a Mérida — Reenvío pendiente de pago'
-                                                        : 'Envío excepcional pendiente de pago'}
-                                                </p>
-                                                <p className="text-amber-800">
-                                                    {shipment.shipping_payment_amount
-                                                        ? `Cargo por envío de material: $${Number(shipment.shipping_payment_amount).toFixed(2)} MXN`
-                                                        : 'Tu solicitud está en cotización; en breve aparecerá el monto para cubrir tu envío.'}
-                                                </p>
+                                            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs space-y-3">
+                                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                                    <div>
+                                                        <p className="font-semibold text-amber-900">
+                                                            {shipment.shipment_number && shipment.shipment_number > 1
+                                                                ? 'Paquete devuelto a Mérida — Reenvío pendiente de pago'
+                                                                : 'Envío excepcional pendiente de pago'}
+                                                        </p>
+                                                        <p className="text-amber-800 mt-0.5">
+                                                            {shipment.shipping_payment_amount
+                                                                ? `Cargo por envío de material: $${Number(shipment.shipping_payment_amount).toFixed(2)} MXN`
+                                                                : 'Tu solicitud está en cotización; en breve aparecerá el monto para cubrir tu envío.'}
+                                                        </p>
+                                                    </div>
+                                                    {shipment.shipping_payment_amount &&
+                                                        Number(shipment.shipping_payment_amount) > 0 && (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                className="h-8 gap-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs"
+                                                                onClick={() => {
+                                                                    setPaymentError(null);
+                                                                    setPayingShipmentId(
+                                                                        payingShipmentId === shipment.id ? null : shipment.id,
+                                                                    );
+                                                                }}
+                                                            >
+                                                                <CreditCard className="h-3.5 w-3.5" />
+                                                                {payingShipmentId === shipment.id
+                                                                    ? 'Ocultar formulario'
+                                                                    : `Pagar $${Number(shipment.shipping_payment_amount).toFixed(2)} MXN`}
+                                                            </Button>
+                                                        )}
+                                                </div>
+
+                                                {payingShipmentId === shipment.id && (
+                                                    <form
+                                                        onSubmit={(e) => handlePayShipping(e, shipment.id)}
+                                                        className="space-y-3 rounded-md border border-amber-200 bg-white p-3"
+                                                    >
+                                                        {paymentError && (
+                                                            <p className="rounded bg-red-50 p-2 text-xs text-red-700 border border-red-200">
+                                                                {paymentError}
+                                                            </p>
+                                                        )}
+                                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                                            <div>
+                                                                <Label className="text-[11px]">Titular de la tarjeta</Label>
+                                                                <Input
+                                                                    required
+                                                                    value={cardHolder}
+                                                                    onChange={(e) => setCardHolder(e.target.value)}
+                                                                    placeholder="Como aparece en la tarjeta"
+                                                                    className="mt-1 h-8 text-xs"
+                                                                />
+                                                            </div>
+                                                            <div>
+                                                                <Label className="text-[11px]">Número de tarjeta</Label>
+                                                                <Input
+                                                                    required
+                                                                    inputMode="numeric"
+                                                                    maxLength={19}
+                                                                    value={cardNumber}
+                                                                    onChange={(e) => setCardNumber(e.target.value)}
+                                                                    placeholder="0000 0000 0000 0000"
+                                                                    className="mt-1 h-8 text-xs"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        <div className="grid grid-cols-3 gap-2">
+                                                            <div>
+                                                                <Label className="text-[11px]">Mes (MM)</Label>
+                                                                <Input
+                                                                    required
+                                                                    maxLength={2}
+                                                                    value={cardMonth}
+                                                                    onChange={(e) => setCardMonth(e.target.value)}
+                                                                    placeholder="08"
+                                                                    className="mt-1 h-8 text-xs"
+                                                                />
+                                                            </div>
+                                                            <div>
+                                                                <Label className="text-[11px]">Año (AA)</Label>
+                                                                <Input
+                                                                    required
+                                                                    maxLength={2}
+                                                                    value={cardYear}
+                                                                    onChange={(e) => setCardYear(e.target.value)}
+                                                                    placeholder="28"
+                                                                    className="mt-1 h-8 text-xs"
+                                                                />
+                                                            </div>
+                                                            <div>
+                                                                <Label className="text-[11px]">CVV</Label>
+                                                                <Input
+                                                                    required
+                                                                    maxLength={4}
+                                                                    type="password"
+                                                                    value={cardCvv}
+                                                                    onChange={(e) => setCardCvv(e.target.value)}
+                                                                    placeholder="123"
+                                                                    className="mt-1 h-8 text-xs"
+                                                                />
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center justify-between pt-1">
+                                                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                                                                <Lock className="h-3 w-3" /> Pago seguro con OpenPay
+                                                            </span>
+                                                            <Button
+                                                                type="submit"
+                                                                size="sm"
+                                                                disabled={isTokenizing}
+                                                                className="h-8 bg-teal-600 hover:bg-teal-700 text-white text-xs"
+                                                            >
+                                                                {isTokenizing
+                                                                    ? 'Procesando...'
+                                                                    : `Confirmar pago $${Number(shipment.shipping_payment_amount).toFixed(2)} MXN`}
+                                                            </Button>
+                                                        </div>
+                                                    </form>
+                                                )}
                                             </div>
                                         )}
 
@@ -347,7 +575,7 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                                                 }`}
                                                             >
                                                                 <School className="h-4 w-4" />
-                                                                Entrega presencial en aula física
+                                                                Entrega personal en Universidad (Yucatán)
                                                             </button>
                                                         )}
                                                     </div>
@@ -507,7 +735,7 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                                 <div className="space-y-1">
                                                     <p className="font-semibold text-emerald-900">
                                                         {shipment.status === 'classroom_delivered'
-                                                            ? 'Material entregado en aula física'
+                                                            ? 'Material entregado en tu Universidad'
                                                             : `Estatus: ${shipment.status}`}
                                                     </p>
                                                     {shipment.carrier && (

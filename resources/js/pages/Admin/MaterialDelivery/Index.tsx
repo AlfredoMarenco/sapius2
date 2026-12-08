@@ -215,6 +215,15 @@ export default function MaterialDeliveryIndex({
     const [batchItems, setBatchItems] = useState<any[]>([]);
     const [batchSelectedRates, setBatchSelectedRates] = useState<Record<number, string>>({});
 
+    // Modal Editar Punto / Horario Universidad (Yucatán)
+    const [editingUni, setEditingUni] = useState<YucatanUniversityItem | null>(null);
+    const [uniForm, setUniForm] = useState({
+        delivery_point: '',
+        delivery_time_window: '',
+        delivery_instructions: '',
+    });
+    const [savingUni, setSavingUni] = useState(false);
+
     const safeShipments: ShipmentItem[] = Array.isArray(shipments)
         ? shipments
         : Array.isArray((shipments as any)?.data)
@@ -223,6 +232,7 @@ export default function MaterialDeliveryIndex({
     const safePresets: PackagePreset[] = Array.isArray(packagePresets) ? packagePresets : [];
     const safeCohorts = Array.isArray(cohorts) ? cohorts : [];
     const safeUniversities: YucatanUniversityItem[] = Array.isArray(universities) ? universities : [];
+    const selectedUni = safeUniversities.find((u) => String(u.id) === universityFilter) ?? null;
 
     const homeList = safeShipments.filter((s) => s.delivery_mode === 'home');
     const rawClassroomList = Array.isArray(classroomShipments)
@@ -881,6 +891,24 @@ export default function MaterialDeliveryIndex({
                                                                     />
                                                                     Sincronizar Rastreo
                                                                 </Button>
+                                                                {item.status !== 'delivered' &&
+                                                                    item.status !== 'returned_to_origin' && (
+                                                                        <Button
+                                                                            type="button"
+                                                                            size="sm"
+                                                                            variant="outline"
+                                                                            className="h-7 text-xs border-amber-400 text-amber-800 hover:bg-amber-50"
+                                                                            onClick={() =>
+                                                                                router.post(
+                                                                                    `/admin/envios/${item.id}/mark-returned`,
+                                                                                    {},
+                                                                                    { preserveScroll: true },
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            Devuelto a Mérida
+                                                                        </Button>
+                                                                    )}
                                                             </>
                                                         )}
                                                         <Button
@@ -941,8 +969,32 @@ export default function MaterialDeliveryIndex({
                                             </option>
                                         ))}
                                     </select>
+                                    {selectedUni && (
+                                        <p className="mt-1 text-[11px] text-muted-foreground">
+                                            Punto: {selectedUni.delivery_point || 'Sin definir'} · Horario:{' '}
+                                            {selectedUni.delivery_time_window || 'Sin definir'}
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="flex flex-wrap gap-2">
+                                    {selectedUni && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            className="h-9 gap-1.5 text-xs"
+                                            onClick={() => {
+                                                setEditingUni(selectedUni);
+                                                setUniForm({
+                                                    delivery_point: selectedUni.delivery_point ?? '',
+                                                    delivery_time_window: selectedUni.delivery_time_window ?? '',
+                                                    delivery_instructions: selectedUni.delivery_instructions ?? '',
+                                                });
+                                            }}
+                                        >
+                                            <Pencil className="h-3.5 w-3.5" /> Editar Punto / Horario
+                                        </Button>
+                                    )}
                                     <a
                                         href={`/admin/envios/universities/export?format=pdf${universityFilter ? `&university_id=${universityFilter}` : ''}`}
                                         target="_blank"
@@ -997,7 +1049,7 @@ export default function MaterialDeliveryIndex({
                                                     </td>
                                                     <td className="px-4 py-3">
                                                         <Badge variant={delivered ? 'default' : 'secondary'}>
-                                                            {delivered ? 'Entregado en aula' : 'Pendiente en aula'}
+                                                            {delivered ? 'Entregado' : 'Pendiente de entrega'}
                                                         </Badge>
                                                     </td>
                                                     <td className="px-4 py-3">
@@ -1044,7 +1096,7 @@ export default function MaterialDeliveryIndex({
                                                                     )
                                                                 }
                                                             >
-                                                                <CheckCircle2 className="h-3.5 w-3.5" /> Marcar como entregado en aula
+                                                                <CheckCircle2 className="h-3.5 w-3.5" /> Marcar como entregado
                                                             </Button>
                                                         )}
                                                     </td>
@@ -1201,7 +1253,7 @@ export default function MaterialDeliveryIndex({
                                 onChange={(e) => setNewMode(e.target.value as 'home' | 'classroom' | 'none')}
                             >
                                 <option value="home">Envío a domicilio</option>
-                                <option value="classroom">Entrega en aula física</option>
+                                <option value="classroom">Entrega personal en Universidad (Yucatán)</option>
                                 <option value="none">Sin material físico</option>
                             </select>
                             <div className="flex justify-end gap-2 pt-2">
@@ -1523,7 +1575,26 @@ export default function MaterialDeliveryIndex({
                                                     {rate.provider.replace('_', ' ')}
                                                 </td>
                                                 <td className="px-3 py-2">{rate.carrier_name}</td>
-                                                <td className="px-3 py-2">{rate.service_name}</td>
+                                                <td className="px-3 py-2">
+                                                    <div className="flex flex-wrap items-center gap-1">
+                                                        <span>{rate.service_name}</span>
+                                                        {rate.is_recommended && (
+                                                            <Badge className="bg-emerald-500/15 text-emerald-700">
+                                                                Recomendada
+                                                            </Badge>
+                                                        )}
+                                                        {rate.exceeds_cost_cap && (
+                                                            <Badge className="bg-amber-500/15 text-amber-800">
+                                                                Supera tope $220
+                                                            </Badge>
+                                                        )}
+                                                        {rate.is_slow_delivery && (
+                                                            <Badge className="bg-amber-500/15 text-amber-800">
+                                                                &gt;5 días
+                                                            </Badge>
+                                                        )}
+                                                    </div>
+                                                </td>
                                                 <td className="px-3 py-2">{rate.days ?? '-'}</td>
                                                 <td className="px-3 py-2">
                                                     {rate.pickup ? 'Sí' : 'No'}
@@ -1532,17 +1603,37 @@ export default function MaterialDeliveryIndex({
                                                     ${Number(rate.total).toFixed(2)} MXN
                                                 </td>
                                                 <td className="px-3 py-2 text-right">
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        className="h-7 text-xs"
-                                                        disabled={emittingRateId !== null}
-                                                        onClick={() => handleEmitLabel(rate)}
-                                                    >
-                                                        {emittingRateId === rate.rate_id
-                                                            ? 'Emitiendo...'
-                                                            : 'Emitir Guía'}
-                                                    </Button>
+                                                    {quoteShipment.status === 'returned_to_origin' ? (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            className="h-7 text-xs bg-amber-600 hover:bg-amber-700 text-white"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    `/admin/envios/${quoteShipment.id}/enable-reship`,
+                                                                    { base_cost: Number(rate.total) },
+                                                                    {
+                                                                        preserveScroll: true,
+                                                                        onSuccess: () => setQuoteShipment(null),
+                                                                    },
+                                                                )
+                                                            }
+                                                        >
+                                                            Cobrar Reenvío (+10%)
+                                                        </Button>
+                                                    ) : (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            className="h-7 text-xs"
+                                                            disabled={emittingRateId !== null}
+                                                            onClick={() => handleEmitLabel(rate)}
+                                                        >
+                                                            {emittingRateId === rate.rate_id
+                                                                ? 'Emitiendo...'
+                                                                : 'Emitir Guía'}
+                                                        </Button>
+                                                    )}
                                                 </td>
                                             </tr>
                                         ))}
@@ -1667,6 +1758,79 @@ export default function MaterialDeliveryIndex({
                                 </Button>
                                 <Button type="submit" size="sm" disabled={savingPickup}>
                                     {savingPickup ? 'Agendando...' : 'Confirmar Recolección'}
+                                </Button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Editar Punto / Horario Universidad */}
+            {editingUni && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                    <div className="w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-xl space-y-4">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-base font-bold">
+                                Punto y Horario — {editingUni.short_name}
+                            </h3>
+                            <button type="button" onClick={() => setEditingUni(null)}>
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                setSavingUni(true);
+                                router.put(`/admin/envios/universities/${editingUni.id}`, uniForm, {
+                                    preserveScroll: true,
+                                    onSuccess: () => setEditingUni(null),
+                                    onFinish: () => setSavingUni(false),
+                                });
+                            }}
+                            className="space-y-3"
+                        >
+                            <div>
+                                <Label className="text-xs">Punto exacto de entrega</Label>
+                                <Input
+                                    value={uniForm.delivery_point}
+                                    onChange={(e) => setUniForm({ ...uniForm, delivery_point: e.target.value })}
+                                    placeholder="Ej. Entrada principal / Explanada"
+                                    className="mt-1 h-9 text-xs"
+                                />
+                            </div>
+                            <div>
+                                <Label className="text-xs">Fecha y horario</Label>
+                                <Input
+                                    value={uniForm.delivery_time_window}
+                                    onChange={(e) =>
+                                        setUniForm({ ...uniForm, delivery_time_window: e.target.value })
+                                    }
+                                    placeholder="Ej. Viernes 12:00 pm - 1:30 pm"
+                                    className="mt-1 h-9 text-xs"
+                                />
+                            </div>
+                            <div>
+                                <Label className="text-xs">Instrucciones adicionales (opcional)</Label>
+                                <Input
+                                    value={uniForm.delivery_instructions}
+                                    onChange={(e) =>
+                                        setUniForm({ ...uniForm, delivery_instructions: e.target.value })
+                                    }
+                                    placeholder="Ej. Llevar identificación oficial"
+                                    className="mt-1 h-9 text-xs"
+                                />
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setEditingUni(null)}
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button type="submit" size="sm" disabled={savingUni}>
+                                    {savingUni ? 'Guardando...' : 'Guardar'}
                                 </Button>
                             </div>
                         </form>
