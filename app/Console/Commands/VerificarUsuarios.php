@@ -31,26 +31,42 @@ class VerificarUsuarios extends Command
     {
         $this->info('Iniciando verificación de usuarios sin documentación...');
 
-        // Usuarios registrados a partir del año actual que no han subido documento o pase de ingreso
-        $usuarios = User::whereYear('created_at', '>=', date('Y'))
+        // Usuarios activos registrados a partir del año actual, con inscripción vigente,
+        // que no han subido documento de identidad o pase de ingreso
+        $usuarios = User::query()
+            ->whereYear('created_at', '>=', date('Y'))
+            ->where('activo', 'si')
+            ->where('is_blocked', false)
             ->where(function ($q) {
                 $q->whereNull('documento_identificacion')
                     ->orWhere('documento_identificacion', '')
                     ->orWhereNull('pase_ingreso')
                     ->orWhere('pase_ingreso', '');
             })
-            ->where('is_blocked', false)
+            ->whereHas('enrollments', function ($enrollmentQuery) {
+                $enrollmentQuery->whereHas('scheduledCourse', function ($courseQuery) {
+                    $courseQuery->where('activo', 'si')
+                        ->where('fecha_fin', '>=', now()->startOfDay());
+                });
+            })
             ->get();
 
         $count = $usuarios->count();
         $this->info("Se encontraron {$count} usuarios con documentos pendientes.");
 
         foreach ($usuarios as $user) {
+            $email = trim((string) $user->email);
+            if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $this->warn("Usuario ID {$user->id} sin correo válido ({$email}). Omitiendo.");
+
+                continue;
+            }
+
             try {
-                Mail::to($user->email)->queue(new RecordatorioDatosEmail($user));
-                $this->info("Recordatorio encolado para: {$user->email}");
+                Mail::to($email)->queue(new RecordatorioDatosEmail($user));
+                $this->info("Recordatorio encolado para: {$email}");
             } catch (\Exception $e) {
-                $this->error("Error al encolar recordatorio para {$user->email}: ".$e->getMessage());
+                $this->error("Error al encolar recordatorio para {$email}: ".$e->getMessage());
                 Log::error("Error en recordatorio de documentos para {$user->id}: ".$e->getMessage());
             }
         }
