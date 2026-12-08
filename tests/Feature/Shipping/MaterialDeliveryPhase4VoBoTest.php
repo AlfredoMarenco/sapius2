@@ -333,3 +333,34 @@ it('retroactively provisions shipments for historical enrollments when physical 
 
     expect(MaterialShipment::count())->toBe(2);
 });
+
+it('allows updating a scheduled course with a long internal_id up to 255 chars', function () {
+    $admin = User::factory()->create();
+    $admin->assignRole('admin');
+    $instructor = User::factory()->create();
+
+    $course = Course::create(['titulo' => 'Curso Largo', 'identificador' => 'LONG-1', 'precio' => 6750]);
+    $cohort = ScheduledCourse::create([
+        'curso_id' => $course->id,
+        'user_id' => $instructor->id,
+        'identificador' => 'Inicial',
+        'fecha_inicio' => now(),
+        'fecha_fin' => now()->addMonths(2),
+        'precio' => 6750,
+        'activo' => 'si',
+    ]);
+
+    $longId = 'Curso EGEL Plus - Nutrición (Diciembre - Nacional - 2026) Grupo A';
+
+    $this->actingAs($admin)->put("/admin/schedules/{$cohort->id}", [
+        'instructor_id' => $instructor->id,
+        'start_date' => now()->toDateString(),
+        'end_date' => now()->addMonths(2)->toDateString(),
+        'price' => 6750,
+        'internal_id' => $longId,
+        'modality' => 'synchronous',
+        'includes_physical_material' => true,
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($cohort->fresh()->identificador)->toBe($longId);
+});

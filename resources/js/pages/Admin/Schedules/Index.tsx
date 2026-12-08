@@ -760,7 +760,7 @@ export default function SchedulesIndex({
                 {/* Create Modal */}
                 {isCreateOpen && (
                     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-                        <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
+                        <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
                             <div className="flex items-center justify-between">
                                 <h3 className="text-lg font-bold">Programar Nueva Cohorte</h3>
                                 <button onClick={() => setIsCreateOpen(false)} className="text-neutral-400 hover:text-neutral-600">
@@ -971,7 +971,7 @@ export default function SchedulesIndex({
                 {/* Quick Edit Modalidad y Material Físico */}
                 {editingSettingsItem && (
                     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-                        <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
+                        <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
                             <div className="flex items-center justify-between">
                                 <div>
                                     <h3 className="text-base font-bold">Modalidad y Material Físico</h3>

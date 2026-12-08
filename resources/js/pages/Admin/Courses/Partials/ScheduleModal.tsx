@@ -201,10 +201,10 @@ function ScheduleModalForm({
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6 bg-white p-8">
-            <div className="grid grid-cols-2 gap-5">
+        <form onSubmit={handleSubmit} className="space-y-5 bg-white p-6 sm:p-8">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 {/* Instructor */}
-                <div className="col-span-2 space-y-2">
+                <div className="sm:col-span-2 space-y-2">
                     <Label className="flex items-center gap-2 text-[10px] font-black tracking-widest text-brand-navy/60 uppercase">
                         <UserIcon className="h-3.5 w-3.5" /> Instructor Titular
                     </Label>
@@ -302,40 +302,42 @@ function ScheduleModalForm({
                 </div>
 
                 {/* Price & ID */}
-                <div className="space-y-2">
-                    <Label className="flex items-center gap-2 text-[10px] font-black tracking-widest text-brand-navy/60 uppercase">
-                        <DollarSign className="h-3.5 w-3.5" /> Precio Sugerido (MXN)
-                    </Label>
-                    <Input
-                        type="number"
-                        step="0.01"
-                        value={price}
-                        onChange={(e) => setPrice(e.target.value)}
-                        placeholder="0.00"
-                        className="h-12 rounded-2xl border-2 border-gray-100 bg-gray-50/30 font-bold"
-                    />
-                    {errors.price && (
-                        <p className="text-[10px] font-black tracking-widest text-destructive uppercase">
-                            {errors.price}
-                        </p>
-                    )}
-                </div>
+                <div className="sm:col-span-2 grid grid-cols-1 gap-5 sm:grid-cols-3">
+                    <div className="space-y-2">
+                        <Label className="flex items-center gap-2 text-[10px] font-black tracking-widest text-brand-navy/60 uppercase">
+                            <DollarSign className="h-3.5 w-3.5" /> Precio Sugerido (MXN)
+                        </Label>
+                        <Input
+                            type="number"
+                            step="0.01"
+                            value={price}
+                            onChange={(e) => setPrice(e.target.value)}
+                            placeholder="0.00"
+                            className="h-12 rounded-2xl border-2 border-gray-100 bg-gray-50/30 font-bold"
+                        />
+                        {errors.price && (
+                            <p className="text-[10px] font-black tracking-widest text-destructive uppercase">
+                                {errors.price}
+                            </p>
+                        )}
+                    </div>
 
-                <div className="space-y-2">
-                    <Label className="flex items-center gap-2 text-[10px] font-black tracking-widest text-brand-navy/60 uppercase">
-                        <Tag className="h-3.5 w-3.5" /> ID Interno / Folio
-                    </Label>
-                    <Input
-                        value={internalId}
-                        onChange={(e) => setInternalId(e.target.value)}
-                        placeholder="OPCIONAL"
-                        className="h-12 rounded-2xl border-2 border-gray-100 bg-gray-50/30 font-bold"
-                    />
-                    {errors.internal_id && (
-                        <p className="text-[10px] font-black tracking-widest text-destructive uppercase">
-                            {errors.internal_id}
-                        </p>
-                    )}
+                    <div className="sm:col-span-2 space-y-2">
+                        <Label className="flex items-center gap-2 text-[10px] font-black tracking-widest text-brand-navy/60 uppercase">
+                            <Tag className="h-3.5 w-3.5" /> ID Interno / Folio
+                        </Label>
+                        <Input
+                            value={internalId}
+                            onChange={(e) => setInternalId(e.target.value)}
+                            placeholder="OPCIONAL"
+                            className="h-12 rounded-2xl border-2 border-gray-100 bg-gray-50/30 font-bold"
+                        />
+                        {errors.internal_id && (
+                            <p className="text-[10px] font-black tracking-widest text-destructive uppercase">
+                                {errors.internal_id}
+                            </p>
+                        )}
+                    </div>
                 </div>
 
                 {/* Optional Guia File when category is Guias */}
@@ -548,8 +550,8 @@ export default function ScheduleModal({
 }: Props) {
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[3rem] border-2 border-gray-100 p-0 shadow-2xl sm:max-w-[580px]">
-                <div className="relative bg-brand-navy p-8 text-white">
+            <DialogContent className="max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-[2rem] border-2 border-gray-100 p-0 shadow-2xl sm:max-w-[720px] [&>button]:hidden">
+                <div className="relative overflow-hidden bg-brand-navy p-7 text-white">
                     <div className="absolute top-[-20%] right-[-10%] h-40 w-40 rounded-full bg-brand-coral/20 blur-3xl" />
                     <DialogHeader className="relative z-10">
                         <DialogTitle className="text-2xl leading-none font-black tracking-tight uppercase">
