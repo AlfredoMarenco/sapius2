@@ -6,13 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\MaterialShipment;
 use App\Models\ScheduledCourse;
 use App\Models\ShippingPackagePreset;
+use App\Models\ShippingPickup;
+use App\Models\YucatanDeliveryUniversity;
 use App\Services\Shipping\ShippingManagerService;
 use App\Services\Shipping\ShippingOriginService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Throwable;
+use ZipArchive;
 
 class MaterialDeliveryController extends Controller
 {
@@ -33,6 +37,7 @@ class MaterialDeliveryController extends Controller
         }
 
         ShippingPackagePreset::ensureDefaultExists();
+        YucatanDeliveryUniversity::ensureDefaultUniversitiesExist();
 
         $query = MaterialShipment::query()
             ->with([
@@ -41,6 +46,7 @@ class MaterialDeliveryController extends Controller
                 'deliveryRound',
                 'packagePreset',
                 'deliveredBy',
+                'yucatanUniversity',
             ])
             ->orderByDesc('id');
 
@@ -134,14 +140,23 @@ class MaterialDeliveryController extends Controller
                 'deliveryRound',
                 'packagePreset',
                 'deliveredBy',
+                'yucatanUniversity',
             ])
             ->where('delivery_mode', MaterialShipment::MODE_CLASSROOM)
             ->orderByDesc('id')
-            ->limit(100)
+            ->limit(200)
             ->get()
             ->map(fn (MaterialShipment $shipment) => $this->formatShipmentForAdmin($shipment))
             ->values()
             ->all();
+
+        $universities = Schema::hasTable('yucatan_delivery_universities')
+            ? YucatanDeliveryUniversity::query()->where('is_active', true)->orderBy('name')->get()
+            : collect();
+
+        $pickups = Schema::hasTable('shipping_pickups')
+            ? ShippingPickup::query()->orderByDesc('id')->limit(30)->get()
+            : collect();
 
         $cohorts = ScheduledCourse::query()
             ->with('course:id,titulo')
@@ -164,6 +179,14 @@ class MaterialDeliveryController extends Controller
             'presets' => $presets,
             'packagePresets' => $packagePresets,
             'cohorts' => $cohorts,
+            'universities' => $universities,
+            'pickups' => $pickups,
+            'shippingRules' => [
+                'allowed_carriers' => config('shipping.allowed_carriers', ['fedex', 'dhl', 'estafeta']),
+                'max_recommended_cost' => (float) config('shipping.max_recommended_cost', 220.00),
+                'max_recommended_days' => (int) config('shipping.max_recommended_days', 5),
+                'reship_markup_percent' => (float) config('shipping.reship_markup_percent', 10.0),
+            ],
             'providersStatus' => $manager->providersStatus(),
             'originAddress' => $originService->getOrigin(),
             'filters' => [
@@ -439,6 +462,240 @@ class MaterialDeliveryController extends Controller
         return back()->with('success', 'Preset desactivado.');
     }
 
+    public function togglePaymentSettled(MaterialShipment $shipment)
+    {
+        $shipment->update(['payment_settled' => ! (bool) $shipment->payment_settled]);
+
+        return back()->with('success', $shipment->payment_settled ? 'Curso marcado como 100% liquidado.' : 'Curso marcado con saldo pendiente.');
+    }
+
+    public function markReturned(MaterialShipment $shipment, ShippingManagerService $manager)
+    {
+        $shipment->update(['status' => MaterialShipment::STATUS_RETURNED_TO_ORIGIN]);
+        $manager->sendAlertEmailAndNotification($shipment, 'returned', 'Tu paquete regresó al remitente en Mérida tras intentos fallidos de entrega.');
+
+        return back()->with('success', 'Envío marcado como devuelto a Mérida.');
+    }
+
+    public function enableReship(Request $request, MaterialShipment $shipment, ShippingManagerService $manager)
+    {
+        $validated = $request->validate([
+            'base_cost' => 'required|numeric|min:1',
+        ]);
+
+        $manager->enableReshipCharge($shipment, (float) $validated['base_cost']);
+
+        return back()->with('success', 'Cobro de reenvío habilitado para el alumno.');
+    }
+
+    public function quoteBatch(Request $request, ShippingManagerService $manager)
+    {
+        $validated = $request->validate([
+            'shipment_ids' => 'required|array|min:1',
+            'shipment_ids.*' => 'integer|exists:material_shipments,id',
+        ]);
+
+        $shipments = MaterialShipment::query()
+            ->with(['user', 'packagePreset'])
+            ->whereIn('id', $validated['shipment_ids'])
+            ->get();
+
+        return response()->json([
+            'items' => $manager->quoteBatch($shipments),
+        ]);
+    }
+
+    public function emitBatch(Request $request, ShippingManagerService $manager)
+    {
+        $validated = $request->validate([
+            'selections' => 'required|array|min:1',
+            'selections.*.shipment_id' => 'required|integer|exists:material_shipments,id',
+            'selections.*.provider' => 'required|string|in:skydropx,solo_envios',
+            'selections.*.rate_id' => 'required|string|max:150',
+            'selections.*.quotation_id' => 'nullable|string|max:150',
+            'selections.*.total' => 'nullable|numeric|min:0',
+            'selections.*.carrier_name' => 'nullable|string|max:100',
+            'selections.*.service_name' => 'nullable|string|max:100',
+        ]);
+
+        $result = $manager->emitBatch($validated['selections']);
+
+        return response()->json($result);
+    }
+
+    public function downloadBatchLabels(Request $request)
+    {
+        $ids = array_filter(array_map('intval', explode(',', (string) $request->query('ids', ''))));
+        if ($ids === []) {
+            abort(400, 'Selecciona al menos un envío.');
+        }
+
+        $shipments = MaterialShipment::query()
+            ->whereIn('id', $ids)
+            ->whereNotNull('label_local_path')
+            ->get();
+
+        if ($shipments->isEmpty()) {
+            abort(404, 'No hay etiquetas PDF locales disponibles para los envíos seleccionados.');
+        }
+
+        $zipPath = storage_path('app/shipping/lote-etiquetas-'.time().'.zip');
+        File::ensureDirectoryExists(dirname($zipPath));
+
+        $zip = new ZipArchive;
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            abort(500, 'No se pudo generar el archivo ZIP de etiquetas.');
+        }
+
+        foreach ($shipments as $s) {
+            $full = storage_path('app/'.$s->label_local_path);
+            if (File::exists($full)) {
+                $zip->addFile($full, "guia-{$s->id}-".($s->tracking_number ?: 'sin-rastreo').'.pdf');
+            }
+        }
+        $zip->close();
+
+        return response()->download($zipPath, 'etiquetas-sapius-'.date('Ymd-His').'.zip')->deleteFileAfterSend(true);
+    }
+
+    public function schedulePickup(Request $request, ShippingManagerService $manager)
+    {
+        $validated = $request->validate([
+            'shipment_ids' => 'required|array|min:1',
+            'shipment_ids.*' => 'integer|exists:material_shipments,id',
+            'scheduled_date' => 'required|date',
+            'time_window_start' => 'nullable|string|max:16',
+            'time_window_end' => 'nullable|string|max:16',
+        ]);
+
+        $shipments = MaterialShipment::query()
+            ->with('packagePreset')
+            ->whereIn('id', $validated['shipment_ids'])
+            ->get();
+
+        $pickups = $manager->schedulePickupForShipments(
+            $shipments,
+            $validated['scheduled_date'],
+            $validated['time_window_start'] ?? '09:00',
+            $validated['time_window_end'] ?? '18:00',
+            auth()->id()
+        );
+
+        return back()->with('success', 'Recolección registrada ('.count($pickups).' orden/es).');
+    }
+
+    public function storeUniversity(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:180|unique:yucatan_delivery_universities,name',
+            'short_name' => 'required|string|max:80',
+            'city' => 'required|string|max:80',
+            'delivery_point' => 'nullable|string|max:255',
+            'planned_delivery_at' => 'nullable|date',
+            'delivery_time_window' => 'nullable|string|max:120',
+            'delivery_instructions' => 'nullable|string|max:255',
+        ]);
+
+        YucatanDeliveryUniversity::query()->create(array_merge($validated, [
+            'is_local_delivery' => true,
+            'is_active' => true,
+        ]));
+
+        return back()->with('success', 'Universidad agregada al catálogo de Yucatán.');
+    }
+
+    public function updateUniversity(Request $request, YucatanDeliveryUniversity $university)
+    {
+        $validated = $request->validate([
+            'delivery_point' => 'nullable|string|max:255',
+            'planned_delivery_at' => 'nullable|date',
+            'delivery_time_window' => 'nullable|string|max:120',
+            'delivery_instructions' => 'nullable|string|max:255',
+            'is_local_delivery' => 'nullable|boolean',
+            'is_active' => 'nullable|boolean',
+        ]);
+
+        $university->update($validated);
+
+        return back()->with('success', 'Datos de entrega de la universidad actualizados.');
+    }
+
+    public function exportUniversityList(Request $request)
+    {
+        $format = strtolower((string) $request->query('format', 'pdf'));
+        $universityId = $request->query('university_id');
+        $cohortId = $request->query('scheduled_course_id');
+
+        $university = $universityId ? YucatanDeliveryUniversity::find($universityId) : null;
+
+        $query = MaterialShipment::query()
+            ->with(['user', 'scheduledCourse.course:id,titulo', 'packagePreset', 'yucatanUniversity'])
+            ->where('delivery_mode', MaterialShipment::MODE_CLASSROOM)
+            ->orderBy('id');
+
+        if ($universityId) {
+            $query->where('yucatan_university_id', (int) $universityId);
+        }
+        if ($cohortId) {
+            $query->where('curso_programado_id', (int) $cohortId);
+        }
+
+        $rows = $query->get()->map(function (MaterialShipment $s) {
+            return [
+                'student_name' => trim((string) ($s->user?->nombre_completo ?: $s->user?->name ?: $s->user?->email ?: 'Alumno #'.$s->user_id)),
+                'student_phone' => (string) ($s->user?->telefono ?? $s->user?->phone ?? ''),
+                'course_title' => (string) ($s->scheduledCourse?->course?->titulo ?? 'Curso'),
+                'package_preset_name' => (string) ($s->packagePreset?->name ?? 'Kit Estándar'),
+                'payment_settled' => (bool) ($s->payment_settled ?? true),
+                'docs_validated' => ($s->user?->validado ?? 'no') === 'si',
+                'university' => $s->yucatanUniversity?->short_name ?? $s->university_name ?? 'Yucatán',
+            ];
+        })->values()->all();
+
+        $universityName = $university?->name ?? 'Todas las Universidades (Yucatán)';
+
+        if ($format === 'excel' || $format === 'csv') {
+            $filename = 'entregas-universidad-'.date('Ymd-His').'.csv';
+            $headers = [
+                'Content-Type' => 'text/csv; charset=UTF-8',
+                'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+            ];
+
+            return response()->streamDownload(function () use ($rows) {
+                $out = fopen('php://output', 'w');
+                fwrite($out, "\xEF\xBB\xBF");
+                fputcsv($out, ['#', 'Alumno', 'Teléfono', 'Curso', 'Universidad', 'Paquete / Kit', 'Liquidado', 'Docs Validados', 'Firma de Recibido']);
+                foreach ($rows as $idx => $r) {
+                    fputcsv($out, [
+                        $idx + 1,
+                        $r['student_name'],
+                        $r['student_phone'],
+                        $r['course_title'],
+                        $r['university'],
+                        $r['package_preset_name'],
+                        $r['payment_settled'] ? 'Sí' : 'Pendiente',
+                        $r['docs_validated'] ? 'Sí' : 'Pendiente',
+                        '',
+                    ]);
+                }
+                fclose($out);
+            }, $filename, $headers);
+        }
+
+        $logoPath = public_path('img/brand2026/logo-sapius-light.png');
+        $logoBase64 = File::exists($logoPath) ? 'data:image/png;base64,'.base64_encode(File::get($logoPath)) : null;
+
+        $pdf = Pdf::loadView('pdf.university-delivery-list', [
+            'universityName' => $universityName,
+            'deliveryPoint' => $university?->delivery_point,
+            'timeWindow' => $university?->delivery_time_window,
+            'rows' => $rows,
+            'logoBase64' => $logoBase64,
+        ])->setPaper('letter', 'portrait');
+
+        return $pdf->stream('lista-entrega-universidad-'.date('Ymd').'.pdf');
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -475,6 +732,21 @@ class MaterialDeliveryController extends Controller
             'delivery_notes' => $shipment->delivery_notes,
             'package_preset_id' => $shipment->package_preset_id,
             'package_preset_name' => $shipment->packagePreset?->name,
+            'university_name' => $shipment->university_name ?? $shipment->user?->universidad_procedencia,
+            'yucatan_university_id' => $shipment->yucatan_university_id,
+            'yucatan_university_short' => $shipment->yucatanUniversity?->short_name,
+            'is_local_exception_shipping' => (bool) $shipment->is_local_exception_shipping,
+            'payment_settled' => $shipment->payment_settled ?? true,
+            'docs_validated' => ($shipment->user?->validado ?? 'no') === 'si',
+            'has_id_document' => ! empty($shipment->user?->documento_identificacion),
+            'disclaimer_accepted_at' => $shipment->disclaimer_accepted_at?->toIso8601String(),
+            'shipment_number' => (int) ($shipment->shipment_number ?? 1),
+            'reship_base_cost' => $shipment->reship_base_cost,
+            'reship_charge_amount' => $shipment->reship_charge_amount,
+            'reship_paid_at' => $shipment->reship_paid_at?->toIso8601String(),
+            'pickup_id' => $shipment->pickup_id,
+            'pickup_scheduled_date' => $shipment->pickup_scheduled_date?->format('Y-m-d'),
+            'auto_pickup_date' => $shipment->deliveryRound?->auto_pickup_date?->format('Y-m-d'),
         ];
     }
 

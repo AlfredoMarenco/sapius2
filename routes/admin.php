@@ -276,6 +276,16 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/envios/{shipment}/emit-label', [MaterialDeliveryController::class, 'emitLabel'])->name('envios.emit-label');
     Route::post('/envios/{shipment}/sync-tracking', [MaterialDeliveryController::class, 'syncTracking'])->name('envios.sync-tracking');
     Route::get('/envios/{shipment}/label', [MaterialDeliveryController::class, 'downloadLabel'])->name('envios.label');
+    Route::post('/envios/{shipment}/toggle-settled', [MaterialDeliveryController::class, 'togglePaymentSettled'])->name('envios.toggle-settled');
+    Route::post('/envios/{shipment}/mark-returned', [MaterialDeliveryController::class, 'markReturned'])->name('envios.mark-returned');
+    Route::post('/envios/{shipment}/enable-reship', [MaterialDeliveryController::class, 'enableReship'])->name('envios.enable-reship');
+    Route::post('/envios/batch-quote', [MaterialDeliveryController::class, 'quoteBatch'])->name('envios.batch-quote');
+    Route::post('/envios/batch-emit', [MaterialDeliveryController::class, 'emitBatch'])->name('envios.batch-emit');
+    Route::get('/envios/batch-labels', [MaterialDeliveryController::class, 'downloadBatchLabels'])->name('envios.batch-labels');
+    Route::post('/envios/pickups', [MaterialDeliveryController::class, 'schedulePickup'])->name('envios.pickups.store');
+    Route::post('/envios/universities', [MaterialDeliveryController::class, 'storeUniversity'])->name('envios.universities.store');
+    Route::put('/envios/universities/{university}', [MaterialDeliveryController::class, 'updateUniversity'])->name('envios.universities.update');
+    Route::get('/envios/universities/export', [MaterialDeliveryController::class, 'exportUniversityList'])->name('envios.universities.export');
     Route::post('/envios/presets', [MaterialDeliveryController::class, 'storePreset'])->name('envios.presets.store');
     Route::put('/envios/presets/{preset}', [MaterialDeliveryController::class, 'updatePreset'])->name('envios.presets.update');
     Route::delete('/envios/presets/{preset}', [MaterialDeliveryController::class, 'destroyPreset'])->name('envios.presets.destroy');

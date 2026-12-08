@@ -45,7 +45,7 @@ class ShippingPackagePreset extends Model
             return $preset;
         }
 
-        return static::query()->firstOrCreate(
+        $default = static::query()->firstOrCreate(
             ['name' => 'Kit Estándar Sapius'],
             [
                 'description' => 'Paquete estándar de material didáctico (30x23x8 cm, 1 kg)',
@@ -59,5 +59,37 @@ class ShippingPackagePreset extends Model
                 'is_active' => true,
             ]
         );
+
+        static::query()->firstOrCreate(
+            ['name' => 'Kit EGEL Medicina'],
+            [
+                'description' => 'Paquete escolar EGEL Medicina (32x25x10 cm, 1.8 kg)',
+                'weight_kg' => 1.80,
+                'length_cm' => 32.00,
+                'width_cm' => 25.00,
+                'height_cm' => 10.00,
+                'sat_consignment_note' => '55101500',
+                'sat_package_type' => '4G',
+                'declared_value' => 700.00,
+                'is_active' => true,
+            ]
+        );
+
+        static::query()->firstOrCreate(
+            ['name' => 'Kit EGEL Nutrición'],
+            [
+                'description' => 'Paquete escolar EGEL Nutrición (30x23x8 cm, 1.3 kg)',
+                'weight_kg' => 1.30,
+                'length_cm' => 30.00,
+                'width_cm' => 23.00,
+                'height_cm' => 8.00,
+                'sat_consignment_note' => '55101500',
+                'sat_package_type' => '4G',
+                'declared_value' => 600.00,
+                'is_active' => true,
+            ]
+        );
+
+        return $default;
     }
 }

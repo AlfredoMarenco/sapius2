@@ -230,10 +230,15 @@ class CohortEnrollmentController extends Controller
             $enrollment->aceptado = 'si';
             $enrollment->save();
 
+            $paymentSettled = $request->has('payment_settled')
+                ? $request->boolean('payment_settled')
+                : true;
+
             app(MaterialDeliveryProvisionService::class)->provisionForEnrollment(
                 $enrollment,
                 $request->input('delivery_mode') ?: null,
-                $request->input('package_preset_id') ? (int) $request->input('package_preset_id') : null
+                $request->input('package_preset_id') ? (int) $request->input('package_preset_id') : null,
+                $paymentSettled
             );
 
             return [$user, $enrollment, $isNewUser];

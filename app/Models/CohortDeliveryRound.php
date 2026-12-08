@@ -15,6 +15,8 @@ class CohortDeliveryRound extends Model
         'package_preset_id',
         'confirmation_deadline',
         'planned_shipping_date',
+        'tracking_available_date',
+        'auto_pickup_date',
         'planned_classroom_date',
         'classroom_time_window',
         'classroom_location',
@@ -27,6 +29,8 @@ class CohortDeliveryRound extends Model
             'round_number' => 'integer',
             'confirmation_deadline' => 'date:Y-m-d',
             'planned_shipping_date' => 'date:Y-m-d',
+            'tracking_available_date' => 'date:Y-m-d',
+            'auto_pickup_date' => 'date:Y-m-d',
             'planned_classroom_date' => 'date:Y-m-d',
             'is_active' => 'boolean',
         ];

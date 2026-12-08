@@ -229,6 +229,39 @@ class SkydropxProvider implements ShippingProviderInterface
         ];
     }
 
+    public function schedulePickup(
+        array $origin,
+        array $shipmentExternalIds,
+        string $scheduledDate,
+        string $timeFrom = '09:00',
+        string $timeTo = '18:00',
+        int $packagesCount = 1,
+        float $totalWeightKg = 1.0
+    ): array {
+        $payload = [
+            'shipment_ids' => array_values(array_filter($shipmentExternalIds)),
+            'pickup_date' => $scheduledDate,
+            'time_from' => $timeFrom,
+            'time_to' => $timeTo,
+            'total_packages' => max(1, $packagesCount),
+            'total_weight' => max(0.5, $totalWeightKg),
+            'address' => $this->formatShipmentAddress($origin),
+        ];
+
+        $response = $this->requestWithRetry('post', '/pickups', $payload);
+        if (! $response->successful()) {
+            throw new RuntimeException('Error programando recolección en Skydropx: '.$response->body());
+        }
+
+        $json = $response->json();
+
+        return [
+            'external_pickup_id' => (string) (data_get($json, 'data.id') ?? data_get($json, 'id') ?? ''),
+            'status' => (string) (data_get($json, 'data.attributes.status') ?? data_get($json, 'status') ?? 'scheduled'),
+            'raw' => is_array($json) ? $json : [],
+        ];
+    }
+
     /**
      * @param  array<string, mixed>  $address
      * @return array<string, string>

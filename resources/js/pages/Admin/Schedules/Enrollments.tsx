@@ -104,6 +104,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
     const [manualPackagePresetId, setManualPackagePresetId] = useState<string>(
         cohort.default_package_preset_id ? String(cohort.default_package_preset_id) : '',
     );
+    const [manualPaymentSettled, setManualPaymentSettled] = useState<boolean>(true);
     const [submittingManual, setSubmittingManual] = useState(false);
 
     // Modal rápido para cambiar modalidad/kit de entrega de un alumno
@@ -145,6 +146,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
             ...basePayload,
             delivery_mode: manualDeliveryMode,
             package_preset_id: manualDeliveryMode !== 'none' && manualPackagePresetId ? Number(manualPackagePresetId) : null,
+            payment_settled: manualPaymentSettled,
         };
 
         router.post(`/admin/curso-programado/${cohort.id}/manual-enroll`, payload as any, {
@@ -526,7 +528,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                                         )}
                                                         {enrollment.delivery_summary?.delivery_mode === 'classroom' && (
                                                             <span className="inline-flex items-center rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                                                                Aula Física
+                                                                Universidad (Yucatán)
                                                             </span>
                                                         )}
                                                         {(!enrollment.delivery_summary?.delivery_mode ||
@@ -856,10 +858,19 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                                 }
                                             >
                                                 <option value="home">Envío a domicilio</option>
-                                                <option value="classroom">Entrega presencial en aula física</option>
+                                                <option value="classroom">Entrega personal en Universidad (Yucatán)</option>
                                                 <option value="none">Sin material físico (solo plataforma)</option>
                                             </select>
                                         </div>
+                                        <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={manualPaymentSettled}
+                                                onChange={(e) => setManualPaymentSettled(e.target.checked)}
+                                                className="h-4 w-4 rounded border-border"
+                                            />
+                                            Curso 100% liquidado (desmarcar si solo dejó anticipo)
+                                        </label>
                                         {manualDeliveryMode !== 'none' && (
                                             <div>
                                                 <label className="mb-1 block text-xs font-semibold text-foreground">
@@ -930,7 +941,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                     onChange={(e) => setEditDeliveryMode(e.target.value as 'home' | 'classroom' | 'none')}
                                 >
                                     <option value="home">Envío a domicilio</option>
-                                    <option value="classroom">Entrega presencial en aula física</option>
+                                    <option value="classroom">Entrega personal en Universidad (Yucatán)</option>
                                     <option value="none">Sin material físico (solo plataforma)</option>
                                 </select>
                             </div>

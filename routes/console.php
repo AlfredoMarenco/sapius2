@@ -33,3 +33,10 @@ Schedule::command('usuarios:verificar')
     ->at('08:00')
     ->withoutOverlapping();
 
+Schedule::command('shipping:sync-tracking')
+    ->hourly()
+    ->withoutOverlapping();
+
+Schedule::command('shipping:send-deadline-reminders')
+    ->dailyAt('09:00')
+    ->withoutOverlapping();

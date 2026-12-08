@@ -42,4 +42,19 @@ interface ShippingProviderInterface
      * @return array<string, mixed>
      */
     public function getTracking(string $trackingNumber, ?string $externalShipmentId = null): array;
+
+    /**
+     * @param  array<string, mixed>  $origin
+     * @param  array<int, string>  $shipmentExternalIds
+     * @return array<string, mixed>
+     */
+    public function schedulePickup(
+        array $origin,
+        array $shipmentExternalIds,
+        string $scheduledDate,
+        string $timeFrom = '09:00',
+        string $timeTo = '18:00',
+        int $packagesCount = 1,
+        float $totalWeightKg = 1.0
+    ): array;
 }

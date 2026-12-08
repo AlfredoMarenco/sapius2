@@ -3,6 +3,19 @@
 return [
     'default_provider' => env('SHIPPING_DEFAULT_PROVIDER', 'skydropx'),
 
+    'allowed_carriers' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('SHIPPING_ALLOWED_CARRIERS', 'fedex,dhl,estafeta'))
+    ))),
+
+    'max_recommended_cost' => (float) env('SHIPPING_MAX_RECOMMENDED_COST', 220.00),
+
+    'max_recommended_days' => (int) env('SHIPPING_MAX_RECOMMENDED_DAYS', 5),
+
+    'reship_markup_percent' => (float) env('SHIPPING_RESHIP_MARKUP_PERCENT', 10.0),
+
+    'webhook_secret' => env('SHIPPING_WEBHOOK_SECRET', ''),
+
     'origin' => [
         'name' => env('SHIPPING_ORIGIN_NAME', 'Sapius Capacitación'),
         'company' => env('SHIPPING_ORIGIN_COMPANY', 'Sapius'),

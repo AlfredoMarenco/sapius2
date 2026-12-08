@@ -41,6 +41,27 @@ interface ShipmentItem {
     label_url?: string | null;
     classroom_notes?: string | null;
     package_preset_name?: string | null;
+    university_name?: string | null;
+    yucatan_university_id?: number | null;
+    yucatan_university_short?: string | null;
+    payment_settled?: boolean;
+    docs_validated?: boolean;
+    has_id_document?: boolean;
+    shipment_number?: number;
+    reship_charge_amount?: number | null;
+    pickup_id?: string | null;
+    pickup_scheduled_date?: string | null;
+    auto_pickup_date?: string | null;
+}
+
+interface YucatanUniversityItem {
+    id: number;
+    name: string;
+    short_name: string;
+    city: string;
+    delivery_point?: string | null;
+    delivery_time_window?: string | null;
+    delivery_instructions?: string | null;
 }
 
 interface OriginAddress {
@@ -66,6 +87,9 @@ interface QuoteRate {
     days?: number | string | null;
     total: number;
     pickup?: boolean | string | null;
+    exceeds_cost_cap?: boolean;
+    is_slow_delivery?: boolean;
+    is_recommended?: boolean;
 }
 
 interface PackagePreset {
@@ -90,6 +114,7 @@ interface Props {
     classroomShipments?: ShipmentItem[];
     packagePresets: PackagePreset[];
     cohorts?: Array<{ id: number; label: string }>;
+    universities?: YucatanUniversityItem[];
     providersStatus?: {
         skydropx?: ProviderStatus;
         solo_envios?: ProviderStatus;
@@ -107,6 +132,7 @@ export default function MaterialDeliveryIndex({
     classroomShipments,
     packagePresets = [],
     cohorts = [],
+    universities = [],
     providersStatus = {},
     originAddress = null,
     filters = {},
@@ -174,6 +200,21 @@ export default function MaterialDeliveryIndex({
     // Sincronizar Rastreo
     const [syncingId, setSyncingId] = useState<number | null>(null);
 
+    // Fase 4: Selección por lote, Recolección y Filtro por Universidad
+    const [selectedIds, setSelectedIds] = useState<number[]>([]);
+    const [universityFilter, setUniversityFilter] = useState<string>('');
+    const [pickupModalOpen, setPickupModalOpen] = useState(false);
+    const [pickupDate, setPickupDate] = useState<string>(new Date().toISOString().slice(0, 10));
+    const [pickupStart, setPickupStart] = useState<string>('09:00');
+    const [pickupEnd, setPickupEnd] = useState<string>('18:00');
+    const [savingPickup, setSavingPickup] = useState(false);
+
+    const [batchModalOpen, setBatchModalOpen] = useState(false);
+    const [batchQuoting, setBatchQuoting] = useState(false);
+    const [batchEmitting, setBatchEmitting] = useState(false);
+    const [batchItems, setBatchItems] = useState<any[]>([]);
+    const [batchSelectedRates, setBatchSelectedRates] = useState<Record<number, string>>({});
+
     const safeShipments: ShipmentItem[] = Array.isArray(shipments)
         ? shipments
         : Array.isArray((shipments as any)?.data)
@@ -181,11 +222,15 @@ export default function MaterialDeliveryIndex({
           : [];
     const safePresets: PackagePreset[] = Array.isArray(packagePresets) ? packagePresets : [];
     const safeCohorts = Array.isArray(cohorts) ? cohorts : [];
+    const safeUniversities: YucatanUniversityItem[] = Array.isArray(universities) ? universities : [];
 
     const homeList = safeShipments.filter((s) => s.delivery_mode === 'home');
-    const classroomList = Array.isArray(classroomShipments)
+    const rawClassroomList = Array.isArray(classroomShipments)
         ? classroomShipments
         : safeShipments.filter((s) => s.delivery_mode === 'classroom');
+    const classroomList = universityFilter
+        ? rawClassroomList.filter((s) => String(s.yucatan_university_id ?? '') === universityFilter)
+        : rawClassroomList;
 
     const applyFilters = (overrides?: {
         scheduled_course_id?: string;
@@ -408,6 +453,102 @@ export default function MaterialDeliveryIndex({
         );
     };
 
+    const toggleSelectShipment = (id: number) => {
+        setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    };
+
+    const handleOpenBatchQuote = async () => {
+        if (selectedIds.length === 0) return;
+        setBatchModalOpen(true);
+        setBatchQuoting(true);
+        setBatchItems([]);
+
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+        try {
+            const res = await fetch('/admin/envios/batch-quote', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ shipment_ids: selectedIds }),
+            });
+            const data = await res.json();
+            const items = Array.isArray(data?.items) ? data.items : [];
+            setBatchItems(items);
+            const initRates: Record<number, string> = {};
+            items.forEach((it: any) => {
+                if (it.selected_rate?.rate_id) {
+                    initRates[it.shipment_id] = it.selected_rate.rate_id;
+                }
+            });
+            setBatchSelectedRates(initRates);
+        } finally {
+            setBatchQuoting(false);
+        }
+    };
+
+    const handleEmitBatch = async () => {
+        const selections = batchItems
+            .filter((it) => it.eligible && batchSelectedRates[it.shipment_id])
+            .map((it) => {
+                const rate = (it.rates || []).find((r: any) => r.rate_id === batchSelectedRates[it.shipment_id]);
+                return {
+                    shipment_id: it.shipment_id,
+                    provider: rate?.provider || 'skydropx',
+                    rate_id: rate?.rate_id,
+                    quotation_id: rate?.quotation_id || null,
+                    total: rate?.total ?? null,
+                    carrier_name: rate?.carrier_name || null,
+                    service_name: rate?.service_name || null,
+                };
+            });
+
+        if (selections.length === 0) return;
+        setBatchEmitting(true);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+        try {
+            await fetch('/admin/envios/batch-emit', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({ selections }),
+            });
+            setBatchModalOpen(false);
+            setSelectedIds([]);
+            router.reload({ only: ['shipments'] });
+        } finally {
+            setBatchEmitting(false);
+        }
+    };
+
+    const handleSchedulePickup = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (selectedIds.length === 0) return;
+        setSavingPickup(true);
+        router.post(
+            '/admin/envios/pickups',
+            {
+                shipment_ids: selectedIds,
+                scheduled_date: pickupDate,
+                time_window_start: pickupStart,
+                time_window_end: pickupEnd,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    setPickupModalOpen(false);
+                    setSelectedIds([]);
+                },
+                onFinish: () => setSavingPickup(false),
+            },
+        );
+    };
+
     return (
         <>
             <Head title="Logística y Envíos" />
@@ -440,7 +581,7 @@ export default function MaterialDeliveryIndex({
                         className="gap-2"
                         onClick={() => setActiveTab('classroom')}
                     >
-                        <School className="h-4 w-4" /> Entrega en Aula Física ({classroomList.length})
+                        <School className="h-4 w-4" /> Entregas en Universidades (Yucatán) ({classroomList.length})
                     </Button>
                     <Button
                         type="button"
@@ -556,29 +697,76 @@ export default function MaterialDeliveryIndex({
                             </CardContent>
                         </Card>
 
+                        {/* Barra de Lote */}
+                        {selectedIds.length > 0 && (
+                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-teal-200 bg-teal-50/70 p-3 text-xs">
+                                <span className="font-semibold text-teal-900">
+                                    {selectedIds.length} envío(s) seleccionado(s)
+                                </span>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button type="button" size="sm" className="h-8 text-xs" onClick={handleOpenBatchQuote}>
+                                        <Calculator className="mr-1 h-3.5 w-3.5" /> Cotizar / Emitir Lote
+                                    </Button>
+                                    <a
+                                        href={`/admin/envios/batch-labels?ids=${selectedIds.join(',')}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted"
+                                    >
+                                        <FileDown className="h-3.5 w-3.5" /> Descargar Etiquetas ZIP
+                                    </a>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-8 text-xs"
+                                        onClick={() => setPickupModalOpen(true)}
+                                    >
+                                        <Truck className="mr-1 h-3.5 w-3.5" /> Programar Recolección
+                                    </Button>
+                                </div>
+                            </div>
+                        )}
+
                         {/* Tabla */}
                         <Card>
                             <CardContent className="overflow-x-auto p-0">
                                 <table className="w-full text-left text-xs">
                                     <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                                         <tr>
+                                            <th className="px-3 py-3 w-8">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={homeList.length > 0 && selectedIds.length === homeList.length}
+                                                    onChange={(e) =>
+                                                        setSelectedIds(e.target.checked ? homeList.map((s) => s.id) : [])
+                                                    }
+                                                />
+                                            </th>
                                             <th className="px-4 py-3 font-semibold">Alumno</th>
                                             <th className="px-4 py-3 font-semibold">Curso / Cohorte</th>
                                             <th className="px-4 py-3 font-semibold">Dirección</th>
-                                            <th className="px-4 py-3 font-semibold">Estatus / Guía</th>
+                                            <th className="px-4 py-3 font-semibold">Semáforo / Guía</th>
                                             <th className="px-4 py-3 text-right font-semibold">Acciones</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-border">
                                         {homeList.length === 0 ? (
                                             <tr>
-                                                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                                                <td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">
                                                     No hay envíos a domicilio con los filtros seleccionados.
                                                 </td>
                                             </tr>
                                         ) : (
                                             homeList.map((item) => (
                                                 <tr key={item.id} className="hover:bg-muted/20">
+                                                    <td className="px-3 py-3">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={selectedIds.includes(item.id)}
+                                                            onChange={() => toggleSelectShipment(item.id)}
+                                                        />
+                                                    </td>
                                                     <td className="px-4 py-3">
                                                         <p className="font-semibold text-foreground">{item.student_name}</p>
                                                         <p className="text-[11px] text-muted-foreground">{item.student_email}</p>
@@ -595,6 +783,32 @@ export default function MaterialDeliveryIndex({
                                                     <td className="px-4 py-3 space-y-1">
                                                         <div className="flex flex-wrap items-center gap-1">
                                                             <Badge variant="outline">{item.status}</Badge>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    router.post(`/admin/envios/${item.id}/toggle-settled`, {}, { preserveScroll: true })
+                                                                }
+                                                                title="Clic para cambiar estado de liquidación"
+                                                            >
+                                                                <Badge
+                                                                    className={
+                                                                        item.payment_settled !== false
+                                                                            ? 'bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/25'
+                                                                            : 'bg-amber-500/15 text-amber-700 hover:bg-amber-500/25'
+                                                                    }
+                                                                >
+                                                                    {item.payment_settled !== false ? 'Liquidado 100%' : 'Saldo pendiente'}
+                                                                </Badge>
+                                                            </button>
+                                                            <Badge
+                                                                className={
+                                                                    item.docs_validated
+                                                                        ? 'bg-blue-500/15 text-blue-700'
+                                                                        : 'bg-neutral-500/15 text-neutral-700'
+                                                                }
+                                                            >
+                                                                {item.docs_validated ? 'Docs OK' : 'Docs Pend.'}
+                                                            </Badge>
                                                             {item.is_late_cutoff && (
                                                                 <Badge className="bg-amber-500/15 text-amber-700 hover:bg-amber-500/20">
                                                                     <AlertTriangle className="mr-1 h-3 w-3" /> Fuera de corte
@@ -604,6 +818,11 @@ export default function MaterialDeliveryIndex({
                                                         {item.tracking_number && (
                                                             <p className="text-[11px] font-mono text-muted-foreground">
                                                                 {item.carrier}: {item.tracking_number}
+                                                            </p>
+                                                        )}
+                                                        {item.pickup_scheduled_date && (
+                                                            <p className="text-[11px] text-teal-700">
+                                                                Recolección: {item.pickup_scheduled_date}
                                                             </p>
                                                         )}
                                                     </td>
@@ -617,9 +836,26 @@ export default function MaterialDeliveryIndex({
                                                                 type="button"
                                                                 size="sm"
                                                                 className="h-7 gap-1 text-xs"
+                                                                disabled={item.payment_settled === false}
+                                                                title={
+                                                                    item.payment_settled === false
+                                                                        ? 'Requiere curso 100% liquidado para emitir guía'
+                                                                        : 'Cotizar FedEx / DHL / Estafeta'
+                                                                }
                                                                 onClick={() => openQuoteModal(item)}
                                                             >
                                                                 <Calculator className="h-3 w-3" /> Cotizar y Generar Guía
+                                                            </Button>
+                                                        )}
+                                                        {item.status === 'returned_to_origin' && (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="h-7 text-xs border-amber-400 text-amber-800"
+                                                                onClick={() => openQuoteModal(item)}
+                                                            >
+                                                                Habilitar Reenvío (+10%)
                                                             </Button>
                                                         )}
                                                         {(item.tracking_number || item.label_url) && (
@@ -686,28 +922,65 @@ export default function MaterialDeliveryIndex({
                     </div>
                 )}
 
-                {/* TAB 2: ENTREGA EN AULA FÍSICA */}
+                {/* TAB 2: ENTREGAS EN UNIVERSIDADES (YUCATÁN) */}
                 {activeTab === 'classroom' && (
-                    <Card>
-                        <CardContent className="overflow-x-auto p-0">
-                            <table className="w-full text-left text-xs">
-                                <thead className="border-b border-border bg-muted/40 text-muted-foreground">
-                                    <tr>
-                                        <th className="px-4 py-3 font-semibold">Alumno</th>
-                                        <th className="px-4 py-3 font-semibold">Curso / Cohorte</th>
-                                        <th className="px-4 py-3 font-semibold">Estatus</th>
-                                        <th className="px-4 py-3 font-semibold">Nota opcional</th>
-                                        <th className="px-4 py-3 text-right font-semibold">Acción</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-border">
-                                    {classroomList.length === 0 ? (
+                    <div className="space-y-4">
+                        <Card>
+                            <CardContent className="flex flex-wrap items-end justify-between gap-3 p-4">
+                                <div className="min-w-[220px]">
+                                    <Label className="text-xs">Filtrar por Universidad (Yucatán)</Label>
+                                    <select
+                                        className="mt-1 h-9 w-full rounded-md border border-border bg-background px-2.5 text-xs"
+                                        value={universityFilter}
+                                        onChange={(e) => setUniversityFilter(e.target.value)}
+                                    >
+                                        <option value="">Todas las universidades</option>
+                                        {safeUniversities.map((u) => (
+                                            <option key={u.id} value={u.id}>
+                                                {u.name} ({u.city})
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <a
+                                        href={`/admin/envios/universities/export?format=pdf${universityFilter ? `&university_id=${universityFilter}` : ''}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#002146] px-3 text-xs font-medium text-white hover:opacity-90"
+                                    >
+                                        <FileDown className="h-3.5 w-3.5" /> Exportar PDF (Firmas)
+                                    </a>
+                                    <a
+                                        href={`/admin/envios/universities/export?format=excel${universityFilter ? `&university_id=${universityFilter}` : ''}`}
+                                        className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border bg-background px-3 text-xs font-medium hover:bg-muted"
+                                    >
+                                        <FileDown className="h-3.5 w-3.5" /> Exportar Excel
+                                    </a>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardContent className="overflow-x-auto p-0">
+                                <table className="w-full text-left text-xs">
+                                    <thead className="border-b border-border bg-muted/40 text-muted-foreground">
                                         <tr>
-                                            <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
-                                                No hay alumnos programados para entrega en aula física.
-                                            </td>
+                                            <th className="px-4 py-3 font-semibold">Alumno</th>
+                                            <th className="px-4 py-3 font-semibold">Universidad / Curso</th>
+                                            <th className="px-4 py-3 font-semibold">Estatus</th>
+                                            <th className="px-4 py-3 font-semibold">Nota opcional</th>
+                                            <th className="px-4 py-3 text-right font-semibold">Acción</th>
                                         </tr>
-                                    ) : (
+                                    </thead>
+                                    <tbody className="divide-y divide-border">
+                                        {classroomList.length === 0 ? (
+                                            <tr>
+                                                <td colSpan={5} className="px-4 py-8 text-center text-muted-foreground">
+                                                    No hay alumnos programados para entrega en universidades.
+                                                </td>
+                                            </tr>
+                                        ) : (
                                         classroomList.map((item) => {
                                             const delivered =
                                                 item.status === 'delivered' ||
@@ -783,6 +1056,7 @@ export default function MaterialDeliveryIndex({
                             </table>
                         </CardContent>
                     </Card>
+                    </div>
                 )}
 
                 {/* TAB 3: CATÁLOGO DE KITS / PAQUETES */}
@@ -1276,6 +1550,126 @@ export default function MaterialDeliveryIndex({
                                 </table>
                             </div>
                         )}
+                    </div>
+                </div>
+            )}
+            {/* Modal Cotizar y Emitir Lote */}
+            {batchModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-4xl rounded-lg border border-border bg-background p-5 shadow-lg max-h-[90vh] overflow-y-auto space-y-4">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-base font-bold">Cotizar y Emitir Lote ({selectedIds.length} envíos)</h3>
+                            <Button type="button" size="sm" variant="ghost" onClick={() => setBatchModalOpen(false)}>
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        {batchQuoting ? (
+                            <div className="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+                                <Loader2 className="h-5 w-5 animate-spin" /> Cotizando lote en FedEx, DHL y Estafeta...
+                            </div>
+                        ) : (
+                            <>
+                                <div className="overflow-x-auto rounded-md border border-border">
+                                    <table className="w-full text-left text-xs">
+                                        <thead className="border-b border-border bg-muted/40">
+                                            <tr>
+                                                <th className="px-3 py-2">Alumno</th>
+                                                <th className="px-3 py-2">Estado</th>
+                                                <th className="px-3 py-2">Tarifa seleccionada (Precio / Días)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-border">
+                                            {batchItems.map((it) => (
+                                                <tr key={it.shipment_id}>
+                                                    <td className="px-3 py-2 font-medium">{it.student_name}</td>
+                                                    <td className="px-3 py-2">
+                                                        {it.needs_review ? (
+                                                            <Badge className="bg-amber-500/15 text-amber-800">{it.reason || 'Revisar'}</Badge>
+                                                        ) : (
+                                                            <Badge className="bg-emerald-500/15 text-emerald-700">Recomendada</Badge>
+                                                        )}
+                                                    </td>
+                                                    <td className="px-3 py-2">
+                                                        {it.rates?.length > 0 ? (
+                                                            <select
+                                                                className="h-8 w-full rounded border border-border bg-background px-2 text-xs"
+                                                                value={batchSelectedRates[it.shipment_id] ?? ''}
+                                                                onChange={(e) =>
+                                                                    setBatchSelectedRates({
+                                                                        ...batchSelectedRates,
+                                                                        [it.shipment_id]: e.target.value,
+                                                                    })
+                                                                }
+                                                            >
+                                                                {it.rates.map((r: QuoteRate) => (
+                                                                    <option key={r.rate_id} value={r.rate_id}>
+                                                                        {r.carrier_name} {r.service_name} — ${Number(r.total).toFixed(2)} MXN ({r.days ?? '?'} días)
+                                                                    </option>
+                                                                ))}
+                                                            </select>
+                                                        ) : (
+                                                            <span className="text-muted-foreground">{it.reason || 'No elegible'}</span>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="flex justify-end gap-2">
+                                    <Button type="button" variant="outline" size="sm" onClick={() => setBatchModalOpen(false)}>
+                                        Cancelar
+                                    </Button>
+                                    <Button type="button" size="sm" disabled={batchEmitting} onClick={handleEmitBatch}>
+                                        {batchEmitting ? 'Emitiendo guías...' : 'Emitir Guías Aprobadas'}
+                                    </Button>
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {/* Modal Programar Recolección */}
+            {pickupModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="w-full max-w-md rounded-lg border border-border bg-background p-5 shadow-lg space-y-4">
+                        <div className="flex items-center justify-between">
+                            <h3 className="text-base font-bold">Programar Recolección ({selectedIds.length} envíos)</h3>
+                            <Button type="button" size="sm" variant="ghost" onClick={() => setPickupModalOpen(false)}>
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+                        <form onSubmit={handleSchedulePickup} className="space-y-3">
+                            <div>
+                                <Label className="text-xs">Fecha de recolección</Label>
+                                <Input
+                                    type="date"
+                                    required
+                                    value={pickupDate}
+                                    onChange={(e) => setPickupDate(e.target.value)}
+                                    className="mt-1 h-9 text-xs"
+                                />
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                    <Label className="text-xs">Hora inicio</Label>
+                                    <Input value={pickupStart} onChange={(e) => setPickupStart(e.target.value)} className="mt-1 h-9 text-xs" />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Hora fin</Label>
+                                    <Input value={pickupEnd} onChange={(e) => setPickupEnd(e.target.value)} className="mt-1 h-9 text-xs" />
+                                </div>
+                            </div>
+                            <div className="flex justify-end gap-2 pt-2">
+                                <Button type="button" variant="outline" size="sm" onClick={() => setPickupModalOpen(false)}>
+                                    Cancelar
+                                </Button>
+                                <Button type="submit" size="sm" disabled={savingPickup}>
+                                    {savingPickup ? 'Agendando...' : 'Confirmar Recolección'}
+                                </Button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}

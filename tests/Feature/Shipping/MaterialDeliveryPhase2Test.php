@@ -337,6 +337,7 @@ test('student confirms home address before and after confirmation_deadline', fun
 
     $addressPayload = [
         'delivery_mode' => 'home_shipping',
+        'disclaimer_accepted' => true,
         'recipient_name' => 'Ana López',
         'phone' => '5512345678',
         'street' => 'Av. Reforma',
@@ -635,6 +636,7 @@ test('student confirms address using React payload (delivery_mode=home, exterior
     $this->actingAs($student)
         ->post("/alumno/envios/{$shipment->id}/confirm", [
             'delivery_mode' => 'home',
+            'disclaimer_accepted' => true,
             'recipient_name' => 'Sofía Ruiz',
             'phone' => '5511223344',
             'street' => 'Insurgentes',

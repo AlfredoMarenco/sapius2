@@ -131,5 +131,8 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
         // Material Didáctico y Envíos (permitido en móvil)
         Route::get('/envios', [MaterialDeliveryController::class, 'index'])->name('alumno.envios.index');
         Route::post('/envios/{shipment}/confirm', [MaterialDeliveryController::class, 'confirm'])->name('alumno.envios.confirm');
+        Route::post('/envios/{shipment}/request-local-exception', [MaterialDeliveryController::class, 'requestLocalException'])->name('alumno.envios.request-local-exception');
+        Route::post('/envios/{shipment}/pay-shipping', [MaterialDeliveryController::class, 'payShipping'])->name('alumno.envios.pay-shipping');
+        Route::get('/envios/payment/callback', [MaterialDeliveryController::class, 'paymentCallback'])->name('alumno.envios.payment.callback');
     });
 });

@@ -7,6 +7,7 @@ use App\Models\Enrollment;
 use App\Models\MaterialShipment;
 use App\Models\ScheduledCourse;
 use App\Models\ShippingPackagePreset;
+use App\Models\YucatanDeliveryUniversity;
 use Illuminate\Support\Facades\Schema;
 
 class MaterialDeliveryProvisionService
@@ -42,7 +43,8 @@ class MaterialDeliveryProvisionService
     public function provisionForEnrollment(
         Enrollment $enrollment,
         ?string $explicitDeliveryMode = null,
-        ?int $explicitPresetId = null
+        ?int $explicitPresetId = null,
+        bool $paymentSettled = true
     ): ?MaterialShipment {
         if (! Schema::hasTable('material_shipments') || ! Schema::hasTable('cohort_delivery_rounds')) {
             return null;
@@ -62,16 +64,25 @@ class MaterialDeliveryProvisionService
             return null;
         }
 
+        YucatanDeliveryUniversity::ensureDefaultUniversitiesExist();
+        $user = $enrollment->user;
+        $rawUniversity = $user?->universidad_procedencia;
+        $matchedUniversity = YucatanDeliveryUniversity::matchByName($rawUniversity);
+
         $setting = Schema::hasTable('scheduled_course_settings') ? $cohort->setting : null;
         $allowedModes = $setting?->allowed_delivery_modes ?? 'both';
 
         $deliveryMode = $explicitDeliveryMode;
         if (! $deliveryMode) {
-            $deliveryMode = match ($allowedModes) {
-                'classroom_only' => MaterialShipment::MODE_CLASSROOM,
-                'shipping_only' => MaterialShipment::MODE_HOME_SHIPPING,
-                default => MaterialShipment::MODE_PENDING_CHOICE,
-            };
+            if ($matchedUniversity) {
+                $deliveryMode = MaterialShipment::MODE_CLASSROOM;
+            } else {
+                $deliveryMode = match ($allowedModes) {
+                    'classroom_only' => MaterialShipment::MODE_CLASSROOM,
+                    'shipping_only' => MaterialShipment::MODE_HOME_SHIPPING,
+                    default => MaterialShipment::MODE_PENDING_CHOICE,
+                };
+            }
         }
 
         $status = match ($deliveryMode) {
@@ -90,21 +101,33 @@ class MaterialDeliveryProvisionService
 
         $paidBy = ($setting?->shipping_payment_mode === 'student_pays') ? 'student' : 'sapius';
 
+        $attributes = [
+            'user_id' => $enrollment->user_id,
+            'curso_programado_id' => $cohort->id,
+            'package_preset_id' => $presetId,
+            'delivery_mode' => $deliveryMode,
+            'status' => $status,
+            'is_late_cutoff' => $isLateCutoff,
+            'confirmed_at' => $deliveryMode !== MaterialShipment::MODE_PENDING_CHOICE ? now() : null,
+            'paid_by' => $paidBy,
+        ];
+
+        if (Schema::hasColumn('material_shipments', 'university_name')) {
+            $attributes['university_name'] = $matchedUniversity?->name ?? ($rawUniversity ?: null);
+        }
+        if (Schema::hasColumn('material_shipments', 'yucatan_university_id')) {
+            $attributes['yucatan_university_id'] = $matchedUniversity?->id;
+        }
+        if (Schema::hasColumn('material_shipments', 'payment_settled')) {
+            $attributes['payment_settled'] = $paymentSettled;
+        }
+
         return MaterialShipment::query()->firstOrCreate(
             [
                 'inscripcion_id' => $enrollment->id,
                 'delivery_round_id' => $round->id,
             ],
-            [
-                'user_id' => $enrollment->user_id,
-                'curso_programado_id' => $cohort->id,
-                'package_preset_id' => $presetId,
-                'delivery_mode' => $deliveryMode,
-                'status' => $status,
-                'is_late_cutoff' => $isLateCutoff,
-                'confirmed_at' => $deliveryMode !== MaterialShipment::MODE_PENDING_CHOICE ? now() : null,
-                'paid_by' => $paidBy,
-            ]
+            $attributes
         );
     }
 }

@@ -469,6 +469,12 @@ class ScheduledCourseController extends Controller
                 'classroom_location' => ! empty($roundData['classroom_location']) ? trim((string) $roundData['classroom_location']) : null,
                 'is_active' => true,
             ];
+            if (Schema::hasColumn('cohort_delivery_rounds', 'tracking_available_date')) {
+                $attributes['tracking_available_date'] = ! empty($roundData['tracking_available_date']) ? $roundData['tracking_available_date'] : null;
+            }
+            if (Schema::hasColumn('cohort_delivery_rounds', 'auto_pickup_date')) {
+                $attributes['auto_pickup_date'] = ! empty($roundData['auto_pickup_date']) ? $roundData['auto_pickup_date'] : null;
+            }
 
             if ($roundId) {
                 $existing = CohortDeliveryRound::query()

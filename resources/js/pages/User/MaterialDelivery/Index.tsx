@@ -30,6 +30,17 @@ interface MexicanAddress {
     references?: string;
 }
 
+interface YucatanUniversityInfo {
+    id: number;
+    name: string;
+    short_name: string;
+    city: string;
+    delivery_point?: string | null;
+    planned_delivery_at?: string | null;
+    delivery_time_window?: string | null;
+    delivery_instructions?: string | null;
+}
+
 interface StudentShipment {
     id: number;
     course_title: string;
@@ -37,6 +48,7 @@ interface StudentShipment {
     round_title?: string | null;
     confirmation_deadline?: string | null;
     planned_shipping_date?: string | null;
+    tracking_available_date?: string | null;
     planned_classroom_date?: string | null;
     classroom_time_window?: string | null;
     classroom_location?: string | null;
@@ -44,6 +56,17 @@ interface StudentShipment {
     delivery_mode: 'home' | 'classroom' | 'none';
     status: string;
     is_late_cutoff: boolean;
+    payment_settled?: boolean;
+    docs_validated?: boolean;
+    disclaimer_accepted?: boolean;
+    university_name?: string | null;
+    is_yucatan_local?: boolean;
+    is_local_exception_shipping?: boolean;
+    yucatan_university?: YucatanUniversityInfo | null;
+    shipment_number?: number;
+    requires_shipping_payment?: boolean;
+    shipping_payment_amount?: number | null;
+    shipping_paid?: boolean;
     carrier?: string | null;
     tracking_number?: string | null;
     tracking_url?: string | null;
@@ -53,6 +76,11 @@ interface StudentShipment {
 interface Props {
     shipments: StudentShipment[];
     savedAddress?: MexicanAddress | null;
+    openpay?: {
+        merchantId?: string;
+        publicKey?: string;
+        sandbox?: boolean;
+    };
 }
 
 export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddress = null }: Props) {
@@ -88,6 +116,14 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
     });
 
     const [submittingId, setSubmittingId] = useState<number | null>(null);
+    const [disclaimerAccepted, setDisclaimerAccepted] = useState<Record<number, boolean>>(() => {
+        const init: Record<number, boolean> = {};
+        safeShipments.forEach((s) => {
+            init[s.id] = Boolean(s.disclaimer_accepted);
+        });
+        return init;
+    });
+    const [exceptionOpen, setExceptionOpen] = useState<Record<number, boolean>>({});
 
     const isEditable = (shipment: StudentShipment) =>
         !shipment.tracking_number &&
@@ -101,10 +137,16 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
         const mode = selectedModes[shipment.id] || 'home';
         const addr = addresses[shipment.id] || {};
 
+        const url =
+            shipment.is_yucatan_local && exceptionOpen[shipment.id]
+                ? `/alumno/envios/${shipment.id}/request-local-exception`
+                : `/alumno/envios/${shipment.id}/confirm`;
+
         router.post(
-            `/alumno/envios/${shipment.id}/confirm`,
+            url,
             {
                 delivery_mode: mode,
+                disclaimer_accepted: mode === 'home' ? Boolean(disclaimerAccepted[shipment.id]) : true,
                 ...(mode === 'home' ? addr : {}),
             },
             {
@@ -179,6 +221,12 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                                     <span>Envío previsto: {shipment.planned_shipping_date}</span>
                                                 </div>
                                             )}
+                                            {shipment.tracking_available_date && (
+                                                <div className="flex items-center gap-1.5">
+                                                    <CheckCircle2 className="h-3.5 w-3.5 text-blue-600" />
+                                                    <span>Rastreo disponible: {shipment.tracking_available_date}</span>
+                                                </div>
+                                            )}
                                             {shipment.planned_classroom_date && (
                                                 <div className="flex items-center gap-1.5">
                                                     <Calendar className="h-3.5 w-3.5 text-indigo-600" />
@@ -210,7 +258,62 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                             </div>
                                         )}
 
-                                        {editable ? (
+                                        {shipment.is_yucatan_local && !exceptionOpen[shipment.id] && !shipment.is_local_exception_shipping ? (
+                                            <div className="space-y-3 rounded-lg border border-indigo-200 bg-indigo-50/60 p-4 text-xs">
+                                                <div className="flex items-start gap-2.5">
+                                                    <School className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
+                                                    <div className="space-y-1">
+                                                        <p className="font-semibold text-indigo-950">
+                                                            Entrega personal en tu Universidad ({shipment.yucatan_university?.short_name || shipment.university_name})
+                                                        </p>
+                                                        {shipment.yucatan_university?.delivery_point && (
+                                                            <p className="text-indigo-900">
+                                                                Punto: <strong>{shipment.yucatan_university.delivery_point}</strong>
+                                                            </p>
+                                                        )}
+                                                        {shipment.yucatan_university?.delivery_time_window && (
+                                                            <p className="text-indigo-900">
+                                                                Horario: <strong>{shipment.yucatan_university.delivery_time_window}</strong>
+                                                            </p>
+                                                        )}
+                                                        {shipment.yucatan_university?.delivery_instructions && (
+                                                            <p className="text-indigo-800">{shipment.yucatan_university.delivery_instructions}</p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                {editable && (
+                                                    <div className="pt-1">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setExceptionOpen({ ...exceptionOpen, [shipment.id]: true });
+                                                                setSelectedModes({ ...selectedModes, [shipment.id]: 'home' });
+                                                            }}
+                                                            className="text-xs font-semibold text-indigo-700 underline hover:text-indigo-900"
+                                                        >
+                                                            ¿Resides actualmente fuera de Yucatán / municipio lejano y necesitas envío a domicilio (con costo)?
+                                                        </button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ) : null}
+
+                                        {shipment.requires_shipping_payment && (
+                                            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs space-y-2">
+                                                <p className="font-semibold text-amber-900">
+                                                    {shipment.shipment_number && shipment.shipment_number > 1
+                                                        ? 'Paquete devuelto a Mérida — Reenvío pendiente de pago'
+                                                        : 'Envío excepcional pendiente de pago'}
+                                                </p>
+                                                <p className="text-amber-800">
+                                                    {shipment.shipping_payment_amount
+                                                        ? `Cargo por envío de material: $${Number(shipment.shipping_payment_amount).toFixed(2)} MXN`
+                                                        : 'Tu solicitud está en cotización; en breve aparecerá el monto para cubrir tu envío.'}
+                                                </p>
+                                            </div>
+                                        )}
+
+                                        {(!shipment.is_yucatan_local || exceptionOpen[shipment.id] || shipment.is_local_exception_shipping) && editable ? (
                                             <form onSubmit={(e) => handleConfirm(e, shipment)} className="space-y-4">
                                                 <div className="space-y-2">
                                                     <Label className="text-xs font-semibold">Modalidad de entrega</Label>
@@ -364,6 +467,25 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                                                 className="mt-1 h-9 text-xs"
                                                             />
                                                         </div>
+                                                        <div className="sm:col-span-2 pt-2">
+                                                            <label className="flex items-start gap-2 text-xs text-foreground cursor-pointer">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    required
+                                                                    checked={Boolean(disclaimerAccepted[shipment.id])}
+                                                                    onChange={(e) =>
+                                                                        setDisclaimerAccepted({
+                                                                            ...disclaimerAccepted,
+                                                                            [shipment.id]: e.target.checked,
+                                                                        })
+                                                                    }
+                                                                    className="mt-0.5 h-4 w-4 rounded border-border"
+                                                                />
+                                                                <span>
+                                                                    Entiendo que debo estar pendiente del rastreo de mi guía; después de 2 intentos fallidos de entrega el paquete regresará al remitente en Mérida y cualquier reenvío correrá por mi cuenta.
+                                                                </span>
+                                                            </label>
+                                                        </div>
                                                     </div>
                                                 )}
 
@@ -379,7 +501,7 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                                     </Button>
                                                 </div>
                                             </form>
-                                        ) : (
+                                        ) : (!shipment.is_yucatan_local || shipment.is_local_exception_shipping) ? (
                                             <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4 text-xs">
                                                 <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
                                                 <div className="space-y-1">
@@ -410,7 +532,7 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                                     )}
                                                 </div>
                                             </div>
-                                        )}
+                                        ) : null}
                                     </CardContent>
                                 </Card>
                             );

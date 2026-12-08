@@ -4,6 +4,7 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\YucatanDeliveryUniversity;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,10 @@ class ProfileCompletionController extends Controller
     public function index($role = 'alumno')
     {
         $user = Auth::user();
+        YucatanDeliveryUniversity::ensureDefaultUniversitiesExist();
+        $yucatanUniversities = Schema::hasTable('yucatan_delivery_universities')
+            ? YucatanDeliveryUniversity::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'short_name', 'city'])
+            : [];
 
         return Inertia::render('User/Profile/CompleteProfile', [
             'user' => [
@@ -33,6 +38,7 @@ class ProfileCompletionController extends Controller
                 'avatar' => $user->foto ? '/alumno/users/image/'.basename($user->foto) : null,
             ],
             'role' => $role,
+            'yucatanUniversities' => $yucatanUniversities,
         ]);
     }
 

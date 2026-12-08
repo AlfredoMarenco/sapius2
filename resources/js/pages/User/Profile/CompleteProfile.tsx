@@ -40,9 +40,17 @@ interface UserProfile {
     is_validated?: boolean;
 }
 
+interface YucatanUniversity {
+    id: number;
+    name: string;
+    short_name: string;
+    city: string;
+}
+
 interface CompleteProfileProps {
     user: UserProfile;
     role: string;
+    yucatanUniversities?: YucatanUniversity[];
 }
 
 function getBaseFilename(path?: string | null): string {
@@ -53,13 +61,23 @@ return '';
     return path.split('/').pop() || path;
 }
 
-export default function CompleteProfile({ user }: CompleteProfileProps) {
+export default function CompleteProfile({ user, yucatanUniversities = [] }: CompleteProfileProps) {
     const [nombre, setNombre] = useState(user.first_name || '');
     const [apellido, setApellido] = useState(user.last_name || '');
     const [telefono, setTelefono] = useState(user.phone || '');
     const [folio, setFolio] = useState(user.folio || '');
     const [universidadProcedencia, setUniversidadProcedencia] = useState(
         user.university || '',
+    );
+    const isPresetUniversity = yucatanUniversities.some(
+        (u) => u.name === (user.university || ''),
+    );
+    const [selectedUniOption, setSelectedUniOption] = useState<string>(
+        !user.university
+            ? ''
+            : isPresetUniversity
+              ? user.university
+              : '__other__',
     );
     const [especialidad, setEspecialidad] = useState(user.specialty || '');
     const [fechaSustentacion, setFechaSustentacion] = useState(
@@ -251,14 +269,54 @@ export default function CompleteProfile({ user }: CompleteProfileProps) {
                                     <Label htmlFor="universidad">
                                         Universidad de Procedencia
                                     </Label>
-                                    <Input
-                                        id="universidad"
-                                        value={universidadProcedencia}
-                                        onChange={(e) =>
-                                            setUniversidadProcedencia(e.target.value)
-                                        }
-                                        placeholder="Ej. UNAM, UANL, UADY..."
-                                    />
+                                    {yucatanUniversities.length > 0 ? (
+                                        <div className="space-y-2">
+                                            <select
+                                                id="universidad"
+                                                value={selectedUniOption}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    setSelectedUniOption(val);
+                                                    if (val === '__other__') {
+                                                        if (isPresetUniversity) {
+                                                            setUniversidadProcedencia('');
+                                                        }
+                                                    } else {
+                                                        setUniversidadProcedencia(val);
+                                                    }
+                                                }}
+                                                className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+                                            >
+                                                <option value="">Selecciona tu universidad...</option>
+                                                {yucatanUniversities.map((u) => (
+                                                    <option key={u.id} value={u.name}>
+                                                        {u.name} ({u.city})
+                                                    </option>
+                                                ))}
+                                                <option value="__other__">
+                                                    Otra universidad (fuera de Yucatán)
+                                                </option>
+                                            </select>
+                                            {selectedUniOption === '__other__' && (
+                                                <Input
+                                                    value={universidadProcedencia}
+                                                    onChange={(e) =>
+                                                        setUniversidadProcedencia(e.target.value)
+                                                    }
+                                                    placeholder="Escribe el nombre de tu universidad (Ej. UNAM, UANL...)"
+                                                />
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <Input
+                                            id="universidad"
+                                            value={universidadProcedencia}
+                                            onChange={(e) =>
+                                                setUniversidadProcedencia(e.target.value)
+                                            }
+                                            placeholder="Ej. UNAM, UANL, UADY..."
+                                        />
+                                    )}
                                     {errors.universidad_procedencia && (
                                         <p className="text-xs text-red-500">
                                             {errors.universidad_procedencia}
