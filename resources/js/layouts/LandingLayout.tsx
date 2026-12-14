@@ -366,12 +366,26 @@ export default function LandingLayout({
                                     {footerPhone}
                                 </a>
                             </p>
-                            <p className="pt-0.5">
+                            <p className="pt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm">
+                                <Link
+                                    href="/terms/conditions"
+                                    className="text-white/95 underline underline-offset-4 transition-colors hover:text-[#FF6B52]"
+                                >
+                                    Términos y condiciones
+                                </Link>
+                                <span className="text-white/40">|</span>
                                 <Link
                                     href="/privacidad"
                                     className="text-white/95 underline underline-offset-4 transition-colors hover:text-[#FF6B52]"
                                 >
-                                    Aviso de privacidad
+                                    Política de privacidad
+                                </Link>
+                                <span className="text-white/40">|</span>
+                                <Link
+                                    href="/cookies"
+                                    className="text-white/95 underline underline-offset-4 transition-colors hover:text-[#FF6B52]"
+                                >
+                                    Política de cookies
                                 </Link>
                             </p>
                         </div>

@@ -3,7 +3,6 @@
 use App\Mail\AccountDeletedEmail;
 use App\Mail\SoporteTecnicoEmail;
 use App\Models\User;
-use App\Services\V2PilotUserService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -39,7 +38,7 @@ test('admin can inspect deletion summary for a student', function () {
         ->assertJsonPath('personal_data_summary', 'nombre y correo electrónico');
 });
 
-test('admin can permanently delete a student without enrollments, clean files, pilot list, and send ARCO email', function () {
+test('admin can permanently delete a student without enrollments, clean files, and send ARCO email', function () {
     $admin = $this->assignLegacyRole(User::factory()->create(), 'admin');
 
     $photoDir = storage_path('app/images/usuarios');
@@ -56,9 +55,6 @@ test('admin can permanently delete a student without enrollments, clean files, p
         'email' => 'jn4566660@gmail.com',
         'foto' => $photoName,
     ]), 'alumno');
-
-    V2PilotUserService::togglePilotUser($student->id);
-    expect(V2PilotUserService::isPilotUser($student->id))->toBeTrue();
 
     DB::table('user_strike_histories')->insert([
         'user_id' => $student->id,
@@ -88,7 +84,6 @@ test('admin can permanently delete a student without enrollments, clean files, p
     expect(DB::table('role_user')->where('user_id', $student->id)->count())->toBe(0);
     expect(DB::table('user_strike_histories')->where('user_id', $student->id)->count())->toBe(0);
     expect(DB::table('homework')->where('user_id', $student->id)->count())->toBe(0);
-    expect(V2PilotUserService::isPilotUser($student->id))->toBeFalse();
     expect(file_exists($photoDir.DIRECTORY_SEPARATOR.$photoName))->toBeFalse();
 
     Mail::assertSent(AccountDeletedEmail::class, function (AccountDeletedEmail $mail) {

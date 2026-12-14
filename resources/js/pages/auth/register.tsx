@@ -148,6 +148,36 @@ export default function Register() {
                                 />
                             )}
 
+                            <label className="flex items-start gap-2.5 text-xs text-[#101E33]/80 cursor-pointer select-none pt-1">
+                                <input
+                                    type="checkbox"
+                                    name="terms_accepted"
+                                    required
+                                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-navy focus:ring-brand-navy"
+                                />
+                                <span className="leading-relaxed">
+                                    Acepto los{' '}
+                                    <a
+                                        href="/terms/conditions"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-bold text-brand-navy underline underline-offset-2 hover:text-[#FF6B52]"
+                                    >
+                                        Términos y Condiciones
+                                    </a>{' '}
+                                    y la{' '}
+                                    <a
+                                        href="/privacidad"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-bold text-brand-navy underline underline-offset-2 hover:text-[#FF6B52]"
+                                    >
+                                        Política de Privacidad
+                                    </a>{' '}
+                                    de Sapius.
+                                </span>
+                            </label>
+
                             <Button
                                 type="submit"
                                 className="mt-2 h-14 rounded-2xl bg-brand-navy hover:bg-brand-navy/90 font-black uppercase tracking-widest text-xs shadow-xl shadow-brand-navy/20"

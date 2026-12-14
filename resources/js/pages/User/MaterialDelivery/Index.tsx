@@ -521,9 +521,9 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                                                 />
                                                             </div>
                                                         </div>
-                                                        <div className="flex items-center justify-between pt-1">
-                                                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-                                                                <Lock className="h-3 w-3" /> Pago seguro con OpenPay
+                                                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                                            <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                                                                <Lock className="h-3 w-3" /> Pago seguro con Openpay
                                                             </span>
                                                             <Button
                                                                 type="submit"
@@ -535,6 +535,19 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                                                     ? 'Procesando...'
                                                                     : `Confirmar pago $${Number(shipment.shipping_payment_amount).toFixed(2)} MXN`}
                                                             </Button>
+                                                        </div>
+                                                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-200/80 bg-[#EEF2FF] px-3 py-2 text-[11px] text-[#1E40AF]">
+                                                            <div className="flex items-center gap-2">
+                                                                <img src="/img/checkout/openpay.png" alt="Openpay" className="h-5 w-auto object-contain" />
+                                                                <img src="/img/checkout/security.png" alt="Seguridad 256 bits" className="h-5 w-auto object-contain" />
+                                                            </div>
+                                                            <span className="flex-1 min-w-[200px]">
+                                                                Tus pagos se realizan de forma segura con encriptación de 256 bits a través de <strong>Openpay</strong>. Al confirmar el pago aceptas los{' '}
+                                                                <a href="/terms/conditions" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                                                                    Términos y Condiciones
+                                                                </a>{' '}
+                                                                y autorizas a Openpay para procesar la transacción.
+                                                            </span>
                                                         </div>
                                                     </form>
                                                 )}

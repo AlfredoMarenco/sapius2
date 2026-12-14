@@ -113,32 +113,4 @@ Route::middleware(['auth', 'verified'])
         })->name('dashboard');
     });
 
-Route::get('/sso/v2-login', function (\Illuminate\Http\Request $request) {
-    $data = \App\Services\V2PilotUserService::verifySsoToken($request->query('token'));
-    if (! $data) {
-        return redirect('/login')->withErrors([
-            'username' => 'El enlace de redirección automática expiró. Inicia sesión nuevamente.',
-        ]);
-    }
-
-    $user = \App\Models\User::where('id', $data['uid'])->where('activo', 'si')->first();
-    if (! $user) {
-        return redirect('/login');
-    }
-
-    \Illuminate\Support\Facades\Auth::login($user);
-    $request->session()->regenerate();
-    if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'session_id')) {
-        $user->session_id = $request->session()->getId();
-        $user->save();
-    }
-
-    $target = (string) ($data['target'] ?? '/alumno');
-    if (! str_starts_with($target, '/') || str_starts_with($target, '//') || str_starts_with($target, '/\\')) {
-        $target = '/alumno';
-    }
-
-    return redirect($target);
-})->name('sso.v2-login');
-
 require __DIR__.'/settings.php';

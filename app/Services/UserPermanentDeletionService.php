@@ -323,8 +323,6 @@ class UserPermanentDeletionService
             DB::table('users')->where('id', $userId)->delete();
         });
 
-        V2PilotUserService::removePilotUser($userId);
-
         $filesDeleted = $this->deleteUserFiles($filesToDelete);
 
         $emailSent = false;

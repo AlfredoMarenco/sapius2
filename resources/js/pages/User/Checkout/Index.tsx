@@ -447,12 +447,61 @@ return;
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center gap-4 justify-center py-2 bg-neutral-50 dark:bg-black/20 rounded-md border border-neutral-100 dark:border-neutral-800">
-                                                <div className="font-bold text-xs uppercase tracking-wider text-neutral-400">Tarjetas soportadas:</div>
-                                                <div className="flex gap-2 text-xs">
-                                                    <span className="font-bold text-blue-600">Visa</span>
-                                                    <span className="font-bold text-orange-500">Mastercard</span>
-                                                    <span className="font-bold text-sky-500">Amex</span>
+                                            <div className="space-y-3 pt-1">
+                                                <div className="flex flex-col sm:flex-row items-center justify-center gap-4 py-3 px-4 bg-neutral-50 dark:bg-black/20 rounded-lg border border-neutral-100 dark:border-neutral-800">
+                                                    <img
+                                                        src="/img/checkout/cards1.png"
+                                                        alt="Tarjetas de crédito"
+                                                        className="h-9 w-auto object-contain"
+                                                    />
+                                                    <img
+                                                        src="/img/checkout/cards2.png"
+                                                        alt="Tarjetas de débito"
+                                                        className="h-9 w-auto object-contain"
+                                                    />
+                                                </div>
+
+                                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900/40 px-4 py-2.5">
+                                                    <img
+                                                        src="/img/checkout/openpay.png"
+                                                        alt="Openpay"
+                                                        className="h-7 w-auto object-contain"
+                                                    />
+                                                    <span className="text-xs text-neutral-600 dark:text-neutral-300 flex-1 min-w-[200px]">
+                                                        Transacciones realizadas vía <strong>Openpay</strong>. Tus pagos se realizan de forma segura con encriptación de 256 bits.
+                                                    </span>
+                                                    <img
+                                                        src="/img/checkout/security.png"
+                                                        alt="Seguridad 256 bits"
+                                                        className="h-7 w-auto object-contain"
+                                                    />
+                                                </div>
+
+                                                <div className="rounded-lg border border-blue-200 border-l-4 border-l-blue-600 bg-[#EEF2FF] p-3.5 text-xs text-[#1E40AF]">
+                                                    <p className="font-bold text-[#1E3A8A] mb-1">
+                                                        Aviso importante sobre pagos:
+                                                    </p>
+                                                    <p className="leading-relaxed">
+                                                        Todos los pagos realizados en esta plataforma se procesan de forma segura a través de la pasarela de pagos de <strong>Openpay</strong>. Al realizar una compra, aceptas los{' '}
+                                                        <a
+                                                            href="/terms/conditions"
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="font-semibold underline hover:text-[#1E3A8A]"
+                                                        >
+                                                            Términos y Condiciones de Sapius
+                                                        </a>
+                                                        , nuestra{' '}
+                                                        <a
+                                                            href="/privacidad"
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="font-semibold underline hover:text-[#1E3A8A]"
+                                                        >
+                                                            Política de Privacidad
+                                                        </a>{' '}
+                                                        y los términos y condiciones de Openpay, autorizando el uso de dicha pasarela para procesar tu transacción.
+                                                    </p>
                                                 </div>
                                             </div>
 

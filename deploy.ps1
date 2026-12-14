@@ -34,6 +34,11 @@ deploy_app() {
     if [ "$IS_V2" = "true" ]; then
         git update-index --assume-unchanged storage/app/public/.gitignore 2>/dev/null || true
     fi
+    for pdf in politica-sapius.pdf tyc.pdf; do
+        if [ -L "$APP_DIR/public/$pdf" ]; then
+            rm -f "$APP_DIR/public/$pdf"
+        fi
+    done
     git pull origin master
     COMPOSER_ALLOW_SUPERUSER=1 /usr/local/bin/ea-php83 /opt/cpanel/composer/bin/composer dump-autoload -o --no-interaction
 
@@ -47,7 +52,7 @@ deploy_app() {
         ln -sfn /home/wwsapi/SapiusProduction/storage/app/public "$APP_DIR/public/storage"
         mkdir -p "$APP_DIR/public/updates"
         ln -sfn /home/wwsapi/public_html/updates/detector "$APP_DIR/public/updates/detector"
-        for item in politica-sapius.pdf tyc.pdf CONTAJESS.pdf books docs; do
+        for item in CONTAJESS.pdf books docs; do
             if [ -e "/home/wwsapi/public_html/$item" ] && [ ! -e "$APP_DIR/public/$item" ]; then
                 ln -sfn "/home/wwsapi/public_html/$item" "$APP_DIR/public/$item"
             fi
