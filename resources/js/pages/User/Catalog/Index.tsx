@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+﻿import { Head, Link } from '@inertiajs/react';
 import { motion } from 'framer-motion';
 import {
     Search,
@@ -66,27 +66,27 @@ const TAB_CONFIG: Record<
     }
 > = {
     cursos: {
-        badge: 'Catálogo de Cursos',
+        badge: 'CatÃ¡logo de Cursos',
         headlinePrefix: 'Potencia tu',
-        headlineAccent: 'Futuro Académico',
+        headlineAccent: 'Futuro AcadÃ©mico',
         subtitle:
-            'Descubre cursos especializados de preparación diseñados por expertos para asegurar tu éxito profesional.',
+            'Descubre cursos especializados de preparaciÃ³n diseÃ±ados por expertos para asegurar tu Ã©xito profesional.',
         emptyLabel: 'No hay cursos disponibles',
     },
     guias: {
-        badge: 'Guías de Estudio',
+        badge: 'GuÃ­as de Estudio',
         headlinePrefix: 'Material',
         headlineAccent: 'Especializado Sapius',
         subtitle:
-            'Accede a nuestras guías de estudio estructuradas por especialistas para reforzar cada tema clave del examen.',
-        emptyLabel: 'No hay guías de estudio disponibles',
+            'Accede a nuestras guÃ­as de estudio estructuradas por especialistas para reforzar cada tema clave del examen.',
+        emptyLabel: 'No hay guÃ­as de estudio disponibles',
     },
     simuladores: {
         badge: 'Simuladores de Examen',
         headlinePrefix: 'Practica como en el',
         headlineAccent: 'Examen Real',
         subtitle:
-            'Entrena con simuladores cronometrados y retroalimentación detallada para dominar cada área evaluada.',
+            'Entrena con simuladores cronometrados y retroalimentaciÃ³n detallada para dominar cada Ã¡rea evaluada.',
         emptyLabel: 'No hay simuladores disponibles',
     },
 };
@@ -116,7 +116,7 @@ export default function Catalog({
         <>
             <Head title={title} />
 
-            <div className="mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6 lg:px-8">
+            <div className="w-full space-y-10 px-4 py-6 sm:px-6 lg:px-8">
                 {/* Navigation Tabs between /alumno/cursos, /alumno/guias, /alumno/simuladores */}
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
@@ -124,7 +124,7 @@ export default function Catalog({
                             {title}
                         </h2>
                         <p className="text-xs font-medium text-neutral-500">
-                            Explora los programas disponibles para inscripción inmediata
+                            Explora los programas disponibles para inscripciÃ³n inmediata
                         </p>
                     </div>
                     <div className="inline-flex rounded-2xl border border-neutral-200 bg-neutral-100/80 p-1">
@@ -148,7 +148,7 @@ export default function Catalog({
                             }`}
                         >
                             <FileText className="h-3.5 w-3.5" />
-                            Guías
+                            GuÃ­as
                         </Link>
                         <Link
                             href="/alumno/simuladores"
@@ -209,7 +209,7 @@ export default function Catalog({
                     <div className="group relative w-full md:w-96">
                         <Search className="absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-gray-400 transition-colors group-focus-within:text-brand-navy" />
                         <Input
-                            placeholder="Buscar en el catálogo..."
+                            placeholder="Buscar en el catÃ¡logo..."
                             className="h-14 rounded-2xl border-2 border-gray-100 pl-12 font-bold transition-all focus-visible:border-brand-navy focus-visible:ring-brand-navy"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
@@ -296,28 +296,28 @@ export default function Catalog({
                                         </h3>
                                         <p className="text-sm font-medium text-gray-500 italic">
                                             {stripHtml(course.description) ||
-                                                'Sin descripción disponible por el momento.'}
+                                                'Sin descripciÃ³n disponible por el momento.'}
                                         </p>
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             {course.is_asynchronous ? (
                                                 <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
-                                                    100% Asincrónico
+                                                    100% AsincrÃ³nico
                                                 </span>
                                             ) : (
                                                 <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold text-sky-700">
-                                                    Asesorías Zoom en vivo
+                                                    AsesorÃ­as Zoom en vivo
                                                 </span>
                                             )}
                                             {course.includes_physical_material && (
                                                 <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold text-teal-700">
-                                                    Incluye material físico
+                                                    Incluye material fÃ­sico
                                                 </span>
                                             )}
                                         </div>
                                         {course.msi?.enabled && (
                                             <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700">
                                                 <span>
-                                                    Hasta {course.msi.maxMonths} MSI · desde $
+                                                    Hasta {course.msi.maxMonths} MSI Â· desde $
                                                     {course.msi.minMonthlyAmount.toLocaleString('es-MX', {
                                                         minimumFractionDigits: 2,
                                                     })}
@@ -332,7 +332,7 @@ export default function Catalog({
                                         <div className="flex items-center gap-2">
                                             <Layers className="h-4 w-4 text-brand-blue" />
                                             <span className="text-[10px] font-black tracking-widest text-gray-400 uppercase">
-                                                {course.modules_count} Módulos
+                                                {course.modules_count} MÃ³dulos
                                             </span>
                                         </div>
                                         <div className="flex items-center gap-2">
@@ -366,7 +366,7 @@ export default function Catalog({
                                 {tabMeta.emptyLabel}
                             </h3>
                             <p className="font-medium text-gray-500 italic">
-                                Intenta ajustando los filtros de búsqueda o revisa otra sección del catálogo.
+                                Intenta ajustando los filtros de bÃºsqueda o revisa otra secciÃ³n del catÃ¡logo.
                             </p>
                         </div>
                     </div>
@@ -397,8 +397,8 @@ export default function Catalog({
                                 Soporte continuo
                             </h4>
                             <p className="text-xs font-medium text-gray-500">
-                                Nuestro equipo de expertos está siempre listo para resolver tus
-                                dudas académicas.
+                                Nuestro equipo de expertos estÃ¡ siempre listo para resolver tus
+                                dudas acadÃ©micas.
                             </p>
                         </div>
                     </div>
@@ -411,7 +411,7 @@ export default function Catalog({
                                 Pago Seguro
                             </h4>
                             <p className="text-xs font-medium text-gray-500">
-                                Transacciones protegidas con los más altos estándares de
+                                Transacciones protegidas con los mÃ¡s altos estÃ¡ndares de
                                 seguridad.
                             </p>
                         </div>
@@ -423,7 +423,7 @@ export default function Catalog({
 }
 
 Catalog.layout = (page: ReactElement<{ title?: string; activeTab?: string }>) => {
-    const title = page.props?.title || 'Catálogo';
+    const title = page.props?.title || 'CatÃ¡logo';
     const activeTab = page.props?.activeTab || 'cursos';
     const href =
         activeTab === 'guias'

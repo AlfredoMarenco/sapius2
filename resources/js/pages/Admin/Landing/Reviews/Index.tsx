@@ -1,4 +1,4 @@
-import AppLayout from '@/layouts/app-layout';
+﻿import AppLayout from '@/layouts/app-layout';
 import { Head, useForm, router } from '@inertiajs/react';
 import { Plus, Pencil, Trash2, Star, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -96,34 +96,34 @@ export default function Index({ reviews = [], courses = [] }: { reviews: Review[
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('¿Estás seguro de eliminar esta reseña?')) {
+        if (confirm('Â¿EstÃ¡s seguro de eliminar esta reseÃ±a?')) {
             destroy(`/admin/reviews/${id}`);
         }
     };
 
     return (
         <>
-            <Head title="Gestión de Reseñas" />
+            <Head title="GestiÃ³n de ReseÃ±as" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100">
-                            Administración de Reseñas y Testimonios
+                            AdministraciÃ³n de ReseÃ±as y Testimonios
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
-                            Aprueba, oculta o edita las opiniones enviadas por los alumnos para mostrarlas en la página principal.
+                            Aprueba, oculta o edita las opiniones enviadas por los alumnos para mostrarlas en la pÃ¡gina principal.
                         </p>
                     </div>
                     <Dialog open={isOpen} onOpenChange={(val) => { setIsOpen(val); if (!val) setIsEditing(null); }}>
                         <DialogTrigger asChild>
                             <Button size="sm" className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white px-4 text-xs sm:text-sm font-semibold shadow-xs self-start sm:self-auto">
-                                <Plus className="mr-2 h-4 w-4" /> Nueva Reseña
+                                <Plus className="mr-2 h-4 w-4" /> Nueva ReseÃ±a
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-[500px] rounded-xl">
                             <DialogHeader>
-                                <DialogTitle>{isEditing ? 'Editar Reseña' : 'Crear Nueva Reseña'}</DialogTitle>
+                                <DialogTitle>{isEditing ? 'Editar ReseÃ±a' : 'Crear Nueva ReseÃ±a'}</DialogTitle>
                             </DialogHeader>
                             <form onSubmit={handleSubmit} className="space-y-4 py-2">
                                 <div className="space-y-1.5">
@@ -132,13 +132,13 @@ export default function Index({ reviews = [], courses = [] }: { reviews: Review[
                                     {errors.user_name && <p className="text-xs text-red-500">{errors.user_name}</p>}
                                 </div>
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="content">Contenido de la reseña</Label>
+                                    <Label htmlFor="content">Contenido de la reseÃ±a</Label>
                                     <Textarea id="content" value={data.content} onChange={e => setData('content', e.target.value)} className="min-h-[100px] rounded-lg" required />
                                     {errors.content && <p className="text-xs text-red-500">{errors.content}</p>}
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="rating">Calificación (1-5)</Label>
+                                        <Label htmlFor="rating">CalificaciÃ³n (1-5)</Label>
                                         <Input id="rating" type="number" min="1" max="5" value={data.rating} onChange={e => setData('rating', parseInt(e.target.value))} className="h-9 rounded-lg" />
                                     </div>
                                     <div className="flex items-center gap-3 sm:pt-6">
@@ -162,7 +162,7 @@ export default function Index({ reviews = [], courses = [] }: { reviews: Review[
                 <div className="space-y-3 md:hidden">
                     {reviews.length === 0 ? (
                         <div className="rounded-xl border border-neutral-200/80 bg-white p-8 text-center text-xs text-neutral-400 dark:border-neutral-800 dark:bg-neutral-900">
-                            No hay reseñas registradas aún.
+                            No hay reseÃ±as registradas aÃºn.
                         </div>
                     ) : (
                         reviews.map((review) => (
@@ -186,7 +186,7 @@ export default function Index({ reviews = [], courses = [] }: { reviews: Review[
                                 </div>
                                 <p className="text-xs text-neutral-600 dark:text-neutral-300 line-clamp-3">{review.content}</p>
                                 <div className="flex items-center justify-between pt-2 border-t border-neutral-100 dark:border-neutral-800">
-                                    <span className="text-[11px] text-neutral-400">{review.created_at || '—'}</span>
+                                    <span className="text-[11px] text-neutral-400">{review.created_at || 'â€”'}</span>
                                     <div className="flex gap-1">
                                         <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg" onClick={() => handleEdit(review)}>
                                             <Pencil className="h-4 w-4 text-blue-600" />
@@ -206,7 +206,7 @@ export default function Index({ reviews = [], courses = [] }: { reviews: Review[
                         <TableHeader>
                             <TableRow className="bg-neutral-50/60">
                                 <TableHead>Estudiante</TableHead>
-                                <TableHead>Calificación</TableHead>
+                                <TableHead>CalificaciÃ³n</TableHead>
                                 <TableHead className="max-w-md">Comentario</TableHead>
                                 <TableHead>Visibilidad en Landing</TableHead>
                                 <TableHead>Fecha</TableHead>
@@ -217,7 +217,7 @@ export default function Index({ reviews = [], courses = [] }: { reviews: Review[
                             {reviews.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={6} className="text-center py-12 text-neutral-400">
-                                        No hay reseñas registradas aún.
+                                        No hay reseÃ±as registradas aÃºn.
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -256,7 +256,7 @@ export default function Index({ reviews = [], courses = [] }: { reviews: Review[
                                             </button>
                                         </TableCell>
                                         <TableCell className="text-xs text-neutral-500">
-                                            {review.created_at || '—'}
+                                            {review.created_at || 'â€”'}
                                         </TableCell>
                                         <TableCell className="text-right">
                                             <div className="flex justify-end gap-1">
@@ -280,7 +280,7 @@ export default function Index({ reviews = [], courses = [] }: { reviews: Review[
 }
 
 Index.layout = (page: React.ReactNode) => (
-    <AppLayout breadcrumbs={[{ title: 'Gestión Landing', href: '/admin/configuraciones' }, { title: 'Reseñas', href: '/admin/reviews' }]}>
+    <AppLayout breadcrumbs={[{ title: 'GestiÃ³n Landing', href: '/admin/configuraciones' }, { title: 'ReseÃ±as', href: '/admin/reviews' }]}>
         {page}
     </AppLayout>
 );

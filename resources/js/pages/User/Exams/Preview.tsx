@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
@@ -53,7 +53,7 @@ function formatTimeLimitHms(quiz: any): string {
 
     const raw = quiz.time_limit;
     if (!raw || raw === '0' || raw === '00:00:00') {
-        return 'Sin límite de tiempo';
+        return 'Sin lÃ­mite de tiempo';
     }
 
     const str = String(raw).trim();
@@ -63,7 +63,7 @@ function formatTimeLimitHms(quiz: any): string {
     }
     if (/^\d+$/.test(str)) {
         const mins = parseInt(str, 10);
-        if (mins <= 0) return 'Sin límite de tiempo';
+        if (mins <= 0) return 'Sin lÃ­mite de tiempo';
         const h = Math.floor(mins / 60)
             .toString()
             .padStart(2, '0');
@@ -119,12 +119,12 @@ export default function Preview({
                 className={`py-10 px-4 select-none ${isBlurred ? 'blur-xl pointer-events-none' : ''}`}
                 onContextMenu={(e) => e.preventDefault()}
             >
-                <div className="max-w-4xl mx-auto">
+                <div className="w-full px-2 sm:px-4 lg:px-6">
                     <Card className="shadow-lg border-t-4 border-t-indigo-500">
                         <CardHeader>
                             <div className="flex items-center justify-between gap-2">
                                 <Badge variant="outline" className="text-indigo-700 border-indigo-200 bg-indigo-50">
-                                    {quiz.type || 'Evaluación'}
+                                    {quiz.type || 'EvaluaciÃ³n'}
                                 </Badge>
                                 {typeof quiz.questions_count === 'number' && (
                                     <span className="text-xs font-semibold text-gray-500">
@@ -146,7 +146,7 @@ export default function Preview({
                                 <div className="flex items-center p-4 bg-gray-50 rounded-xl border border-gray-100">
                                     <Clock className="w-6 h-6 text-indigo-500 mr-3 shrink-0" />
                                     <div>
-                                        <p className="text-xs font-semibold text-gray-500 uppercase">Tiempo límite</p>
+                                        <p className="text-xs font-semibold text-gray-500 uppercase">Tiempo lÃ­mite</p>
                                         <p className="text-base font-bold font-mono text-gray-800">{formatTimeLimitHms(quiz)}</p>
                                     </div>
                                 </div>
@@ -170,7 +170,7 @@ export default function Preview({
                                 <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
                                     <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                                     <span>
-                                        <strong>Modo secuencial (estilo CENEVAL):</strong> Una vez que avances al siguiente reactivo no podrás regresar a preguntas anteriores.
+                                        <strong>Modo secuencial (estilo CENEVAL):</strong> Una vez que avances al siguiente reactivo no podrÃ¡s regresar a preguntas anteriores.
                                     </span>
                                 </div>
                             )}
@@ -203,7 +203,7 @@ export default function Preview({
                                                     Escala {normalizedType}
                                                 </Badge>
                                                 <CardTitle className="text-xl font-extrabold text-gray-900">
-                                                    Tu Último Resultado
+                                                    Tu Ãšltimo Resultado
                                                 </CardTitle>
                                             </CardHeader>
                                             <CardContent className="space-y-4">
@@ -246,31 +246,31 @@ export default function Preview({
                                                     {quiz.feedback_scope === 'none' ? (
                                                         <div className="inline-flex items-center gap-1.5 text-xs text-gray-600 bg-gray-100 px-3 py-1.5 rounded-full">
                                                             <Lock className="w-3.5 h-3.5" />
-                                                            Solo calificación (sin revisión de reactivos)
+                                                            Solo calificaciÃ³n (sin revisiÃ³n de reactivos)
                                                         </div>
                                                     ) : latestExam.feedback_available ? (
                                                         <>
                                                             <Link href={`/alumno/exams/${latestExam.id}/feedback`}>
                                                                 <Button className="bg-purple-600 hover:bg-purple-700 text-white">
                                                                     {latestExam.feedback_status === 'in_progress'
-                                                                        ? 'Continuar Retroalimentación'
-                                                                        : 'Ver Retroalimentación'}
+                                                                        ? 'Continuar RetroalimentaciÃ³n'
+                                                                        : 'Ver RetroalimentaciÃ³n'}
                                                                 </Button>
                                                             </Link>
                                                             <p className="text-[11px] text-gray-500">
                                                                 {latestExam.feedback_status === 'in_progress'
-                                                                    ? 'Tu sesión de revisión sigue activa.'
+                                                                    ? 'Tu sesiÃ³n de revisiÃ³n sigue activa.'
                                                                     : vigencia_formatted
-                                                                      ? `Al abrirla tendrás ${vigencia_formatted} para revisar tus reactivos.`
-                                                                      : 'Solo podrás visualizar la retroalimentación una vez.'}
+                                                                      ? `Al abrirla tendrÃ¡s ${vigencia_formatted} para revisar tus reactivos.`
+                                                                      : 'Solo podrÃ¡s visualizar la retroalimentaciÃ³n una vez.'}
                                                             </p>
                                                         </>
                                                     ) : (
                                                         <div className="inline-flex items-center gap-1.5 text-xs text-gray-600 bg-gray-100 px-3 py-1.5 rounded-full">
                                                             <Lock className="w-3.5 h-3.5" />
                                                             {latestExam.feedback_status === 'expired'
-                                                                ? 'Vigencia de retroalimentación concluida'
-                                                                : 'Retroalimentación ya visualizada'}
+                                                                ? 'Vigencia de retroalimentaciÃ³n concluida'
+                                                                : 'RetroalimentaciÃ³n ya visualizada'}
                                                         </div>
                                                     )}
                                                 </div>
@@ -296,13 +296,13 @@ export default function Preview({
                                                     <table className="w-full text-left border-collapse text-xs">
                                                         <thead>
                                                             <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
-                                                                <th className="py-2 px-3">{criteriaTable.columns?.[0] || 'Nivel / Área'}</th>
+                                                                <th className="py-2 px-3">{criteriaTable.columns?.[0] || 'Nivel / Ãrea'}</th>
                                                                 {normalizedType === 'ENARM' && (
-                                                                    <th className="py-2 px-2 text-center">{criteriaTable.columns?.[1] || 'Máximo'}</th>
+                                                                    <th className="py-2 px-2 text-center">{criteriaTable.columns?.[1] || 'MÃ¡ximo'}</th>
                                                                 )}
                                                                 <th className="py-2 px-3 text-right">
                                                                     {normalizedType === 'ENARM'
-                                                                        ? criteriaTable.columns?.[2] || 'Mínimo'
+                                                                        ? criteriaTable.columns?.[2] || 'MÃ­nimo'
                                                                         : criteriaTable.columns?.[1] || 'Puntaje'}
                                                                 </th>
                                                             </tr>
@@ -338,7 +338,7 @@ export default function Preview({
                                                     <th className="p-3 text-xs font-bold uppercase text-gray-600">Fecha</th>
                                                     <th className="p-3 text-xs font-bold uppercase text-gray-600">Aciertos</th>
                                                     <th className="p-3 text-xs font-bold uppercase text-gray-600">Puntaje</th>
-                                                    <th className="p-3 text-xs font-bold uppercase text-gray-600">Retroalimentación</th>
+                                                    <th className="p-3 text-xs font-bold uppercase text-gray-600">RetroalimentaciÃ³n</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -362,14 +362,14 @@ export default function Preview({
                                                                 {quiz.feedback_scope === 'none' ? (
                                                                     <span className="inline-flex items-center gap-1 text-xs text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
                                                                         <Lock className="w-3 h-3" />
-                                                                        Solo calificación
+                                                                        Solo calificaciÃ³n
                                                                     </span>
                                                                 ) : canViewFeedback ? (
                                                                     <Link
                                                                         href={`/alumno/exams/${exam.id}/feedback`}
                                                                         className="inline-flex items-center text-indigo-600 hover:text-indigo-800 font-semibold underline"
                                                                     >
-                                                                        Ver Retroalimentación
+                                                                        Ver RetroalimentaciÃ³n
                                                                     </Link>
                                                                 ) : (
                                                                     <span className="inline-flex items-center gap-1 text-xs text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
@@ -395,7 +395,7 @@ export default function Preview({
                             </Link>
                             {!isScheduleAvailable ? (
                                 <p className="text-amber-700 font-semibold text-sm flex items-center gap-1.5">
-                                    <Lock className="w-4 h-4" /> Evaluación fuera de periodo programado.
+                                    <Lock className="w-4 h-4" /> EvaluaciÃ³n fuera de periodo programado.
                                 </p>
                             ) : canTake ? (
                                 <Link href={`/alumno/exams/${quiz.id}/take/${enrollment_id}`}>
@@ -418,7 +418,7 @@ Preview.layout = (page: React.ReactNode) => (
     <AppLayout
         breadcrumbs={[
             { title: 'Inicio', href: '/alumno' },
-            { title: 'Previa de Evaluación', href: '#' },
+            { title: 'Previa de EvaluaciÃ³n', href: '#' },
         ]}
     >
         {page}

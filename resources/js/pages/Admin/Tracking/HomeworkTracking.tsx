@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 import { ChevronLeft, FileText, CheckCircle2, Clock, XCircle, AlertCircle, Layers } from 'lucide-react';
@@ -49,7 +49,7 @@ export default function HomeworkTracking({ cohort, student, modules, homeworks, 
         <>
             <Head title={`Seguimiento de Tareas - ${student.name}`} />
 
-            <div className="max-w-4xl mx-auto p-6 space-y-6">
+            <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6">
                 {/* Header */}
                 <div className="flex items-center gap-4">
                     <Link
@@ -88,7 +88,7 @@ export default function HomeworkTracking({ cohort, student, modules, homeworks, 
                     </div>
                 </div>
 
-                {/* Listado por Módulos y Clases */}
+                {/* Listado por MÃ³dulos y Clases */}
                 <div className="space-y-4">
                     {modules.map((modulo) => (
                         <div key={modulo.id} className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
@@ -104,7 +104,7 @@ export default function HomeworkTracking({ cohort, student, modules, homeworks, 
 
                             <div className="divide-y divide-border">
                                 {modulo.lessons.length === 0 ? (
-                                    <p className="p-4 text-xs text-muted-foreground">Sin lecciones en este módulo.</p>
+                                    <p className="p-4 text-xs text-muted-foreground">Sin lecciones en este mÃ³dulo.</p>
                                 ) : (
                                     modulo.lessons.map((lesson) => {
                                         const hw = homeworks[lesson.id];
@@ -117,7 +117,7 @@ export default function HomeworkTracking({ cohort, student, modules, homeworks, 
                                                         <p className="font-medium text-xs text-foreground">{lesson.title}</p>
                                                         {unlock && (
                                                             <p className="text-[11px] text-amber-600 font-medium mt-0.5">
-                                                                🔓 Desbloqueo manual activo
+                                                                ðŸ”“ Desbloqueo manual activo
                                                             </p>
                                                         )}
                                                     </div>

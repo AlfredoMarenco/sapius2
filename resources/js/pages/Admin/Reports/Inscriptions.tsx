@@ -1,4 +1,4 @@
-import AppLayout from '@/layouts/app-layout';
+﻿import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, Clock, CreditCard } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -29,7 +29,7 @@ export default function Inscriptions({ inscriptions }: InscriptionsProps) {
         <>
             <Head title="Reporte de Inscripciones" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
                 <div>
                     <Button asChild variant="ghost" size="sm" className="-ml-2 text-neutral-600 h-8">
                         <Link href="/admin/reports">
@@ -43,7 +43,7 @@ export default function Inscriptions({ inscriptions }: InscriptionsProps) {
                         Reporte Detallado de Inscripciones
                     </h1>
                     <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
-                        Historial de alumnos inscritos, referencias de pago y estado de validación.
+                        Historial de alumnos inscritos, referencias de pago y estado de validaciÃ³n.
                     </p>
                 </div>
 
@@ -59,7 +59,7 @@ export default function Inscriptions({ inscriptions }: InscriptionsProps) {
                                 <div className="flex items-start justify-between gap-2">
                                     <div className="min-w-0">
                                         <div className="font-semibold text-sm text-[#101E33] dark:text-neutral-100 truncate">
-                                            #{item.id} · {item.user_name}
+                                            #{item.id} Â· {item.user_name}
                                         </div>
                                         <div className="text-xs text-neutral-500 truncate">{item.user_email}</div>
                                     </div>
@@ -69,7 +69,7 @@ export default function Inscriptions({ inscriptions }: InscriptionsProps) {
                                 </div>
                                 <div className="text-xs space-y-0.5 text-neutral-600 dark:text-neutral-300">
                                     <div className="font-medium text-blue-600">{item.course_title}</div>
-                                    <div className="text-neutral-500">Ref: <span className="font-mono">{item.reference}</span> · {item.payment_type || 'N/A'}</div>
+                                    <div className="text-neutral-500">Ref: <span className="font-mono">{item.reference}</span> Â· {item.payment_type || 'N/A'}</div>
                                 </div>
                                 <div className="flex items-center justify-between pt-2 border-t border-neutral-100 dark:border-neutral-800">
                                     <span className="text-[11px] text-neutral-400">{item.created_at}</span>

@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+﻿import { Head, Link } from '@inertiajs/react';
 import { 
     BookOpen, 
     Users, 
@@ -76,7 +76,7 @@ export default function Dashboard({ cohorts, stats }: Props) {
         <>
             <Head title="Panel de Control - Administrador" />
             
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
                 {/* Encabezado */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
@@ -84,7 +84,7 @@ export default function Dashboard({ cohorts, stats }: Props) {
                             Panel de Control
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
-                            Supervisión general del sistema, cohortes activas y gestión académica.
+                            SupervisiÃ³n general del sistema, cohortes activas y gestiÃ³n acadÃ©mica.
                         </p>
                     </div>
 
@@ -99,7 +99,7 @@ export default function Dashboard({ cohorts, stats }: Props) {
                     </div>
                 </div>
 
-                {/* Tarjetas de Métricas Reales */}
+                {/* Tarjetas de MÃ©tricas Reales */}
                 <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                     {statsItems.map((stat) => (
                         <div
@@ -119,7 +119,7 @@ export default function Dashboard({ cohorts, stats }: Props) {
                     ))}
                 </div>
 
-                {/* Sección de Cursos Activos / Generaciones en Curso (Réplica de admin.home) */}
+                {/* SecciÃ³n de Cursos Activos / Generaciones en Curso (RÃ©plica de admin.home) */}
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -140,7 +140,7 @@ export default function Dashboard({ cohorts, stats }: Props) {
                         <div className="rounded-xl border border-dashed border-neutral-200 bg-white p-10 text-center text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900">
                             <GraduationCap className="mx-auto size-10 opacity-40 mb-2.5" />
                             <p className="text-sm font-semibold text-[#101E33] dark:text-neutral-100">No hay cohortes activas en este momento</p>
-                            <p className="text-xs mt-1">Crea una nueva programación en el módulo de Cursos.</p>
+                            <p className="text-xs mt-1">Crea una nueva programaciÃ³n en el mÃ³dulo de Cursos.</p>
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -191,11 +191,11 @@ export default function Dashboard({ cohorts, stats }: Props) {
                                                 const hasGuia = haystack.includes('guia');
                                                 const typeLabel =
                                                     hasSim && hasGuia
-                                                        ? 'Simulador + Guía'
+                                                        ? 'Simulador + GuÃ­a'
                                                         : hasSim
                                                           ? 'Simulador'
                                                           : hasGuia
-                                                            ? 'Guía'
+                                                            ? 'GuÃ­a'
                                                             : 'Curso';
 
                                                 const months = [
@@ -239,7 +239,7 @@ export default function Dashboard({ cohorts, stats }: Props) {
                                         </div>
                                     </div>
 
-                                    {/* Contenido de la tarjeta: Título y descripción completos sin truncar */}
+                                    {/* Contenido de la tarjeta: TÃ­tulo y descripciÃ³n completos sin truncar */}
                                     <div className="flex flex-1 flex-col p-5">
                                         <div className="mb-2">
                                             <span className="inline-block rounded-md bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600 truncate max-w-full dark:bg-neutral-800 dark:text-neutral-300">
@@ -252,7 +252,7 @@ export default function Dashboard({ cohorts, stats }: Props) {
                                             {cohort.course?.title || 'Curso Programado'}
                                         </h3>
                                         
-                                        {/* Descripción completa con formato de texto enriquecido (negritas, cursivas, listas, párrafos y saltos de línea) */}
+                                        {/* DescripciÃ³n completa con formato de texto enriquecido (negritas, cursivas, listas, pÃ¡rrafos y saltos de lÃ­nea) */}
                                         <div className="mt-2.5 flex-1">
                                             {cohort.course?.description ? (
                                                 <div 
@@ -261,7 +261,7 @@ export default function Dashboard({ cohorts, stats }: Props) {
                                                 />
                                             ) : (
                                                 <p className="text-xs text-slate-400 italic">
-                                                    Sin descripción registrada para este curso.
+                                                    Sin descripciÃ³n registrada para este curso.
                                                 </p>
                                             )}
                                         </div>
@@ -279,14 +279,14 @@ export default function Dashboard({ cohorts, stats }: Props) {
                                             </div>
                                         </div>
 
-                                        {/* Botones de acción directa */}
+                                        {/* Botones de acciÃ³n directa */}
                                         <div className="mt-4 flex items-center gap-2">
                                             <Link
                                                 href={`/admin/curso/${cohort.id}`}
                                                 className="flex-1 inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[#101E33] px-3 text-xs font-bold text-white hover:bg-[#192B47] transition-all shadow-xs"
                                             >
                                                 <Users className="size-3.5" />
-                                                Gestión de Alumnos
+                                                GestiÃ³n de Alumnos
                                             </Link>
                                             <a
                                                 href={`/admin/exportAllResults/${cohort.id}`}

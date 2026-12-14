@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+﻿import { Head, router } from '@inertiajs/react';
 import {
     ArrowDown,
     ArrowUp,
@@ -50,17 +50,17 @@ interface Props {
 }
 
 const AREA_LABELS: Record<MiniTestArea, string> = {
-    nutricion: 'EGEL Nutrición',
+    nutricion: 'EGEL NutriciÃ³n',
     medicina: 'EGEL Medicina',
     otro: 'Otro CENEVAL',
-    general: 'General (todas las áreas)',
+    general: 'General (todas las Ã¡reas)',
 };
 
 const PURCHASE_MODE_LABELS: Record<MiniTestPurchaseMode, string> = {
     buy: 'Compra directa (Checkout si hay cohorte, respaldo WhatsApp)',
     presale: 'Preventa (WhatsApp directo)',
     waitlist: 'Lista de espera (WhatsApp directo)',
-    whatsapp: 'Solo orientación por WhatsApp',
+    whatsapp: 'Solo orientaciÃ³n por WhatsApp',
 };
 
 function normalizeWeightsMap(
@@ -212,7 +212,7 @@ export function MiniTestConfigManager({
         }
 
         if (activeRecommendationsCount === 0) {
-            toast.error('Debes dejar al menos una tarjeta de recomendación activa.');
+            toast.error('Debes dejar al menos una tarjeta de recomendaciÃ³n activa.');
             return;
         }
 
@@ -237,7 +237,7 @@ export function MiniTestConfigManager({
     const handleReset = () => {
         if (
             !confirm(
-                '¿Restaurar todas las preguntas, pesos y tarjetas de recomendación a los valores originales de Sapius? Se perderán tus cambios personalizados.',
+                'Â¿Restaurar todas las preguntas, pesos y tarjetas de recomendaciÃ³n a los valores originales de Sapius? Se perderÃ¡n tus cambios personalizados.',
             )
         ) {
             return;
@@ -253,7 +253,7 @@ export function MiniTestConfigManager({
                     toast.success('Mini-Test restaurado a los valores originales.');
                 },
                 onError: () => {
-                    toast.error('No se pudo restaurar la configuración.');
+                    toast.error('No se pudo restaurar la configuraciÃ³n.');
                 },
                 onFinish: () => setResetting(false),
             },
@@ -274,14 +274,14 @@ export function MiniTestConfigManager({
             options: [
                 {
                     id: 'opcion_1',
-                    label: 'Primera opción',
-                    helper: 'Descripción breve para orientar al alumno.',
+                    label: 'Primera opciÃ³n',
+                    helper: 'DescripciÃ³n breve para orientar al alumno.',
                     areaFilter: null,
                     weights: defaultRecId ? { [defaultRecId]: 2 } : {},
                 },
                 {
                     id: 'opcion_2',
-                    label: 'Segunda opción',
+                    label: 'Segunda opciÃ³n',
                     helper: 'Otra alternativa de estudio.',
                     areaFilter: null,
                     weights: {},
@@ -348,7 +348,7 @@ export function MiniTestConfigManager({
         );
         const newOpt: MiniTestOption = {
             id: newOptId,
-            label: `Opción ${question.options.length + 1}`,
+            label: `OpciÃ³n ${question.options.length + 1}`,
             helper: '',
             areaFilter: null,
             weights: {},
@@ -377,7 +377,7 @@ export function MiniTestConfigManager({
     const deleteOption = (qIndex: number, oIndex: number) => {
         const question = draft.questions[qIndex];
         if (!question || question.options.length <= 1) {
-            toast.error('Cada pregunta debe tener al menos una opción.');
+            toast.error('Cada pregunta debe tener al menos una opciÃ³n.');
             return;
         }
 
@@ -418,12 +418,12 @@ export function MiniTestConfigManager({
             area: areaFilterTab === 'all' ? 'nutricion' : areaFilterTab,
             priority: draft.recommendations.length + 1,
             active: true,
-            badge: 'Nueva Recomendación Sapius',
+            badge: 'Nueva RecomendaciÃ³n Sapius',
             title: 'Nuevo Programa Recomendado',
             price: '$999 MXN',
             oldPrice: '',
             paymentNote: 'Un solo pago',
-            summary: 'Descripción breve de por qué este programa es ideal para el alumno.',
+            summary: 'DescripciÃ³n breve de por quÃ© este programa es ideal para el alumno.',
             includes: [
                 'Acceso completo en plataforma Sapius',
                 'Material de estudio y reactivos actualizados',
@@ -433,7 +433,7 @@ export function MiniTestConfigManager({
             purchaseMode: 'buy',
             scheduledCourseId: null,
             whatsappMessage:
-                'Hola Sapius, hice el Mini-Test y me interesa obtener información sobre el Nuevo Programa Recomendado.',
+                'Hola Sapius, hice el Mini-Test y me interesa obtener informaciÃ³n sobre el Nuevo Programa Recomendado.',
         };
 
         setDraft((prev) => ({
@@ -478,13 +478,13 @@ export function MiniTestConfigManager({
 
     const deleteRecommendation = (recId: string) => {
         if (draft.recommendations.length <= 1) {
-            toast.error('Debe haber al menos una tarjeta de recomendación.');
+            toast.error('Debe haber al menos una tarjeta de recomendaciÃ³n.');
             return;
         }
 
         if (
             !confirm(
-                '¿Eliminar esta tarjeta de recomendación? También se limpiará de los pesos asignados en las opciones.',
+                'Â¿Eliminar esta tarjeta de recomendaciÃ³n? TambiÃ©n se limpiarÃ¡ de los pesos asignados en las opciones.',
             )
         ) {
             return;
@@ -529,7 +529,7 @@ export function MiniTestConfigManager({
                         )}
                     </div>
                     <p className="text-sm text-neutral-500 mt-0.5">
-                        Administra cuántas preguntas se muestran ({activeQuestionsCount} activas), sus opciones, puntos de afinidad y las {activeRecommendationsCount} tarjetas de recomendación sugeridas.
+                        Administra cuÃ¡ntas preguntas se muestran ({activeQuestionsCount} activas), sus opciones, puntos de afinidad y las {activeRecommendationsCount} tarjetas de recomendaciÃ³n sugeridas.
                     </p>
                 </div>
 
@@ -572,10 +572,10 @@ export function MiniTestConfigManager({
                 <Sparkles className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                     <p className="font-semibold">
-                        ¿Cómo decide el test qué sugerir al alumno?
+                        Â¿CÃ³mo decide el test quÃ© sugerir al alumno?
                     </p>
                     <p className="text-xs leading-relaxed text-blue-900/90">
-                        Cada opción elegida puede <strong>filtrar el área</strong> (Nutrición, Medicina u Otro) y <strong>sumar puntos de afinidad</strong> hacia una o más tarjetas de recomendación. Al terminar todas las preguntas activas (sean 3, 6 o 10), el sistema sugiere la tarjeta de esa área que acumuló más puntos. Puedes usar <strong>Vista Previa en Vivo</strong> para probar tu flujo antes de guardar.
+                        Cada opciÃ³n elegida puede <strong>filtrar el Ã¡rea</strong> (NutriciÃ³n, Medicina u Otro) y <strong>sumar puntos de afinidad</strong> hacia una o mÃ¡s tarjetas de recomendaciÃ³n. Al terminar todas las preguntas activas (sean 3, 6 o 10), el sistema sugiere la tarjeta de esa Ã¡rea que acumulÃ³ mÃ¡s puntos. Puedes usar <strong>Vista Previa en Vivo</strong> para probar tu flujo antes de guardar.
                     </p>
                 </div>
             </div>
@@ -588,7 +588,7 @@ export function MiniTestConfigManager({
                         </TabsTrigger>
                         <TabsTrigger value="recommendations" className="flex items-center gap-2">
                             <Sparkles className="w-4 h-4" />
-                            Tarjetas de Recomendación ({activeRecommendationsCount}/{draft.recommendations.length})
+                            Tarjetas de RecomendaciÃ³n ({activeRecommendationsCount}/{draft.recommendations.length})
                         </TabsTrigger>
                         <TabsTrigger value="header" className="flex items-center gap-2">
                             Encabezado del Modal
@@ -658,10 +658,10 @@ export function MiniTestConfigManager({
                                                         #{qIndex + 1}
                                                     </Badge>
                                                     <span className="font-semibold text-sm sm:text-base text-neutral-900 dark:text-neutral-100 truncate">
-                                                        {question.title || 'Pregunta sin título'}
+                                                        {question.title || 'Pregunta sin tÃ­tulo'}
                                                     </span>
                                                     <Badge variant="secondary" className="text-[11px] shrink-0">
-                                                        {question.options.length} {question.options.length === 1 ? 'opción' : 'opciones'}
+                                                        {question.options.length} {question.options.length === 1 ? 'opciÃ³n' : 'opciones'}
                                                     </Badge>
                                                 </button>
 
@@ -727,7 +727,7 @@ export function MiniTestConfigManager({
                                                             updateQuestion(qIndex, { title: e.target.value })
                                                         }
                                                         className="mt-1 font-semibold"
-                                                        placeholder="Ej. ¿Qué examen vas a presentar?"
+                                                        placeholder="Ej. Â¿QuÃ© examen vas a presentar?"
                                                     />
                                                 </div>
 
@@ -743,7 +743,7 @@ export function MiniTestConfigManager({
                                                 className="h-8 text-xs flex items-center gap-1.5"
                                             >
                                                 <Plus className="w-3.5 h-3.5" />
-                                                Agregar opción
+                                                Agregar opciÃ³n
                                             </Button>
                                         </div>
 
@@ -765,7 +765,7 @@ export function MiniTestConfigManager({
                                                         <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
                                                             <div className="md:col-span-5">
                                                                 <Label className="text-xs text-neutral-500">
-                                                                    Texto de la opción
+                                                                    Texto de la opciÃ³n
                                                                 </Label>
                                                                 <Input
                                                                     value={option.label}
@@ -780,7 +780,7 @@ export function MiniTestConfigManager({
 
                                                             <div className="md:col-span-4">
                                                                 <Label className="text-xs text-neutral-500">
-                                                                    Subtítulo de ayuda (opcional)
+                                                                    SubtÃ­tulo de ayuda (opcional)
                                                                 </Label>
                                                                 <Input
                                                                     value={option.helper ?? ''}
@@ -790,13 +790,13 @@ export function MiniTestConfigManager({
                                                                         })
                                                                     }
                                                                     className="mt-1 bg-white"
-                                                                    placeholder="Texto descriptivo debajo de la opción"
+                                                                    placeholder="Texto descriptivo debajo de la opciÃ³n"
                                                                 />
                                                             </div>
 
                                                             <div className="md:col-span-2">
                                                                 <Label className="text-xs text-neutral-500">
-                                                                    Filtro de Área
+                                                                    Filtro de Ãrea
                                                                 </Label>
                                                                 <select
                                                                     value={option.areaFilter ?? ''}
@@ -807,8 +807,8 @@ export function MiniTestConfigManager({
                                                                     }
                                                                     className="mt-1 flex h-9 w-full rounded-md border border-input bg-white px-2.5 py-1 text-xs shadow-xs"
                                                                 >
-                                                                    <option value="">Sin filtro de área</option>
-                                                                    <option value="nutricion">EGEL Nutrición</option>
+                                                                    <option value="">Sin filtro de Ã¡rea</option>
+                                                                    <option value="nutricion">EGEL NutriciÃ³n</option>
                                                                     <option value="medicina">EGEL Medicina</option>
                                                                     <option value="otro">Otro CENEVAL</option>
                                                                 </select>
@@ -821,7 +821,7 @@ export function MiniTestConfigManager({
                                                                     size="icon"
                                                                     onClick={() => deleteOption(qIndex, oIndex)}
                                                                     className="h-8 w-8 text-red-500 hover:text-red-700 hover:bg-red-50"
-                                                                    title="Eliminar opción"
+                                                                    title="Eliminar opciÃ³n"
                                                                 >
                                                                     <Trash2 className="w-4 h-4" />
                                                                 </Button>
@@ -861,7 +861,7 @@ export function MiniTestConfigManager({
                                                                                     className="ml-0.5 text-neutral-500 hover:text-red-600 font-bold"
                                                                                     title="Quitar puntos"
                                                                                 >
-                                                                                    ×
+                                                                                    Ã—
                                                                                 </button>
                                                                             </span>
                                                                         );
@@ -936,7 +936,7 @@ export function MiniTestConfigManager({
                         </div>
                     </TabsContent>
 
-                    {/* TAB 2: TARJETAS DE RECOMENDACIÓN */}
+                    {/* TAB 2: TARJETAS DE RECOMENDACIÃ“N */}
                     <TabsContent value="recommendations" className="space-y-4">
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -983,7 +983,7 @@ export function MiniTestConfigManager({
                                     className="flex items-center gap-2 self-start"
                                 >
                                     <Plus className="w-4 h-4" />
-                                    Nueva Tarjeta de Recomendación
+                                    Nueva Tarjeta de RecomendaciÃ³n
                                 </Button>
                             </div>
                         </div>
@@ -1074,7 +1074,7 @@ export function MiniTestConfigManager({
                                             <CardContent className="pt-5 space-y-5">
                                         <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
                                             <div className="md:col-span-5">
-                                                <Label className="text-xs">Título de la Tarjeta</Label>
+                                                <Label className="text-xs">TÃ­tulo de la Tarjeta</Label>
                                                 <Input
                                                     value={rec.title}
                                                     onChange={(e) =>
@@ -1098,7 +1098,7 @@ export function MiniTestConfigManager({
                                                 />
                                             </div>
                                             <div className="md:col-span-2">
-                                                <Label className="text-xs">Área</Label>
+                                                <Label className="text-xs">Ãrea</Label>
                                                 <select
                                                     value={rec.area}
                                                     onChange={(e) =>
@@ -1190,10 +1190,10 @@ export function MiniTestConfigManager({
                                             />
                                         </div>
 
-                                        {/* Lista ¿Qué incluye? */}
+                                        {/* Lista Â¿QuÃ© incluye? */}
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between">
-                                                <Label className="text-xs">Lista de beneficios (¿Qué incluye?)</Label>
+                                                <Label className="text-xs">Lista de beneficios (Â¿QuÃ© incluye?)</Label>
                                                 <Button
                                                     type="button"
                                                     size="sm"
@@ -1242,15 +1242,15 @@ export function MiniTestConfigManager({
                                             </div>
                                         </div>
 
-                                        {/* Conversión / Checkout / WhatsApp */}
+                                        {/* ConversiÃ³n / Checkout / WhatsApp */}
                                         <div className="rounded-xl bg-neutral-50 border border-neutral-200 p-4 space-y-4">
                                             <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-600">
-                                                Acción de compra e inscripción
+                                                AcciÃ³n de compra e inscripciÃ³n
                                             </h4>
 
                                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                                 <div>
-                                                    <Label className="text-xs">Modo del botón principal</Label>
+                                                    <Label className="text-xs">Modo del botÃ³n principal</Label>
                                                     <select
                                                         value={rec.purchaseMode}
                                                         onChange={(e) =>
@@ -1272,7 +1272,7 @@ export function MiniTestConfigManager({
 
                                                 <div>
                                                     <Label className="text-xs">
-                                                        Curso Programado específico (opcional)
+                                                        Curso Programado especÃ­fico (opcional)
                                                     </Label>
                                                     <select
                                                         value={rec.scheduledCourseId ?? ''}
@@ -1286,11 +1286,11 @@ export function MiniTestConfigManager({
                                                         className="mt-1 flex h-9 w-full rounded-md border border-input bg-white px-2.5 py-1 text-xs shadow-xs"
                                                     >
                                                         <option value="">
-                                                            Buscar automáticamente por palabras clave
+                                                            Buscar automÃ¡ticamente por palabras clave
                                                         </option>
                                                         {scheduledCourses.map((sc) => (
                                                             <option key={sc.id} value={sc.id}>
-                                                                #{sc.id} · {sc.course_title} ({sc.identificador || 'Cohorte'}) — ${sc.precio ?? 0} MXN
+                                                                #{sc.id} Â· {sc.course_title} ({sc.identificador || 'Cohorte'}) â€” ${sc.precio ?? 0} MXN
                                                             </option>
                                                         ))}
                                                     </select>
@@ -1298,7 +1298,7 @@ export function MiniTestConfigManager({
 
                                                 <div>
                                                     <Label className="text-xs">
-                                                        Palabras clave para coincidencia automática (separadas por coma)
+                                                        Palabras clave para coincidencia automÃ¡tica (separadas por coma)
                                                     </Label>
                                                     <Input
                                                         value={rec.keywords.join(', ')}
@@ -1334,7 +1334,7 @@ export function MiniTestConfigManager({
 
                                             <div>
                                                 <Label className="text-xs">
-                                                    Mensaje prellenado de WhatsApp (usado en botón verde y como respaldo si no hay cohorte)
+                                                    Mensaje prellenado de WhatsApp (usado en botÃ³n verde y como respaldo si no hay cohorte)
                                                 </Label>
                                                 <Textarea
                                                     value={rec.whatsappMessage}
@@ -1362,7 +1362,7 @@ export function MiniTestConfigManager({
                             <CardHeader>
                                 <CardTitle>Textos Generales del Modal</CardTitle>
                                 <CardDescription>
-                                    Personaliza la cabecera que aparece al abrir el Mini-Test desde cualquier página pública.
+                                    Personaliza la cabecera que aparece al abrir el Mini-Test desde cualquier pÃ¡gina pÃºblica.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4 max-w-2xl">
@@ -1381,7 +1381,7 @@ export function MiniTestConfigManager({
                                     />
                                 </div>
                                 <div>
-                                    <Label htmlFor="header-title">Título principal del Modal</Label>
+                                    <Label htmlFor="header-title">TÃ­tulo principal del Modal</Label>
                                     <Input
                                         id="header-title"
                                         value={draft.header.title}
@@ -1395,7 +1395,7 @@ export function MiniTestConfigManager({
                                     />
                                 </div>
                                 <div>
-                                    <Label htmlFor="header-subtitle">Subtítulo al mostrar resultado</Label>
+                                    <Label htmlFor="header-subtitle">SubtÃ­tulo al mostrar resultado</Label>
                                     <Input
                                         id="header-subtitle"
                                         value={draft.header.resultSubtitle}
@@ -1434,15 +1434,15 @@ export default function MiniTestAdminPage({
 }: Props) {
     return (
         <>
-            <Head title="Mini-Test Vocacional - Configuración Landing" />
+            <Head title="Mini-Test Vocacional - ConfiguraciÃ³n Landing" />
 
-            <div className="p-6 max-w-7xl mx-auto space-y-6">
+            <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
                         Configuraciones de Landing
                     </h1>
                     <p className="text-sm text-neutral-500 mt-1">
-                        Personaliza las preguntas, opciones y tarjetas de recomendación del Mini-Test Vocacional.
+                        Personaliza las preguntas, opciones y tarjetas de recomendaciÃ³n del Mini-Test Vocacional.
                     </p>
                 </div>
 

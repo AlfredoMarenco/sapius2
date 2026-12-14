@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
@@ -89,7 +89,7 @@ export default function Progress({ scheduled, enrollment_id, modules = [], compl
             <Watermark />
 
             <div
-                className={`max-w-4xl mx-auto p-6 space-y-6 select-none ${isBlurred ? 'blur-xl pointer-events-none' : ''}`}
+                className={`w-full p-4 sm:p-6 lg:p-8 space-y-6 select-none ${isBlurred ? 'blur-xl pointer-events-none' : ''}`}
                 onContextMenu={(e) => e.preventDefault()}
             >
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -110,7 +110,7 @@ export default function Progress({ scheduled, enrollment_id, modules = [], compl
                                 <span className="text-xs text-muted-foreground">{scheduled.title}</span>
                             </div>
                             <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
-                                Mi Progreso Académico
+                                Mi Progreso AcadÃ©mico
                             </h1>
                         </div>
                     </div>
@@ -174,7 +174,7 @@ export default function Progress({ scheduled, enrollment_id, modules = [], compl
                                                     <p className="text-xs font-semibold text-foreground">{qz.title}</p>
                                                     <p className="text-[11px] text-muted-foreground">
                                                         {qz.exam
-                                                            ? `${qz.exam.finalizado === 'si' ? 'Finalizado' : 'En progreso'} · ${qz.exam.score} pts (${qz.exam.total_correctas}/${qz.exam.total_preguntas})`
+                                                            ? `${qz.exam.finalizado === 'si' ? 'Finalizado' : 'En progreso'} Â· ${qz.exam.score} pts (${qz.exam.total_correctas}/${qz.exam.total_preguntas})`
                                                             : 'Sin presentar'}
                                                     </p>
                                                 </div>
@@ -183,7 +183,7 @@ export default function Progress({ scheduled, enrollment_id, modules = [], compl
                                                 href={`/alumno/exams/${qz.id}/preview?enrollment_id=${enrollment_id}`}
                                                 className="text-xs font-semibold text-indigo-600 hover:underline"
                                             >
-                                                Ver evaluación
+                                                Ver evaluaciÃ³n
                                             </Link>
                                         </div>
                                     ))}
@@ -192,7 +192,7 @@ export default function Progress({ scheduled, enrollment_id, modules = [], compl
 
                             <div className="divide-y divide-border">
                                 {modulo.lessons.length === 0 ? (
-                                    <p className="p-4 text-xs text-muted-foreground">Sin lecciones en este módulo.</p>
+                                    <p className="p-4 text-xs text-muted-foreground">Sin lecciones en este mÃ³dulo.</p>
                                 ) : (
                                     modulo.lessons.map((lesson) => (
                                         <div key={lesson.id} className="flex flex-col">
@@ -247,7 +247,7 @@ export default function Progress({ scheduled, enrollment_id, modules = [], compl
                                                                     <p className="text-xs font-medium text-foreground">{qz.title}</p>
                                                                     <p className="text-[11px] text-muted-foreground">
                                                                         {qz.exam
-                                                                            ? `${qz.exam.finalizado === 'si' ? 'Finalizado' : 'En progreso'} · ${qz.exam.score} pts`
+                                                                            ? `${qz.exam.finalizado === 'si' ? 'Finalizado' : 'En progreso'} Â· ${qz.exam.score} pts`
                                                                             : 'No presentado'}
                                                                     </p>
                                                                 </div>

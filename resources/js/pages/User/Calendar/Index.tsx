@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+﻿import { Head, Link, usePage } from '@inertiajs/react';
 import {
     Calendar as CalendarIcon,
     Clock,
@@ -117,7 +117,7 @@ const MONTH_NAMES = [
     'Diciembre',
 ];
 
-const WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const WEEKDAYS = ['Lun', 'Mar', 'MiÃ©', 'Jue', 'Vie', 'SÃ¡b', 'Dom'];
 
 export default function CalendarIndex({
     events = [],
@@ -133,7 +133,7 @@ export default function CalendarIndex({
         watermarkText: userEmail,
         allowTextInputs: true,
         context: {
-            screen: 'Calendario Académico',
+            screen: 'Calendario AcadÃ©mico',
             screenType: 'calendar',
         },
     });
@@ -242,7 +242,7 @@ return events;
             <Watermark />
 
             <div
-                className={`mx-auto max-w-7xl space-y-8 px-4 py-8 select-none sm:px-6 lg:px-8 ${
+                className={`w-full space-y-8 px-4 py-6 sm:px-6 lg:px-8 select-none sm:px-6 lg:px-8 ${
                     isBlurred ? 'pointer-events-none blur-xl' : ''
                 }`}
             >
@@ -254,7 +254,7 @@ return events;
                             Calendario de Actividades
                         </h1>
                         <p className="mt-1 text-sm text-neutral-500">
-                            Consulta la programación, fechas de inicio/cierre y avance de
+                            Consulta la programaciÃ³n, fechas de inicio/cierre y avance de
                             lecciones de todos tus cursos inscritos.
                         </p>
                     </div>
@@ -292,7 +292,7 @@ return events;
                                         : 'h-8 px-3 text-xs'
                                 }
                             >
-                                <List className="mr-1.5 h-3.5 w-3.5" /> Módulos y Clases
+                                <List className="mr-1.5 h-3.5 w-3.5" /> MÃ³dulos y Clases
                             </Button>
                             <Button
                                 type="button"
@@ -432,13 +432,13 @@ return events;
                             No hay fechas programadas
                         </h3>
                         <p className="mt-1 text-xs text-neutral-400">
-                            Tus cursos activos aparecerán aquí en cuanto tengan módulos
+                            Tus cursos activos aparecerÃ¡n aquÃ­ en cuanto tengan mÃ³dulos
                             asignados.
                         </p>
                     </Card>
                 ) : viewMode === 'agenda' ? (
                     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-                        {/* Lista de Módulos */}
+                        {/* Lista de MÃ³dulos */}
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
                             {filteredEvents.map((event) => {
                                 const isSelected = selectedEvent?.id === event.id;
@@ -502,7 +502,7 @@ return events;
                             })}
                         </div>
 
-                        {/* Panel Lateral: Detalle de Lecciones del Módulo Seleccionado */}
+                        {/* Panel Lateral: Detalle de Lecciones del MÃ³dulo Seleccionado */}
                         <div className="sticky top-6 lg:col-span-5">
                             {selectedEvent ? (
                                 <Card className="overflow-hidden border-neutral-200 shadow-md dark:border-neutral-800">
@@ -515,14 +515,14 @@ return events;
                                         </CardTitle>
                                         <CardDescription className="flex items-center gap-3 pt-1 text-xs text-blue-200">
                                             <span>Inicio: {selectedEvent.start}</span>
-                                            <span>•</span>
+                                            <span>â€¢</span>
                                             <span>Cierre: {selectedEvent.end}</span>
                                         </CardDescription>
                                     </CardHeader>
                                     <CardContent className="space-y-4 p-5">
                                         <div className="flex items-center justify-between">
                                             <h4 className="text-xs font-bold tracking-wider text-neutral-500 uppercase">
-                                                Lecciones del Módulo (
+                                                Lecciones del MÃ³dulo (
                                                 {selectedEvent.lessons?.length || 0})
                                             </h4>
                                             {selectedEvent.course_url && (
@@ -538,7 +538,7 @@ return events;
                                         {!selectedEvent.lessons ||
                                         selectedEvent.lessons.length === 0 ? (
                                             <p className="py-4 text-center text-sm text-neutral-400 italic">
-                                                Este módulo aún no tiene clases publicadas.
+                                                Este mÃ³dulo aÃºn no tiene clases publicadas.
                                             </p>
                                         ) : (
                                             <div className="max-h-[360px] space-y-2 overflow-y-auto pr-1">
@@ -559,7 +559,7 @@ return events;
                                                             </span>
                                                         </div>
                                                         <span className="ml-2 shrink-0 text-[11px] font-semibold text-blue-600">
-                                                            Abrir →
+                                                            Abrir â†’
                                                         </span>
                                                     </Link>
                                                 ))}
@@ -569,14 +569,14 @@ return events;
                                 </Card>
                             ) : (
                                 <Card className="p-8 text-center text-neutral-400">
-                                    Selecciona un módulo para ver el detalle de sus
+                                    Selecciona un mÃ³dulo para ver el detalle de sus
                                     lecciones.
                                 </Card>
                             )}
                         </div>
                     </div>
                 ) : (
-                    /* Vista de Cuadrícula Mensual Interactiva */
+                    /* Vista de CuadrÃ­cula Mensual Interactiva */
                     <Card className="overflow-hidden border-neutral-200/80 shadow-sm dark:border-neutral-800">
                         <CardHeader className="flex flex-row items-center justify-between border-b border-neutral-100 py-4 dark:border-neutral-800">
                             <CardTitle className="text-lg font-bold">
@@ -668,14 +668,14 @@ return events;
                                                         setViewMode('agenda');
                                                     }}
                                                     className="w-full truncate rounded border border-blue-200/60 bg-blue-50 px-1.5 py-0.5 text-left text-[10px] font-medium text-blue-700 hover:bg-blue-100"
-                                                    title={`${ev.course_title} — ${ev.module_title} (${ev.start} al ${ev.end})`}
+                                                    title={`${ev.course_title} â€” ${ev.module_title} (${ev.start} al ${ev.end})`}
                                                 >
                                                     {ev.module_title}
                                                 </button>
                                             ))}
                                             {cell.dayEvents.length > 3 && (
                                                 <div className="pl-1 text-[10px] text-neutral-400">
-                                                    +{cell.dayEvents.length - 3} más
+                                                    +{cell.dayEvents.length - 3} mÃ¡s
                                                 </div>
                                             )}
                                         </div>
@@ -686,7 +686,7 @@ return events;
                     </Card>
                 )}
 
-                {/* Calendarios Semanales Gráficos (Protegidos contra clic derecho, arrastre y descarga) */}
+                {/* Calendarios Semanales GrÃ¡ficos (Protegidos contra clic derecho, arrastre y descarga) */}
                 {weeklyCalendars.length > 0 && (
                     <div className="space-y-4 pt-4">
                         <h2 className="flex items-center gap-2 text-xl font-bold text-neutral-900 dark:text-neutral-100">
@@ -705,7 +705,7 @@ return events;
                                         </CardTitle>
                                         {(cal.start_date || cal.end_date) && (
                                             <CardDescription className="text-xs">
-                                                Vigencia: {cal.start_date} — {cal.end_date}
+                                                Vigencia: {cal.start_date} â€” {cal.end_date}
                                             </CardDescription>
                                         )}
                                     </CardHeader>

@@ -1,4 +1,4 @@
-import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
+﻿import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import axios from 'axios';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -255,7 +255,7 @@ const QUIZ_TYPES = [
     'EGEL',
     'ENARM',
     'ENQ',
-    'PRÁCTICA',
+    'PRÃCTICA',
     'EXAMEN',
 ];
 
@@ -323,7 +323,7 @@ export default function Builder({ course, routePrefix }: Props) {
     const [isSchedulingModalOpen, setIsSchedulingModalOpen] = useState(false);
     const [schedulingTarget, setSchedulingTarget] = useState<any>(null);
     const [schedulingType, setSchedulingType] = useState<
-        'Modulo' | 'Lección' | 'Examen'
+        'Modulo' | 'LecciÃ³n' | 'Examen'
     >('Modulo');
 
     // Forms
@@ -386,9 +386,9 @@ export default function Builder({ course, routePrefix }: Props) {
 
     const quizForm = useForm({
         quiz_id: null as number | null,
-        title: 'Evaluación de Lección',
+        title: 'EvaluaciÃ³n de LecciÃ³n',
         description: '',
-        type: 'PRÁCTICA',
+        type: 'PRÃCTICA',
         time_limit: 30,
         attempts_allowed: 1,
         passing_score: 70,
@@ -424,9 +424,9 @@ export default function Builder({ course, routePrefix }: Props) {
         const qz = lesson.quizzes?.[0];
         quizForm.setData({
             quiz_id: qz?.id ?? null,
-            title: qz?.title ?? 'Evaluación de Lección',
+            title: qz?.title ?? 'EvaluaciÃ³n de LecciÃ³n',
             description: qz?.description ?? qz?.descripcion ?? '',
-            type: qz?.type ?? 'PRÁCTICA',
+            type: qz?.type ?? 'PRÃCTICA',
             time_limit: timeLimitToMinutes(qz?.time_limit),
             attempts_allowed: Number(qz?.attempts_allowed ?? 1),
             passing_score: Number(qz?.passing_score ?? 70),
@@ -747,7 +747,7 @@ return;
 
             if (isEmptyRichHtml(ans.text) && !hasAnsImg) {
                 setToast({
-                    message: `La opción ${String.fromCharCode(65 + idx)} debe tener texto o imagen.`,
+                    message: `La opciÃ³n ${String.fromCharCode(65 + idx)} debe tener texto o imagen.`,
                     type: 'error',
                 });
 
@@ -899,7 +899,7 @@ return;
     };
 
     const handleOpenScheduling = (
-        type: 'Modulo' | 'Lección' | 'Examen',
+        type: 'Modulo' | 'LecciÃ³n' | 'Examen',
         target: any,
     ) => {
         setSchedulingType(type);
@@ -992,7 +992,7 @@ return;
                             <div className="flex items-center gap-2 text-[10px] font-black tracking-widest text-muted-foreground uppercase">
                                 <span>Constructor</span>{' '}
                                 <ChevronRight className="h-3 w-3" />
-                                <span className="text-brand-blue">Suite Pedagógica</span>
+                                <span className="text-brand-blue">Suite PedagÃ³gica</span>
                             </div>
                         </div>
                     </div>
@@ -1020,7 +1020,7 @@ return;
                                 <DialogContent className="rounded-[2rem] border-2 shadow-2xl">
                                     <DialogHeader>
                                         <DialogTitle className="font-black tracking-tight uppercase">
-                                            Nuevo Módulo
+                                            Nuevo MÃ³dulo
                                         </DialogTitle>
                                     </DialogHeader>
                                     <form
@@ -1029,14 +1029,14 @@ return;
                                     >
                                         <div className="grid gap-2">
                                             <Label className="font-bold">
-                                                Título del Módulo
+                                                TÃ­tulo del MÃ³dulo
                                             </Label>
                                             <Input
                                                 value={moduleForm.data.title}
                                                 onChange={(e) =>
                                                     moduleForm.setData('title', e.target.value)
                                                 }
-                                                placeholder="Ej: Introducción a la Anatomía"
+                                                placeholder="Ej: IntroducciÃ³n a la AnatomÃ­a"
                                                 className="h-12 rounded-xl border-2"
                                             />
                                         </div>
@@ -1059,7 +1059,7 @@ return;
                                                 disabled={moduleForm.processing}
                                                 className="h-12 rounded-xl bg-brand-blue px-8 font-bold tracking-widest uppercase shadow-lg shadow-brand-blue/20"
                                             >
-                                                Crear Módulo
+                                                Crear MÃ³dulo
                                             </Button>
                                         </DialogFooter>
                                     </form>
@@ -1070,7 +1070,7 @@ return;
                             <Accordion type="multiple" className="space-y-2">
                                 {course.modules.length === 0 && (
                                     <div className="p-8 text-center text-xs text-muted-foreground italic">
-                                        No hay módulos añadidos.
+                                        No hay mÃ³dulos aÃ±adidos.
                                     </div>
                                 )}
                                 {course.modules.map((module) => (
@@ -1212,7 +1212,7 @@ return;
                                                                     onClick={(e) => {
                                                                         e.stopPropagation();
                                                                         handleOpenScheduling(
-                                                                            'Lección',
+                                                                            'LecciÃ³n',
                                                                             lesson,
                                                                         );
                                                                     }}
@@ -1262,7 +1262,7 @@ return;
                                                     }}
                                                 >
                                                     <Plus className="mr-2 h-3 w-3" />
-                                                    Nueva Lección
+                                                    Nueva LecciÃ³n
                                                 </Button>
                                             </div>
                                         </AccordionContent>
@@ -1274,7 +1274,7 @@ return;
 
                     <main className="flex-1 overflow-y-auto bg-white">
                         {selectedItem.type === 'lesson' && activeLesson ? (
-                            <div className="mx-auto max-w-6xl space-y-12 p-8 lg:p-12">
+                            <div className="w-full space-y-10 p-6 lg:p-10">
                                 <div className="animate-in fade-in slide-in-from-top-4 flex flex-wrap items-center justify-between gap-4 duration-500">
                                     <div className="mr-4 flex-1">
                                         {isEditingLessonTitle ? (
@@ -1429,7 +1429,7 @@ return;
                                                         Recursos Multimedia
                                                     </h3>
                                                     <p className="text-xs font-medium text-muted-foreground italic">
-                                                        Gestiona videos, imágenes, PDFs y
+                                                        Gestiona videos, imÃ¡genes, PDFs y
                                                         documentos de apoyo.
                                                     </p>
                                                 </div>
@@ -1451,7 +1451,7 @@ return;
                                                     <div className="col-span-full rounded-[2.5rem] border-2 border-dashed bg-gray-50 p-12 text-center">
                                                         <Video className="mx-auto mb-4 h-10 w-10 text-gray-300" />
                                                         <p className="text-xs text-muted-foreground italic">
-                                                            Esta lección aún no tiene recursos
+                                                            Esta lecciÃ³n aÃºn no tiene recursos
                                                             multimedia.
                                                         </p>
                                                     </div>
@@ -1531,7 +1531,7 @@ return;
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <Label className="mb-1 flex items-center gap-2 text-xs font-black tracking-widest text-brand-navy uppercase">
-                                                            Editor de Contenido Teórico
+                                                            Editor de Contenido TeÃ³rico
                                                         </Label>
                                                         <p className="text-[11px] text-muted-foreground italic">
                                                             Redacta el contenido principal en
@@ -1555,7 +1555,7 @@ return;
                                                     }
                                                     imageUploadUrl={`${prefix}/editor/upload-image`}
                                                     imageUploadExtraData={{ course_id: course.id }}
-                                                    placeholder="Redacta el contenido teórico de la lección..."
+                                                    placeholder="Redacta el contenido teÃ³rico de la lecciÃ³n..."
                                                 />
                                             </CardContent>
                                         </Card>
@@ -1570,7 +1570,7 @@ return;
                                                 <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-orange-100 bg-orange-50/50 p-6">
                                                     <CardTitle className="flex items-center gap-2 text-[10px] font-black tracking-widest text-orange-700 uppercase">
                                                         <Settings className="h-4 w-4" />{' '}
-                                                        Configuración
+                                                        ConfiguraciÃ³n
                                                     </CardTitle>
                                                     <div className="flex items-center gap-2">
                                                         {activeQuiz && (
@@ -1603,7 +1603,7 @@ return;
                                                 <CardContent className="space-y-4 p-6">
                                                     <div className="grid gap-1.5">
                                                         <Label className="text-[10px] font-black tracking-widest text-orange-800/60 uppercase">
-                                                            Categoría Oficial
+                                                            CategorÃ­a Oficial
                                                         </Label>
                                                         <Select
                                                             value={quizForm.data.type}
@@ -1630,7 +1630,7 @@ return;
 
                                                     <div className="grid gap-1.5">
                                                         <Label className="text-[10px] font-black tracking-widest text-orange-800/60 uppercase">
-                                                            Título del Examen
+                                                            TÃ­tulo del Examen
                                                         </Label>
                                                         <Input
                                                             value={quizForm.data.title}
@@ -1706,7 +1706,7 @@ return;
 
                                                     <div className="grid gap-1.5">
                                                         <Label className="text-[10px] font-black tracking-widest text-orange-800/60 uppercase">
-                                                            Calif. Mínima (%)
+                                                            Calif. MÃ­nima (%)
                                                         </Label>
                                                         <Input
                                                             type="number"
@@ -1772,7 +1772,7 @@ return;
 
                                                     <div className="grid gap-1.5">
                                                         <Label className="text-[10px] font-black tracking-widest text-orange-800/60 uppercase">
-                                                            Modo de Retroalimentación
+                                                            Modo de RetroalimentaciÃ³n
                                                         </Label>
                                                         <Select
                                                             value={quizForm.data.feedback_scope}
@@ -1785,16 +1785,16 @@ return;
                                                             </SelectTrigger>
                                                             <SelectContent className="rounded-2xl border-2">
                                                                 <SelectItem value="incorrect_only" className="py-2.5 font-bold">
-                                                                    Solo incorrectas y sin responder (Clásico)
+                                                                    Solo incorrectas y sin responder (ClÃ¡sico)
                                                                 </SelectItem>
                                                                 <SelectItem value="all" className="py-2.5 font-bold">
-                                                                    Todos los reactivos (Retroalimentación completa)
+                                                                    Todos los reactivos (RetroalimentaciÃ³n completa)
                                                                 </SelectItem>
                                                                 <SelectItem value="correct_only" className="py-2.5 font-bold">
                                                                     Solo reactivos correctos
                                                                 </SelectItem>
                                                                 <SelectItem value="none" className="py-2.5 font-bold">
-                                                                    Sin detalle de reactivos (Solo calificación)
+                                                                    Sin detalle de reactivos (Solo calificaciÃ³n)
                                                                 </SelectItem>
                                                             </SelectContent>
                                                         </Select>
@@ -1806,7 +1806,7 @@ return;
                                                                 Bloquear retroceso de reactivos (Modo CENEVAL)
                                                             </Label>
                                                             <p className="text-[11px] leading-snug text-orange-900/70">
-                                                                Una vez que el alumno avanza al siguiente reactivo, no podrá regresar ni cambiar respuestas anteriores.
+                                                                Una vez que el alumno avanza al siguiente reactivo, no podrÃ¡ regresar ni cambiar respuestas anteriores.
                                                             </p>
                                                         </div>
                                                         <Switch
@@ -1819,7 +1819,7 @@ return;
 
                                                     <div className="grid gap-1.5">
                                                         <Label className="text-[10px] font-black tracking-widest text-orange-800/60 uppercase">
-                                                            Descripción / Instrucciones
+                                                            DescripciÃ³n / Instrucciones
                                                         </Label>
                                                         <RichTextEditor
                                                             variant="standard"
@@ -1854,7 +1854,7 @@ return;
                                                             {activeQuiz?.questions.length ?? 0})
                                                         </h3>
                                                         <p className="text-xs font-medium text-muted-foreground italic">
-                                                            Opción múltiple con soporte de
+                                                            OpciÃ³n mÃºltiple con soporte de
                                                             puntaje decimal, slug e imagen.
                                                         </p>
                                                     </div>
@@ -1902,7 +1902,7 @@ return;
                                                     <div className="rounded-[3rem] border-2 border-dashed bg-gray-50 p-20 text-center">
                                                         <HelpCircle className="mx-auto mb-4 h-12 w-12 text-gray-200" />
                                                         <p className="text-xs text-muted-foreground italic">
-                                                            No has añadido preguntas a este
+                                                            No has aÃ±adido preguntas a este
                                                             examen.
                                                         </p>
                                                     </div>
@@ -1959,7 +1959,7 @@ return;
                                                                             {q.explanation && (
                                                                                 <div className="mt-2 rounded-xl border border-amber-200/60 bg-amber-50/70 px-3 py-2 text-xs text-muted-foreground">
                                                                                     <strong className="mb-1 block text-amber-800">
-                                                                                        Retroalimentación:
+                                                                                        RetroalimentaciÃ³n:
                                                                                     </strong>
                                                                                     <MathHtml
                                                                                         html={q.explanation}
@@ -2031,7 +2031,7 @@ return;
                                                                                                     ? aImage
                                                                                                     : `${prefix}/preguntas/imagen/${aImage}`
                                                                                             }
-                                                                                            alt={`Imagen opción ${String.fromCharCode(65 + aidx)}`}
+                                                                                            alt={`Imagen opciÃ³n ${String.fromCharCode(65 + aidx)}`}
                                                                                             className="max-h-24 rounded-lg border object-contain"
                                                                                         />
                                                                                     )}
@@ -2057,7 +2057,7 @@ return;
                                                 <div className="flex items-center justify-between">
                                                     <div>
                                                         <h3 className="text-xl font-black tracking-tight text-brand-navy uppercase">
-                                                            Actividad Práctica / Tarea
+                                                            Actividad PrÃ¡ctica / Tarea
                                                         </h3>
                                                         <p className="text-xs font-medium text-muted-foreground italic">
                                                             Define instrucciones para que el
@@ -2075,7 +2075,7 @@ return;
                                                 <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                                                     <div className="grid gap-2">
                                                         <Label className="text-[10px] font-black tracking-widest text-brand-navy uppercase">
-                                                            Título
+                                                            TÃ­tulo
                                                         </Label>
                                                         <Input
                                                             value={homeworkForm.data.title}
@@ -2122,7 +2122,7 @@ return;
                                                                 normalizeOptionalRichHtml(val),
                                                             )
                                                         }
-                                                        placeholder="Escribe aquí los pasos que el estudiante debe seguir..."
+                                                        placeholder="Escribe aquÃ­ los pasos que el estudiante debe seguir..."
                                                     />
                                                 </div>
                                             </CardContent>
@@ -2138,22 +2138,22 @@ return;
                                     </div>
                                     <div className="space-y-2">
                                         <h2 className="text-4xl font-black tracking-tighter text-brand-navy uppercase">
-                                            Panel de Construcción
+                                            Panel de ConstrucciÃ³n
                                         </h2>
                                         <p className="font-bold tracking-wide text-muted-foreground italic">
-                                            Selecciona una lección del panel lateral para
-                                            comenzar a inyectar contenido pedagógico.
+                                            Selecciona una lecciÃ³n del panel lateral para
+                                            comenzar a inyectar contenido pedagÃ³gico.
                                         </p>
                                     </div>
                                     <div className="flex items-center justify-center gap-4 pt-6 text-[10px] font-black tracking-widest text-brand-navy/30 uppercase">
                                         <span className="flex items-center gap-1">
                                             <Video className="h-3 w-3" /> Multimedia
                                         </span>
-                                        <span>•</span>
+                                        <span>â€¢</span>
                                         <span className="flex items-center gap-1">
-                                            <HelpCircle className="h-3 w-3" /> Exámenes
+                                            <HelpCircle className="h-3 w-3" /> ExÃ¡menes
                                         </span>
-                                        <span>•</span>
+                                        <span>â€¢</span>
                                         <span className="flex items-center gap-1">
                                             <FileText className="h-3 w-3" /> Tareas
                                         </span>
@@ -2170,18 +2170,18 @@ return;
                 <DialogContent className="rounded-[2.5rem] border-2 shadow-2xl">
                     <DialogHeader>
                         <DialogTitle className="font-black tracking-tight uppercase">
-                            Nueva Lección
+                            Nueva LecciÃ³n
                         </DialogTitle>
                     </DialogHeader>
                     <form onSubmit={handleAddLesson} className="space-y-4 py-4">
                         <div className="grid gap-2">
-                            <Label className="font-bold">Título de la Lección</Label>
+                            <Label className="font-bold">TÃ­tulo de la LecciÃ³n</Label>
                             <Input
                                 value={lessonForm.data.title}
                                 onChange={(e) =>
                                     lessonForm.setData('title', e.target.value)
                                 }
-                                placeholder="Ej: Anatomía del cráneo"
+                                placeholder="Ej: AnatomÃ­a del crÃ¡neo"
                                 className="h-12 rounded-xl border-2"
                             />
                         </div>
@@ -2191,7 +2191,7 @@ return;
                                 disabled={lessonForm.processing}
                                 className="h-12 rounded-xl bg-brand-blue px-10 font-black tracking-widest uppercase"
                             >
-                                Crear Lección
+                                Crear LecciÃ³n
                             </Button>
                         </DialogFooter>
                     </form>
@@ -2206,18 +2206,18 @@ return;
                 <DialogContent className="rounded-[2.5rem] border-2 shadow-2xl">
                     <DialogHeader>
                         <DialogTitle className="font-black tracking-tight uppercase">
-                            Editar Módulo
+                            Editar MÃ³dulo
                         </DialogTitle>
                     </DialogHeader>
                     <form onSubmit={handleUpdateModule} className="space-y-4 py-4">
                         <div className="grid gap-2">
-                            <Label className="font-bold">Título del Módulo</Label>
+                            <Label className="font-bold">TÃ­tulo del MÃ³dulo</Label>
                             <Input
                                 value={editModuleForm.data.title}
                                 onChange={(e) =>
                                     editModuleForm.setData('title', e.target.value)
                                 }
-                                placeholder="Ej: Introducción a la Anatomía"
+                                placeholder="Ej: IntroducciÃ³n a la AnatomÃ­a"
                                 className="h-12 rounded-xl border-2"
                             />
                         </div>
@@ -2246,7 +2246,7 @@ return;
                                 disabled={editModuleForm.processing}
                                 className="h-12 rounded-xl bg-brand-blue px-8 font-bold tracking-widest uppercase shadow-lg shadow-brand-blue/20"
                             >
-                                Actualizar Módulo
+                                Actualizar MÃ³dulo
                             </Button>
                         </DialogFooter>
                     </form>
@@ -2279,7 +2279,7 @@ return;
                             <h3 className="text-2xl font-black tracking-tight text-brand-navy uppercase">
                                 {confirmDelete?.hasChildren
                                     ? 'Contenido Protegido'
-                                    : '¿Deseas Eliminarlo?'}
+                                    : 'Â¿Deseas Eliminarlo?'}
                             </h3>
                             <div className="px-4 text-sm leading-relaxed font-medium text-muted-foreground">
                                 {confirmDelete?.hasChildren ? (
@@ -2330,24 +2330,24 @@ return;
                                                             className="border-brand-blue/20 bg-white"
                                                         >
                                                             {confirmDelete.counts.lessons}{' '}
-                                                            Lección(es)
+                                                            LecciÃ³n(es)
                                                         </Badge>
                                                     )}
                                                 </div>
                                             )}
                                         </div>
                                         <p className="text-xs italic">
-                                            Asegúrate de remover estos elementos antes de
+                                            AsegÃºrate de remover estos elementos antes de
                                             eliminar el contenedor.
                                         </p>
                                     </div>
                                 ) : (
                                     <>
-                                        Estás por eliminar{' '}
+                                        EstÃ¡s por eliminar{' '}
                                         <span className="font-bold text-brand-navy">
                                             "{confirmDelete?.title}"
                                         </span>
-                                        . Esta acción es definitiva y no podrá recuperarse en
+                                        . Esta acciÃ³n es definitiva y no podrÃ¡ recuperarse en
                                         el futuro.
                                     </>
                                 )}
@@ -2360,7 +2360,7 @@ return;
                                     onClick={() => setConfirmDelete(null)}
                                     className="h-14 w-full rounded-2xl bg-brand-navy text-[10px] font-black tracking-widest uppercase hover:bg-brand-navy/90"
                                 >
-                                    Entendido, lo revisaré
+                                    Entendido, lo revisarÃ©
                                 </Button>
                             ) : (
                                 <>
@@ -2372,7 +2372,7 @@ return;
                                         }
                                         className="h-14 w-full rounded-2xl bg-brand-coral text-[10px] font-black tracking-widest uppercase shadow-lg shadow-brand-coral/20 hover:bg-red-600"
                                     >
-                                        Sí, borrar permanentemente
+                                        SÃ­, borrar permanentemente
                                     </Button>
                                     <Button
                                         variant="ghost"
@@ -2399,7 +2399,7 @@ return;
                     </DialogHeader>
                     <form onSubmit={handleAddMedia} className="space-y-5 py-4">
                         <div className="grid gap-2">
-                            <Label className="font-bold">Título del Recurso</Label>
+                            <Label className="font-bold">TÃ­tulo del Recurso</Label>
                             <Input
                                 value={mediaForm.data.title}
                                 onChange={(e) =>
@@ -2610,7 +2610,7 @@ handleChunkVideoUpload(f);
                                 <HelpCircle className="h-6 w-6 text-brand-coral" />
                                 {editingQuestion
                                     ? `Editar Pregunta #${editingQuestion.id}`
-                                    : 'Nueva Pregunta (Opción Múltiple)'}
+                                    : 'Nueva Pregunta (OpciÃ³n MÃºltiple)'}
                             </DialogTitle>
                         </DialogHeader>
                         <Badge className="h-8 rounded-xl bg-brand-coral px-4 text-[10px] font-black tracking-widest text-white uppercase">
@@ -2681,7 +2681,7 @@ handleChunkVideoUpload(f);
 
                         <div className="space-y-2">
                             <Label className="text-[10px] font-black tracking-widest text-brand-navy/60 uppercase">
-                                Retroalimentación / Explicación Pedagógica
+                                RetroalimentaciÃ³n / ExplicaciÃ³n PedagÃ³gica
                             </Label>
                             <RichTextEditor
                                 variant="full"
@@ -2767,7 +2767,7 @@ handleChunkVideoUpload(f);
                                                         answers: newAnswers,
                                                     });
                                                 }}
-                                                placeholder={`Texto de la opción ${String.fromCharCode(65 + idx)}`}
+                                                placeholder={`Texto de la opciÃ³n ${String.fromCharCode(65 + idx)}`}
                                             />
                                         </div>
                                         <Button
@@ -2802,7 +2802,7 @@ handleChunkVideoUpload(f);
                                             <ImageIcon className="h-3.5 w-3.5 text-brand-blue" />
                                             <span>
                                                 {answerImagePreviews[idx]
-                                                    ? 'Cambiar imagen de opción'
+                                                    ? 'Cambiar imagen de opciÃ³n'
                                                     : 'Adjuntar imagen (opcional)'}
                                             </span>
                                             <input
@@ -2834,7 +2834,7 @@ handleChunkVideoUpload(f);
                                         {answerImagePreviews[idx] && (
                                             <img
                                                 src={answerImagePreviews[idx]!}
-                                                alt={`Vista previa opción ${String.fromCharCode(65 + idx)}`}
+                                                alt={`Vista previa opciÃ³n ${String.fromCharCode(65 + idx)}`}
                                                 className="max-h-16 rounded-lg border object-contain"
                                             />
                                         )}
@@ -2893,7 +2893,7 @@ handleChunkVideoUpload(f);
                             </DialogTitle>
                         </DialogHeader>
                         <Badge className="border border-brand-blue/40 bg-brand-blue/20 px-3 py-1 text-[9px] font-black tracking-widest text-brand-blue uppercase">
-                            Simulación Alumno
+                            SimulaciÃ³n Alumno
                         </Badge>
                     </div>
 
@@ -2947,7 +2947,7 @@ handleChunkVideoUpload(f);
                                 <BookOpen className="mb-3 h-12 w-12 text-brand-blue/60" />
                                 <h3 className="text-xl font-bold">{activeLesson?.title}</h3>
                                 <p className="mt-1 text-xs text-white/60">
-                                    Esta lección no contiene video principal.
+                                    Esta lecciÃ³n no contiene video principal.
                                 </p>
                             </div>
                         )}
@@ -2955,7 +2955,7 @@ handleChunkVideoUpload(f);
                         {activeLesson?.media && activeLesson.media.length > 0 && (
                             <div className="space-y-3 pt-2">
                                 <h4 className="text-xs font-black tracking-widest text-brand-navy/60 uppercase">
-                                    Recursos de la Lección
+                                    Recursos de la LecciÃ³n
                                 </h4>
                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     {activeLesson.media.map((m) => (
@@ -2986,14 +2986,14 @@ handleChunkVideoUpload(f);
 
                         <div className="space-y-3 border-t pt-4">
                             <h4 className="text-xs font-black tracking-widest text-brand-navy/60 uppercase">
-                                Contenido Teórico
+                                Contenido TeÃ³rico
                             </h4>
                             <div className="prose prose-sm min-h-[120px] max-w-none rounded-2xl border border-gray-100 bg-gray-50 p-6">
                                 {activeLesson?.content ? (
                                     <MathHtml html={activeLesson.content} />
                                 ) : (
                                     <p className="text-xs text-muted-foreground italic">
-                                        Sin contenido teórico registrado.
+                                        Sin contenido teÃ³rico registrado.
                                     </p>
                                 )}
                             </div>
@@ -3005,7 +3005,7 @@ handleChunkVideoUpload(f);
                                     <HelpCircle className="h-6 w-6 text-amber-600" />
                                     <div>
                                         <p className="text-sm font-bold text-amber-900">
-                                            {activeQuiz.title || 'Evaluación'}
+                                            {activeQuiz.title || 'EvaluaciÃ³n'}
                                         </p>
                                         <p className="text-xs text-amber-700">
                                             {activeQuiz.questions?.length ?? 0} preguntas

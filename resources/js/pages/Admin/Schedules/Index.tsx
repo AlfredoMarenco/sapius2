@@ -1,4 +1,4 @@
-import AppLayout from '@/layouts/app-layout';
+﻿import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { 
@@ -323,17 +323,17 @@ export default function SchedulesIndex({
 
     return (
         <>
-            <Head title="Programación de Cursos" />
+            <Head title="ProgramaciÃ³n de Cursos" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100 flex items-center gap-2">
-                            <CalendarDays className="w-6 h-6 text-blue-600 shrink-0" /> Programación de Cursos
+                            <CalendarDays className="w-6 h-6 text-blue-600 shrink-0" /> ProgramaciÃ³n de Cursos
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
-                            Gestión de cohortes y calendarios de venta ({schedules.total} registros).
+                            GestiÃ³n de cohortes y calendarios de venta ({schedules.total} registros).
                         </p>
                     </div>
 
@@ -358,7 +358,7 @@ export default function SchedulesIndex({
                         <Search className="pointer-events-none absolute left-3 h-4 w-4 text-neutral-400" />
                         <Input
                             type="text"
-                            placeholder="Buscar por curso, generación (ej. diciembre), instructor o #ID..."
+                            placeholder="Buscar por curso, generaciÃ³n (ej. diciembre), instructor o #ID..."
                             value={searchText}
                             onChange={(e) => setSearchText(e.target.value)}
                             className="h-9 pl-9 pr-8 text-xs"
@@ -371,7 +371,7 @@ export default function SchedulesIndex({
                                     applyFilters({ search: '' });
                                 }}
                                 className="absolute right-2.5 text-neutral-400 hover:text-neutral-600"
-                                title="Limpiar búsqueda"
+                                title="Limpiar bÃºsqueda"
                             >
                                 <X className="h-3.5 w-3.5" />
                             </button>
@@ -409,7 +409,7 @@ export default function SchedulesIndex({
                             <option value="vigentes">Solo vigentes (Por fecha)</option>
                             <option value="expired">Finalizados / Vencidos</option>
                             <option value="inactive">Desactivados</option>
-                            <option value="all">Todos (Incluye históricos)</option>
+                            <option value="all">Todos (Incluye histÃ³ricos)</option>
                         </select>
                     </div>
 
@@ -423,9 +423,9 @@ export default function SchedulesIndex({
                             }}
                         >
                             <option value="">Todas las modalidades</option>
-                            <option value="synchronous">Sincrónico (Zoom)</option>
-                            <option value="asynchronous">Asincrónico (Sin Zoom)</option>
-                            <option value="physical_material">Con material físico</option>
+                            <option value="synchronous">SincrÃ³nico (Zoom)</option>
+                            <option value="asynchronous">AsincrÃ³nico (Sin Zoom)</option>
+                            <option value="physical_material">Con material fÃ­sico</option>
                         </select>
                     </div>
 
@@ -545,7 +545,7 @@ export default function SchedulesIndex({
                         <Table>
                             <TableHeader>
                                 <TableRow className="bg-neutral-50/70 dark:bg-neutral-900/50">
-                                    <TableHead className="min-w-[260px]">Curso y Generación</TableHead>
+                                    <TableHead className="min-w-[260px]">Curso y GeneraciÃ³n</TableHead>
                                     <TableHead className="w-[120px] whitespace-nowrap">Vigencia</TableHead>
                                     <TableHead className="w-[90px] text-center whitespace-nowrap">Alumnos</TableHead>
                                     <TableHead className="w-[100px] text-center whitespace-nowrap">Estatus</TableHead>
@@ -575,7 +575,7 @@ export default function SchedulesIndex({
                                                         <span className="truncate">{item.internal_id || 'Sin ID'}</span>
                                                     </Badge>
                                                     <span className="truncate max-w-[160px]" title={item.instructor_name}>
-                                                        · {item.instructor_name}
+                                                        Â· {item.instructor_name}
                                                     </span>
                                                     {item.msi_enabled && item.msi_months && item.msi_months.length > 0 && (
                                                         <Badge className="bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px]">
@@ -584,7 +584,7 @@ export default function SchedulesIndex({
                                                     )}
                                                     {item.is_asynchronous ? (
                                                         <Badge className="bg-amber-50 text-amber-800 border border-amber-200 text-[10px]">
-                                                            Asincrónico
+                                                            AsincrÃ³nico
                                                         </Badge>
                                                     ) : (
                                                         <Badge className="bg-sky-50 text-sky-700 border border-sky-200 text-[10px]">
@@ -593,7 +593,7 @@ export default function SchedulesIndex({
                                                     )}
                                                     {item.includes_physical_material && (
                                                         <Badge className="bg-teal-50 text-teal-700 border border-teal-200 text-[10px] gap-1">
-                                                            <Package className="h-2.5 w-2.5" /> Material físico
+                                                            <Package className="h-2.5 w-2.5" /> Material fÃ­sico
                                                         </Badge>
                                                     )}
                                                 </div>
@@ -643,7 +643,7 @@ export default function SchedulesIndex({
                                                             size="sm"
                                                             variant="outline"
                                                             className="h-8 w-8 p-0 rounded-lg"
-                                                            title="Más acciones"
+                                                            title="MÃ¡s acciones"
                                                         >
                                                             <MoreHorizontal className="w-4 h-4" />
                                                         </Button>
@@ -668,7 +668,7 @@ export default function SchedulesIndex({
                                                         ) : (
                                                             <DropdownMenuItem disabled>
                                                                 <Video className="w-4 h-4 mr-2 opacity-50" />
-                                                                Asincrónico (sin Zoom)
+                                                                AsincrÃ³nico (sin Zoom)
                                                             </DropdownMenuItem>
                                                         )}
                                                         <DropdownMenuItem onClick={() => openSettingsModal(item)}>
@@ -712,7 +712,7 @@ export default function SchedulesIndex({
                     </div>
                 </Card>
 
-                {/* Paginación */}
+                {/* PaginaciÃ³n */}
                 {schedules.links && schedules.links.length > 3 && (
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                         <p className="text-xs text-neutral-500">
@@ -721,8 +721,8 @@ export default function SchedulesIndex({
                         <div className="flex flex-wrap items-center gap-1">
                             {schedules.links.map((link, idx) => {
                                 const cleanLabel = link.label
-                                    .replace(/&laquo;/g, '«')
-                                    .replace(/&raquo;/g, '»')
+                                    .replace(/&laquo;/g, 'Â«')
+                                    .replace(/&raquo;/g, 'Â»')
                                     .replace(/Previous/i, 'Anterior')
                                     .replace(/Next/i, 'Siguiente');
 
@@ -808,7 +808,7 @@ export default function SchedulesIndex({
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1">
-                                        <Label className="text-xs">Identificador / Generación</Label>
+                                        <Label className="text-xs">Identificador / GeneraciÃ³n</Label>
                                         <Input
                                             placeholder="Ej: GEN-2026-A"
                                             value={createForm.internal_id}
@@ -874,7 +874,7 @@ export default function SchedulesIndex({
                                                     : 'border-neutral-200 bg-white text-neutral-700'
                                             }`}
                                         >
-                                            Sincrónico (Con Zoom)
+                                            SincrÃ³nico (Con Zoom)
                                         </button>
                                         <button
                                             type="button"
@@ -885,11 +885,11 @@ export default function SchedulesIndex({
                                                     : 'border-neutral-200 bg-white text-neutral-700'
                                             }`}
                                         >
-                                            Asincrónico (Sin Zoom)
+                                            AsincrÃ³nico (Sin Zoom)
                                         </button>
                                     </div>
                                     <label className="flex items-center justify-between text-xs font-medium text-neutral-700">
-                                        <span>¿Incluye envío de material didáctico físico?</span>
+                                        <span>Â¿Incluye envÃ­o de material didÃ¡ctico fÃ­sico?</span>
                                         <input
                                             type="checkbox"
                                             checked={createForm.includes_physical_material}
@@ -935,13 +935,13 @@ export default function SchedulesIndex({
                                                             }`}
                                                         >
                                                             <span>{opt.months} MSI</span>
-                                                            <span className="text-[10px] opacity-80">mín. ${opt.minAmount}</span>
+                                                            <span className="text-[10px] opacity-80">mÃ­n. ${opt.minAmount}</span>
                                                         </button>
                                                     );
                                                 })}
                                             </div>
                                             <label className="flex items-center justify-between text-xs text-neutral-700">
-                                                <span>¿Permitir MSI con cupones de descuento?</span>
+                                                <span>Â¿Permitir MSI con cupones de descuento?</span>
                                                 <input
                                                     type="checkbox"
                                                     checked={createForm.msi_allow_with_coupons}
@@ -960,7 +960,7 @@ export default function SchedulesIndex({
                                         Cancelar
                                     </Button>
                                     <Button type="submit" size="sm" className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white font-semibold">
-                                        <Save className="w-4 h-4 mr-1.5" /> Guardar Programación
+                                        <Save className="w-4 h-4 mr-1.5" /> Guardar ProgramaciÃ³n
                                     </Button>
                                 </div>
                             </form>
@@ -968,15 +968,15 @@ export default function SchedulesIndex({
                     </div>
                 )}
 
-                {/* Quick Edit Modalidad y Material Físico */}
+                {/* Quick Edit Modalidad y Material FÃ­sico */}
                 {editingSettingsItem && (
                     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
                         <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h3 className="text-base font-bold">Modalidad y Material Físico</h3>
+                                    <h3 className="text-base font-bold">Modalidad y Material FÃ­sico</h3>
                                     <p className="text-xs text-neutral-500 truncate max-w-[280px]">
-                                        {editingSettingsItem.course_title} · {editingSettingsItem.internal_id || `#${editingSettingsItem.id}`}
+                                        {editingSettingsItem.course_title} Â· {editingSettingsItem.internal_id || `#${editingSettingsItem.id}`}
                                     </p>
                                 </div>
                                 <button onClick={() => setEditingSettingsItem(null)} className="text-neutral-400 hover:text-neutral-600">
@@ -997,7 +997,7 @@ export default function SchedulesIndex({
                                                     : 'border-neutral-200 bg-white text-neutral-700'
                                             }`}
                                         >
-                                            Sincrónico (Con Zoom)
+                                            SincrÃ³nico (Con Zoom)
                                         </button>
                                         <button
                                             type="button"
@@ -1008,13 +1008,13 @@ export default function SchedulesIndex({
                                                     : 'border-neutral-200 bg-white text-neutral-700'
                                             }`}
                                         >
-                                            Asincrónico (Sin Zoom)
+                                            AsincrÃ³nico (Sin Zoom)
                                         </button>
                                     </div>
                                 </div>
 
                                 <label className="flex items-center justify-between rounded-xl border border-neutral-200 p-3 text-xs font-medium">
-                                    <span>Incluye envío de material didáctico físico</span>
+                                    <span>Incluye envÃ­o de material didÃ¡ctico fÃ­sico</span>
                                     <input
                                         type="checkbox"
                                         checked={settingsForm.includes_physical_material}
@@ -1061,15 +1061,15 @@ export default function SchedulesIndex({
                                                         })
                                                     }
                                                 >
-                                                    <option value="both">Domicilio y Aula física</option>
-                                                    <option value="home_only">Solo envío a domicilio</option>
+                                                    <option value="both">Domicilio y Aula fÃ­sica</option>
+                                                    <option value="home_only">Solo envÃ­o a domicilio</option>
                                                     <option value="classroom_only">Solo entrega en aula</option>
                                                 </select>
                                             </div>
                                         </div>
 
                                         <div className="space-y-1">
-                                            <Label className="text-xs">Costo del envío</Label>
+                                            <Label className="text-xs">Costo del envÃ­o</Label>
                                             <select
                                                 className="h-9 w-full rounded-lg border border-neutral-200 bg-white px-2.5 text-xs"
                                                 value={settingsForm.shipping_payment_mode}
@@ -1081,14 +1081,14 @@ export default function SchedulesIndex({
                                                 }
                                             >
                                                 <option value="included">Incluido en el curso (cubre Sapius)</option>
-                                                <option value="student_pays">El alumno cubre el envío</option>
-                                                <option value="capped">Sapius cubre hasta un monto máximo</option>
+                                                <option value="student_pays">El alumno cubre el envÃ­o</option>
+                                                <option value="capped">Sapius cubre hasta un monto mÃ¡ximo</option>
                                             </select>
                                         </div>
 
                                         {settingsForm.shipping_payment_mode === 'capped' && (
                                             <div className="space-y-1">
-                                                <Label className="text-xs">Monto máximo cubierto ($ MXN)</Label>
+                                                <Label className="text-xs">Monto mÃ¡ximo cubierto ($ MXN)</Label>
                                                 <Input
                                                     type="number"
                                                     step="0.01"
@@ -1105,13 +1105,13 @@ export default function SchedulesIndex({
                                         )}
 
                                         <div className="space-y-1">
-                                            <Label className="text-xs">Descripción del material físico (opcional)</Label>
+                                            <Label className="text-xs">DescripciÃ³n del material fÃ­sico (opcional)</Label>
                                             <Input
                                                 value={settingsForm.physical_material_notes}
                                                 onChange={(e) =>
                                                     setSettingsForm({ ...settingsForm, physical_material_notes: e.target.value })
                                                 }
-                                                placeholder="Ej. Guía impresa + Kit de estudio SAPIUS"
+                                                placeholder="Ej. GuÃ­a impresa + Kit de estudio SAPIUS"
                                             />
                                         </div>
 
@@ -1163,7 +1163,7 @@ export default function SchedulesIndex({
                                                                         next[idx] = { ...next[idx], title: e.target.value };
                                                                         setSettingsForm({ ...settingsForm, delivery_rounds: next });
                                                                     }}
-                                                                    placeholder="Título de la ronda"
+                                                                    placeholder="TÃ­tulo de la ronda"
                                                                     className="h-8 text-xs font-medium"
                                                                 />
                                                                 <Button
@@ -1181,7 +1181,7 @@ export default function SchedulesIndex({
                                                             </div>
                                                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                                                 <div>
-                                                                    <Label className="text-[10px] text-neutral-500">Fecha límite confirmación</Label>
+                                                                    <Label className="text-[10px] text-neutral-500">Fecha lÃ­mite confirmaciÃ³n</Label>
                                                                     <Input
                                                                         type="date"
                                                                         value={round.confirmation_deadline}
@@ -1194,7 +1194,7 @@ export default function SchedulesIndex({
                                                                     />
                                                                 </div>
                                                                 <div>
-                                                                    <Label className="text-[10px] text-neutral-500">Envío a domicilio</Label>
+                                                                    <Label className="text-[10px] text-neutral-500">EnvÃ­o a domicilio</Label>
                                                                     <Input
                                                                         type="date"
                                                                         value={round.planned_shipping_date}
@@ -1255,7 +1255,7 @@ export default function SchedulesIndex({
                                         Cancelar
                                     </Button>
                                     <Button type="submit" size="sm" disabled={savingSettings} className="bg-teal-600 hover:bg-teal-700 text-white">
-                                        {savingSettings ? 'Guardando...' : 'Guardar Configuración'}
+                                        {savingSettings ? 'Guardando...' : 'Guardar ConfiguraciÃ³n'}
                                     </Button>
                                 </div>
                             </form>
@@ -1271,7 +1271,7 @@ export default function SchedulesIndex({
                                 <div>
                                     <h3 className="text-base font-bold">Meses Sin Intereses (MSI)</h3>
                                     <p className="text-xs text-neutral-500 truncate max-w-[280px]">
-                                        {editingMsiItem.course_title} · {editingMsiItem.internal_id || `#${editingMsiItem.id}`}
+                                        {editingMsiItem.course_title} Â· {editingMsiItem.internal_id || `#${editingMsiItem.id}`}
                                     </p>
                                 </div>
                                 <button onClick={() => setEditingMsiItem(null)} className="text-neutral-400 hover:text-neutral-600">
@@ -1281,7 +1281,7 @@ export default function SchedulesIndex({
 
                             {!globalMsiEnabled && (
                                 <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                                    Aviso: El interruptor global <code className="font-mono">OPENPAY_MSI_ENABLED</code> está apagado en <code className="font-mono">.env</code>.
+                                    Aviso: El interruptor global <code className="font-mono">OPENPAY_MSI_ENABLED</code> estÃ¡ apagado en <code className="font-mono">.env</code>.
                                 </div>
                             )}
 
@@ -1322,7 +1322,7 @@ export default function SchedulesIndex({
                                                             }`}
                                                         >
                                                             <span>{opt.months} MSI</span>
-                                                            <span className="text-[10px] opacity-80">mín. ${opt.minAmount}</span>
+                                                            <span className="text-[10px] opacity-80">mÃ­n. ${opt.minAmount}</span>
                                                         </button>
                                                     );
                                                 })}
@@ -1330,7 +1330,7 @@ export default function SchedulesIndex({
                                         </div>
 
                                         <label className="flex items-center justify-between rounded-xl border border-neutral-200 p-3 text-xs font-medium">
-                                            <span>¿Permitir MSI con cupones de descuento?</span>
+                                            <span>Â¿Permitir MSI con cupones de descuento?</span>
                                             <input
                                                 type="checkbox"
                                                 checked={msiForm.msi_allow_with_coupons}
@@ -1363,7 +1363,7 @@ export default function SchedulesIndex({
 SchedulesIndex.layout = (page: any) => (
     <AppLayout breadcrumbs={[
         { title: 'Panel de Control', href: '/admin' },
-        { title: 'Programación de Cursos', href: '/admin/registro/programacion' },
+        { title: 'ProgramaciÃ³n de Cursos', href: '/admin/registro/programacion' },
     ]}>
         {page}
     </AppLayout>

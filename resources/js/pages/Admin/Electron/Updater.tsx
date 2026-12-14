@@ -1,4 +1,4 @@
-import AppLayout from '@/layouts/app-layout';
+﻿import AppLayout from '@/layouts/app-layout';
 import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { 
@@ -62,9 +62,9 @@ export default function ElectronUpdater({ files = [], currentVersion = 'No regis
 
     return (
         <>
-            <Head title="Actualizador de Aplicación de Escritorio" />
+            <Head title="Actualizador de AplicaciÃ³n de Escritorio" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
@@ -72,12 +72,12 @@ export default function ElectronUpdater({ files = [], currentVersion = 'No regis
                             <Cpu className="w-6 h-6 text-blue-600 shrink-0" /> Servidor de Actualizaciones Electron
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
-                            Distribución de instaladores y parches automáticos para la aplicación de escritorio de Sapius.
+                            DistribuciÃ³n de instaladores y parches automÃ¡ticos para la aplicaciÃ³n de escritorio de Sapius.
                         </p>
                     </div>
 
                     <div className="flex items-center gap-2 bg-neutral-100 dark:bg-neutral-800 px-3 py-1.5 rounded-lg self-start sm:self-auto">
-                        <span className="text-xs text-neutral-500">Versión Publicada:</span>
+                        <span className="text-xs text-neutral-500">VersiÃ³n Publicada:</span>
                         <Badge className="bg-[#101E33] text-white font-mono text-xs">
                             v{currentVersion}
                         </Badge>
@@ -89,7 +89,7 @@ export default function ElectronUpdater({ files = [], currentVersion = 'No regis
                     <Card className="border-neutral-200/80 dark:border-neutral-800 shadow-sm md:col-span-1">
                         <CardHeader className="pb-3">
                             <CardTitle className="text-base flex items-center gap-2">
-                                <Upload className="w-4 h-4 text-blue-600" /> Publicar Nueva Versión
+                                <Upload className="w-4 h-4 text-blue-600" /> Publicar Nueva VersiÃ³n
                             </CardTitle>
                             <CardDescription className="text-xs">
                                 Sube los artefactos generados por <code className="font-mono text-neutral-600">electron-builder</code>.
@@ -152,23 +152,23 @@ export default function ElectronUpdater({ files = [], currentVersion = 'No regis
                                     <HardDrive className="w-4 h-4 text-emerald-600" /> Archivos en el Directorio de Actualizaciones
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    Archivos alojados públicamente en <code className="font-mono">/public/updates/detector/</code> consumidos por las apps de los alumnos.
+                                    Archivos alojados pÃºblicamente en <code className="font-mono">/public/updates/detector/</code> consumidos por las apps de los alumnos.
                                 </CardDescription>
                             </CardHeader>
                             <Table>
                                 <TableHeader>
                                     <TableRow className="bg-neutral-50/50 dark:bg-neutral-900/50">
                                         <TableHead>Nombre del Archivo</TableHead>
-                                        <TableHead>Tamaño</TableHead>
-                                        <TableHead>Última Modificación</TableHead>
-                                        <TableHead className="text-right">Acción</TableHead>
+                                        <TableHead>TamaÃ±o</TableHead>
+                                        <TableHead>Ãšltima ModificaciÃ³n</TableHead>
+                                        <TableHead className="text-right">AcciÃ³n</TableHead>
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
                                     {files.length === 0 ? (
                                         <TableRow>
                                             <TableCell colSpan={4} className="text-center py-10 text-neutral-400 text-sm">
-                                                No hay archivos de actualización en el servidor.
+                                                No hay archivos de actualizaciÃ³n en el servidor.
                                             </TableCell>
                                         </TableRow>
                                     ) : (
@@ -206,10 +206,10 @@ export default function ElectronUpdater({ files = [], currentVersion = 'No regis
                         <div className="p-4 bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-900/40 rounded-xl text-xs text-blue-900 dark:text-blue-300 space-y-1">
                             <div className="font-semibold flex items-center gap-1.5">
                                 <AlertCircle className="w-4 h-4 text-blue-600" />
-                                Funcionamiento de la Actualización en Segundo Plano:
+                                Funcionamiento de la ActualizaciÃ³n en Segundo Plano:
                             </div>
                             <p className="text-neutral-600 dark:text-neutral-400">
-                                Al iniciar la aplicación de escritorio, el cliente consulta <code className="font-mono font-semibold">latest.yml</code>. Si detecta una versión superior a la local, descarga el instalador diferencial con el archivo <code className="font-mono">.blockmap</code> y aplica el parche automáticamente al cerrarse.
+                                Al iniciar la aplicaciÃ³n de escritorio, el cliente consulta <code className="font-mono font-semibold">latest.yml</code>. Si detecta una versiÃ³n superior a la local, descarga el instalador diferencial con el archivo <code className="font-mono">.blockmap</code> y aplica el parche automÃ¡ticamente al cerrarse.
                             </p>
                         </div>
                     </div>

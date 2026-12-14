@@ -1,4 +1,4 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
+﻿import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     CheckCircle,
     XCircle,
@@ -133,7 +133,7 @@ export default function UsersIndex({
     const handleUnlock = (id: number) => {
         if (
             confirm(
-                '¿Desbloquear la cuenta de este usuario y reiniciar sus infracciones a 0?',
+                'Â¿Desbloquear la cuenta de este usuario y reiniciar sus infracciones a 0?',
             )
         ) {
             router.post(`/admin/users/${id}/unlock`);
@@ -141,7 +141,7 @@ export default function UsersIndex({
     };
 
     const handleClearMac = (id: number) => {
-        if (confirm('¿Desvincular la dirección MAC registrada para este alumno?')) {
+        if (confirm('Â¿Desvincular la direcciÃ³n MAC registrada para este alumno?')) {
             router.post(`/admin/users/${id}/clear-mac`);
         }
     };
@@ -163,16 +163,16 @@ export default function UsersIndex({
 
     return (
         <>
-            <Head title="Gestión de Usuarios" />
+            <Head title="GestiÃ³n de Usuarios" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div>
                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100">
-                            Administración de Usuarios
+                            AdministraciÃ³n de Usuarios
                         </h1>
                         <p className="mt-0.5 text-xs sm:text-sm text-neutral-500">
-                            Control de cuentas ({users.total} en total), validación de
+                            Control de cuentas ({users.total} en total), validaciÃ³n de
                             expedientes y seguridad de hardware.
                         </p>
                     </div>
@@ -286,7 +286,7 @@ export default function UsersIndex({
                                             </Badge>
                                         </div>
                                         <p className="text-xs text-neutral-500 truncate mt-0.5">
-                                            @{user.username} · {user.email}
+                                            @{user.username} Â· {user.email}
                                         </p>
                                     </div>
                                     <Badge
@@ -311,7 +311,7 @@ export default function UsersIndex({
                                             className="cursor-pointer bg-amber-100 text-[11px] text-amber-800"
                                             onClick={() => handleApprove(user.id)}
                                         >
-                                            Pendiente validación
+                                            Pendiente validaciÃ³n
                                         </Badge>
                                     )}
 
@@ -402,7 +402,7 @@ export default function UsersIndex({
                             <TableRow className="bg-neutral-50/70 dark:bg-neutral-900/50">
                                 <TableHead className="w-[34%]">Usuario / Correo</TableHead>
                                 <TableHead className="w-[17%]">Rol / Estatus</TableHead>
-                                <TableHead className="w-[12%]">Validación</TableHead>
+                                <TableHead className="w-[12%]">ValidaciÃ³n</TableHead>
                                 <TableHead className="w-[15%]">MAC</TableHead>
                                 <TableHead className="w-[22%] text-right">Acciones</TableHead>
                             </TableRow>
@@ -445,7 +445,7 @@ export default function UsersIndex({
                                                     )}
                                                 </div>
                                                 <div className="text-xs text-neutral-500 truncate" title={`${user.email} (@${user.username})`}>
-                                                    {user.email} · <span className="text-neutral-400">@{user.username}</span>
+                                                    {user.email} Â· <span className="text-neutral-400">@{user.username}</span>
                                                 </div>
                                             </div>
                                         </TableCell>
@@ -476,7 +476,7 @@ export default function UsersIndex({
                                                 <Badge
                                                     className="cursor-pointer bg-emerald-600 text-[11px] text-white hover:bg-emerald-700"
                                                     onClick={() => handleUnapprove(user.id)}
-                                                    title="Clic para revocar validación"
+                                                    title="Clic para revocar validaciÃ³n"
                                                 >
                                                     Validado
                                                 </Badge>
@@ -536,7 +536,7 @@ export default function UsersIndex({
                                                             size="sm"
                                                             variant="outline"
                                                             className="h-8 w-8 p-0 rounded-lg"
-                                                            title="Más acciones"
+                                                            title="MÃ¡s acciones"
                                                         >
                                                             <MoreHorizontal className="h-4 w-4" />
                                                         </Button>
@@ -611,7 +611,7 @@ export default function UsersIndex({
                     {users.links && users.links.length > 3 && (
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-neutral-100 bg-neutral-50/50 px-4 py-3 dark:border-neutral-800 dark:bg-neutral-900/50">
                             <span className="text-xs text-neutral-500">
-                                Página {users.current_page} de {users.last_page}
+                                PÃ¡gina {users.current_page} de {users.last_page}
                             </span>
                             <div className="flex flex-wrap gap-1">
                                 {users.links.map((link, idx) => (
@@ -644,7 +644,7 @@ export default function UsersIndex({
                 {users.links && users.links.length > 3 && (
                     <div className="flex md:hidden flex-col gap-2 items-center rounded-xl border border-neutral-200/80 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
                         <span className="text-xs text-neutral-500">
-                            Página {users.current_page} de {users.last_page}
+                            PÃ¡gina {users.current_page} de {users.last_page}
                         </span>
                         <div className="flex flex-wrap justify-center gap-1">
                             {users.links.map((link, idx) => (
@@ -737,7 +737,7 @@ export default function UsersIndex({
                                 )}
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="new_email">Correo electrónico *</Label>
+                                <Label htmlFor="new_email">Correo electrÃ³nico *</Label>
                                 <Input
                                     id="new_email"
                                     type="email"
@@ -808,7 +808,7 @@ export default function UsersIndex({
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label htmlFor="new_password">Contraseña *</Label>
+                                <Label htmlFor="new_password">ContraseÃ±a *</Label>
                                 <Input
                                     id="new_password"
                                     type="password"
@@ -826,7 +826,7 @@ export default function UsersIndex({
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="new_password_confirmation">
-                                    Confirmar contraseña *
+                                    Confirmar contraseÃ±a *
                                 </Label>
                                 <Input
                                     id="new_password_confirmation"

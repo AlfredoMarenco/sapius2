@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+﻿import React, { useState, useMemo, useEffect, useRef } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
@@ -39,18 +39,18 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
     const userId = auth?.user?.id ?? '0';
     const userName = auth?.user?.name || auth?.user?.nombre_completo || 'Alumno';
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
-    const forensicLabel = `${userName} (${userEmail}) · ID #${userId} · PROPIEDAD DE SAPIUS · PROHIBIDA SU CAPTURA`;
+    const forensicLabel = `${userName} (${userEmail}) Â· ID #${userId} Â· PROPIEDAD DE SAPIUS Â· PROHIBIDA SU CAPTURA`;
     const [numPages, setNumPages] = useState(0);
     const [currentPage, setCurrentPage] = useState(1);
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
-        watermarkText: `${userEmail} · ID #${userId}`,
+        watermarkText: `${userEmail} Â· ID #${userId}`,
         context: {
-            screen: 'Visor de Guía PDF',
+            screen: 'Visor de GuÃ­a PDF',
             screenType: 'guia',
             course: scheduled?.title || null,
-            resource: scheduled?.title ? `Guía — ${scheduled.title}` : 'Guía PDF',
-            locationDetail: numPages > 0 ? `Página ${currentPage} de ${numPages}` : `Página ${currentPage}`,
+            resource: scheduled?.title ? `GuÃ­a â€” ${scheduled.title}` : 'GuÃ­a PDF',
+            locationDetail: numPages > 0 ? `PÃ¡gina ${currentPage} de ${numPages}` : `PÃ¡gina ${currentPage}`,
         },
     });
     const [zoom, setZoom] = useState(1.0);
@@ -126,12 +126,12 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
 
     return (
         <>
-            <Head title={`Guía Digital - ${scheduled.title}`} />
+            <Head title={`GuÃ­a Digital - ${scheduled.title}`} />
             <StrikeAlert />
             <Watermark />
 
             <main
-                className={`p-4 sm:p-6 mx-auto h-[calc(100vh-80px)] flex flex-col max-w-6xl select-none ${
+                className={`p-4 sm:p-6 w-full h-[calc(100vh-80px)] flex flex-col select-none ${
                     isBlurred ? 'blur-xl pointer-events-none' : ''
                 }`}
                 onContextMenu={(e) => e.preventDefault()}
@@ -143,7 +143,7 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
                             <span>{scheduled.title}</span>
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500">
-                            Guía Digital Protegida · {scheduled.identifier || `Cohorte #${scheduled.id}`}
+                            GuÃ­a Digital Protegida Â· {scheduled.identifier || `Cohorte #${scheduled.id}`}
                         </p>
                     </div>
                     <Button variant="outline" size="sm" asChild>
@@ -155,7 +155,7 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
 
                 {!guia || !pdfSource ? (
                     <div className="flex-1 flex items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-neutral-50 text-neutral-500">
-                        No hay un archivo de guía publicado para esta cohorte todavía.
+                        No hay un archivo de guÃ­a publicado para esta cohorte todavÃ­a.
                     </div>
                 ) : (
                     <div
@@ -188,7 +188,7 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
                                     }}
                                     className="flex items-center gap-1.5 text-xs font-mono text-neutral-300"
                                 >
-                                    <span>Pág.</span>
+                                    <span>PÃ¡g.</span>
                                     <input
                                         type="text"
                                         value={pageInput}
@@ -222,17 +222,17 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
                                             : 'text-neutral-300 hover:bg-neutral-800'
                                     }`}
                                     onClick={() => setTwoPageMode((v) => !v)}
-                                    title={twoPageMode ? 'Cambiar a 1 página' : 'Cambiar a modo libro (2 páginas)'}
+                                    title={twoPageMode ? 'Cambiar a 1 pÃ¡gina' : 'Cambiar a modo libro (2 pÃ¡ginas)'}
                                 >
                                     {twoPageMode ? (
                                         <>
                                             <Columns2 className="w-3.5 h-3.5 mr-1.5" />
-                                            Libro (2 págs)
+                                            Libro (2 pÃ¡gs)
                                         </>
                                     ) : (
                                         <>
                                             <FileText className="w-3.5 h-3.5 mr-1.5" />
-                                            1 página
+                                            1 pÃ¡gina
                                         </>
                                     )}
                                 </Button>
@@ -276,15 +276,15 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
                             </div>
                         </div>
 
-                        {/* Área de lectura tipo libro */}
+                        {/* Ãrea de lectura tipo libro */}
                         <div className="flex-1 overflow-auto p-4 sm:p-8 flex justify-center items-center relative">
-                            {/* Botón lateral izquierdo */}
+                            {/* BotÃ³n lateral izquierdo */}
                             <button
                                 type="button"
                                 onClick={goToPrev}
                                 disabled={currentPage <= 1}
                                 className="hidden md:flex fixed left-6 top-1/2 -translate-y-1/2 z-20 w-10 h-14 items-center justify-center rounded-full bg-neutral-950/70 hover:bg-neutral-900 text-white border border-white/10 shadow-lg disabled:opacity-20 disabled:cursor-not-allowed transition-all cursor-pointer"
-                                title="Página anterior (←)"
+                                title="PÃ¡gina anterior (â†)"
                             >
                                 <ChevronLeft className="w-6 h-6" />
                             </button>
@@ -294,7 +294,7 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
                                     isBlurred ? 'opacity-0 invisible blur-xl' : 'opacity-100 visible'
                                 }`}
                             >
-                                {/* Marca de agua forense permanente sobre las páginas del libro */}
+                                {/* Marca de agua forense permanente sobre las pÃ¡ginas del libro */}
                                 <div className="pointer-events-none fixed-none absolute inset-0 z-20 overflow-hidden select-none flex flex-wrap items-center justify-around opacity-[0.06]">
                                     {Array.from({ length: 8 }).map((_, idx) => (
                                         <span
@@ -312,7 +312,7 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
                                     onLoadSuccess={({ numPages }) => setNumPages(numPages)}
                                     loading={
                                         <div className="p-16 text-center text-neutral-600 text-sm min-w-[340px]">
-                                            Cargando guía digital...
+                                            Cargando guÃ­a digital...
                                         </div>
                                     }
                                     error={
@@ -359,13 +359,13 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
                                 </Document>
                             </div>
 
-                            {/* Botón lateral derecho */}
+                            {/* BotÃ³n lateral derecho */}
                             <button
                                 type="button"
                                 onClick={goToNext}
                                 disabled={!numPages || currentPage + (twoPageMode ? 1 : 0) >= numPages}
                                 className="hidden md:flex fixed right-6 top-1/2 -translate-y-1/2 z-20 w-10 h-14 items-center justify-center rounded-full bg-neutral-950/70 hover:bg-neutral-900 text-white border border-white/10 shadow-lg disabled:opacity-20 disabled:cursor-not-allowed transition-all cursor-pointer"
-                                title="Página siguiente (→)"
+                                title="PÃ¡gina siguiente (â†’)"
                             >
                                 <ChevronRight className="w-6 h-6" />
                             </button>
@@ -383,7 +383,7 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
                                     />
                                 </div>
                                 <span className="font-mono shrink-0">
-                                    {Math.min(100, Math.round(((currentPage + (twoPageMode && currentPage + 1 <= numPages ? 1 : 0)) / numPages) * 100))}% leído
+                                    {Math.min(100, Math.round(((currentPage + (twoPageMode && currentPage + 1 <= numPages ? 1 : 0)) / numPages) * 100))}% leÃ­do
                                 </span>
                             </div>
                         )}
@@ -398,7 +398,7 @@ GuiaViewer.layout = (page: React.ReactNode) => (
     <AppLayout
         breadcrumbs={[
             { title: 'Mis Cursos', href: '/alumno' },
-            { title: 'Guía Digital', href: '#' },
+            { title: 'GuÃ­a Digital', href: '#' },
         ]}
     >
         {page}

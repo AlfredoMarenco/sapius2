@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
@@ -65,7 +65,7 @@ export default function HomeworkTracking({ scheduled, modules = [] }: Props) {
             <Watermark />
 
             <div
-                className={`max-w-4xl mx-auto p-6 space-y-6 select-none ${isBlurred ? 'blur-xl pointer-events-none' : ''}`}
+                className={`w-full p-4 sm:p-6 lg:p-8 space-y-6 select-none ${isBlurred ? 'blur-xl pointer-events-none' : ''}`}
                 onContextMenu={(e) => e.preventDefault()}
             >
                 <div className="flex items-center gap-4">
@@ -120,7 +120,7 @@ export default function HomeworkTracking({ scheduled, modules = [] }: Props) {
 
                             <div className="divide-y divide-border">
                                 {modulo.lessons.length === 0 ? (
-                                    <p className="p-4 text-xs text-muted-foreground">Sin lecciones en este módulo.</p>
+                                    <p className="p-4 text-xs text-muted-foreground">Sin lecciones en este mÃ³dulo.</p>
                                 ) : (
                                     modulo.lessons.map((lesson) => (
                                         <div key={lesson.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-muted/20 transition-colors">

@@ -1,4 +1,4 @@
-import AppLayout from '@/layouts/app-layout';
+﻿import AppLayout from '@/layouts/app-layout';
 import { Head, useForm } from '@inertiajs/react';
 import { 
     Plus, 
@@ -83,28 +83,28 @@ export default function Index({ categories }: Props) {
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('¿Estás seguro de eliminar esta categoría?')) {
+        if (confirm('Â¿EstÃ¡s seguro de eliminar esta categorÃ­a?')) {
             destroy(destroyCategoryRoute.url(id));
         }
     };
 
     return (
         <>
-            <Head title="Gestión de Categorías" />
+            <Head title="GestiÃ³n de CategorÃ­as" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <div className="flex flex-wrap items-center gap-2.5">
                             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100">
-                                Categorías
+                                CategorÃ­as
                             </h1>
                             <Badge variant="outline" className="text-xs font-medium">
                                 {categories.length} registradas
                             </Badge>
                         </div>
                         <p className="mt-0.5 text-xs sm:text-sm text-neutral-500">
-                            Gestiona las áreas temáticas de tus cursos y evaluaciones.
+                            Gestiona las Ã¡reas temÃ¡ticas de tus cursos y evaluaciones.
                         </p>
                     </div>
                     <Button
@@ -112,7 +112,7 @@ export default function Index({ categories }: Props) {
                         onClick={() => setIsModalOpen(true)}
                         className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white px-4 text-xs sm:text-sm font-semibold shadow-xs gap-2 self-start sm:self-auto"
                     >
-                        <Plus className="h-4 w-4" /> Nueva Categoría
+                        <Plus className="h-4 w-4" /> Nueva CategorÃ­a
                     </Button>
                 </div>
 
@@ -120,7 +120,7 @@ export default function Index({ categories }: Props) {
                 <div className="space-y-3 md:hidden">
                     {categories.length === 0 ? (
                         <div className="rounded-xl border border-neutral-200/80 bg-white p-8 text-center text-xs text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900">
-                            No hay categorías registradas.
+                            No hay categorÃ­as registradas.
                         </div>
                     ) : (
                         categories.map((category) => (
@@ -138,7 +138,7 @@ export default function Index({ categories }: Props) {
                                         </Badge>
                                     </div>
                                     <p className="text-xs text-neutral-500 truncate">
-                                        {category.description || 'Sin descripción'}
+                                        {category.description || 'Sin descripciÃ³n'}
                                     </p>
                                 </div>
                                 <div className="flex items-center gap-1 shrink-0">
@@ -169,7 +169,7 @@ export default function Index({ categories }: Props) {
                     <Table>
                         <TableHeader>
                             <TableRow className="bg-neutral-50/70 dark:bg-neutral-800/50">
-                                <TableHead>Categoría</TableHead>
+                                <TableHead>CategorÃ­a</TableHead>
                                 <TableHead className="text-center">Cursos</TableHead>
                                 <TableHead className="text-right">Acciones</TableHead>
                             </TableRow>
@@ -178,7 +178,7 @@ export default function Index({ categories }: Props) {
                             {categories.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={3} className="h-32 text-center text-neutral-400 text-sm">
-                                        No hay categorías registradas.
+                                        No hay categorÃ­as registradas.
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -190,7 +190,7 @@ export default function Index({ categories }: Props) {
                                                     {category.name}
                                                 </span>
                                                 <span className="text-xs text-neutral-500 truncate max-w-[420px]">
-                                                    {category.description || 'Sin descripción'}
+                                                    {category.description || 'Sin descripciÃ³n'}
                                                 </span>
                                             </div>
                                         </TableCell>
@@ -233,30 +233,30 @@ export default function Index({ categories }: Props) {
                         <DialogHeader>
                             <DialogTitle className="text-base font-bold flex items-center gap-2 text-white">
                                 <Tag className="h-4 w-4 text-[#FF6B52]" />
-                                {editingCategory ? 'Editar Categoría' : 'Nueva Categoría'}
+                                {editingCategory ? 'Editar CategorÃ­a' : 'Nueva CategorÃ­a'}
                             </DialogTitle>
                         </DialogHeader>
                     </div>
                     <form onSubmit={handleSubmit} className="p-5 space-y-4">
                         <div className="space-y-1.5">
-                            <Label htmlFor="name" className="text-xs font-semibold">Nombre de la Categoría</Label>
+                            <Label htmlFor="name" className="text-xs font-semibold">Nombre de la CategorÃ­a</Label>
                             <Input
                                 id="name"
                                 value={data.name}
                                 onChange={e => setData('name', e.target.value)}
                                 className="h-9 rounded-lg"
-                                placeholder="Ej: Ciencias Médicas"
+                                placeholder="Ej: Ciencias MÃ©dicas"
                             />
                             {errors.name && <p className="text-xs text-red-600 font-medium">{errors.name}</p>}
                         </div>
                         <div className="space-y-1.5">
-                            <Label htmlFor="description" className="text-xs font-semibold">Descripción (Opcional)</Label>
+                            <Label htmlFor="description" className="text-xs font-semibold">DescripciÃ³n (Opcional)</Label>
                             <Textarea
                                 id="description"
                                 value={data.description}
                                 onChange={e => setData('description', e.target.value)}
                                 className="min-h-[90px] rounded-lg"
-                                placeholder="Escribe algo sobre esta categoría..."
+                                placeholder="Escribe algo sobre esta categorÃ­a..."
                             />
                             {errors.description && <p className="text-xs text-red-600 font-medium">{errors.description}</p>}
                         </div>
@@ -274,7 +274,7 @@ export default function Index({ categories }: Props) {
                                 disabled={processing}
                                 className="bg-[#FF6B52] hover:bg-[#F0563C] text-white rounded-lg px-5 h-9 text-xs sm:text-sm font-semibold"
                             >
-                                {editingCategory ? 'Actualizar' : 'Crear Categoría'}
+                                {editingCategory ? 'Actualizar' : 'Crear CategorÃ­a'}
                             </Button>
                         </DialogFooter>
                     </form>
@@ -285,7 +285,7 @@ export default function Index({ categories }: Props) {
 }
 
 Index.layout = (page: React.ReactNode) => (
-    <AppLayout breadcrumbs={[{ title: 'Categorías', href: '#' }]}>
+    <AppLayout breadcrumbs={[{ title: 'CategorÃ­as', href: '#' }]}>
         {page}
     </AppLayout>
 );

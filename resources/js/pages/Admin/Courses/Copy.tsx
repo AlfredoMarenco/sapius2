@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Copy, ChevronLeft, ArrowRight, BookOpen, CheckCircle2, Layers } from 'lucide-react';
@@ -36,7 +36,7 @@ export default function CopyPage({ courses }: Props) {
         <>
             <Head title="Copiar Contenido de Curso" />
 
-            <div className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
                 {/* Header */}
                 <div className="flex items-center gap-3">
                     <Link
@@ -50,7 +50,7 @@ export default function CopyPage({ courses }: Props) {
                             Clonador de Cursos y Contenidos
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500">
-                            Duplica la estructura de módulos, clases, exámenes y materiales de un curso existente.
+                            Duplica la estructura de mÃ³dulos, clases, exÃ¡menes y materiales de un curso existente.
                         </p>
                     </div>
                 </div>
@@ -83,7 +83,7 @@ export default function CopyPage({ courses }: Props) {
                         {/* Modalidad de Copiado */}
                         <div className="space-y-3">
                             <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                2. Modalidad de Clonación
+                                2. Modalidad de ClonaciÃ³n
                             </label>
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -105,7 +105,7 @@ export default function CopyPage({ courses }: Props) {
                                         {copyAll && <CheckCircle2 className="size-5 text-brand-blue" />}
                                     </div>
                                     <p className="mt-3 text-xs text-muted-foreground">
-                                        Duplica instantáneamente el curso con todos sus módulos, lecciones, exámenes, preguntas y materiales multimedia.
+                                        Duplica instantÃ¡neamente el curso con todos sus mÃ³dulos, lecciones, exÃ¡menes, preguntas y materiales multimedia.
                                     </p>
                                 </label>
 
@@ -122,18 +122,18 @@ export default function CopyPage({ courses }: Props) {
                                             <div className={`rounded-lg p-2 ${!copyAll ? 'bg-brand-blue text-white' : 'bg-muted text-muted-foreground'}`}>
                                                 <Layers className="size-5" />
                                             </div>
-                                            <span className="font-bold text-sm text-foreground">Selección Granular</span>
+                                            <span className="font-bold text-sm text-foreground">SelecciÃ³n Granular</span>
                                         </div>
                                         {!copyAll && <CheckCircle2 className="size-5 text-brand-blue" />}
                                     </div>
                                     <p className="mt-3 text-xs text-muted-foreground">
-                                        Abre un panel interactivo con el árbol de contenidos para seleccionar específicamente qué módulos y clases clonar.
+                                        Abre un panel interactivo con el Ã¡rbol de contenidos para seleccionar especÃ­ficamente quÃ© mÃ³dulos y clases clonar.
                                     </p>
                                 </label>
                             </div>
                         </div>
 
-                        {/* Botón de Enviar */}
+                        {/* BotÃ³n de Enviar */}
                         <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 pt-4 border-t border-border">
                             <Link
                                 href="/admin/cursos"
@@ -155,7 +155,7 @@ export default function CopyPage({ courses }: Props) {
                                     </>
                                 ) : (
                                     <>
-                                        <span>Continuar a Selección</span>
+                                        <span>Continuar a SelecciÃ³n</span>
                                         <ArrowRight className="size-4" />
                                     </>
                                 )}

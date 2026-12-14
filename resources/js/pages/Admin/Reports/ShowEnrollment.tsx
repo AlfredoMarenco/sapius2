@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+﻿import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, CheckCircle2, User, BookOpen, AlertTriangle, Info, CreditCard } from 'lucide-react';
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -21,19 +21,19 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
 
     return (
         <>
-            <Head title={`Detalle de Inscripción #${enrollment.id}`} />
+            <Head title={`Detalle de InscripciÃ³n #${enrollment.id}`} />
 
-            <div className="p-6 max-w-7xl mx-auto space-y-6">
+            <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6">
                 <div>
                     <Link href="/admin/reports/inscriptions" className="inline-flex items-center text-sm font-medium text-neutral-500 hover:text-neutral-700 mb-4 transition-colors">
                         <ArrowLeft className="mr-2 h-4 w-4" />
                         Volver a Inscripciones
                     </Link>
                     <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-                        Detalles de la Inscripción
+                        Detalles de la InscripciÃ³n
                     </h1>
                     <p className="text-sm text-neutral-500 mt-1">
-                        Información del alumno, curso y desglose del pago vía OpenPay.
+                        InformaciÃ³n del alumno, curso y desglose del pago vÃ­a OpenPay.
                     </p>
                 </div>
 
@@ -41,9 +41,9 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                     <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-md flex items-start gap-3">
                         <AlertTriangle className="text-red-500 w-5 h-5 mt-0.5" />
                         <div>
-                            <h3 className="text-red-800 font-medium">Atención con OpenPay</h3>
+                            <h3 className="text-red-800 font-medium">AtenciÃ³n con OpenPay</h3>
                             <p className="text-red-700 text-sm mt-1">{openpayError}</p>
-                            <p className="text-red-700 text-xs mt-1">Para visualizar estos datos en local, asegúrate de tener <code className="bg-red-100 px-1 rounded">OPENPAY_MERCHANT_ID</code> y <code className="bg-red-100 px-1 rounded">OPENPAY_PRIVATE_KEY</code> configurados.</p>
+                            <p className="text-red-700 text-xs mt-1">Para visualizar estos datos en local, asegÃºrate de tener <code className="bg-red-100 px-1 rounded">OPENPAY_MERCHANT_ID</code> y <code className="bg-red-100 px-1 rounded">OPENPAY_PRIVATE_KEY</code> configurados.</p>
                         </div>
                     </div>
                 )}
@@ -67,7 +67,7 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                                 </p>
                             </div>
                             <div>
-                                <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">Correo Electrónico</p>
+                                <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">Correo ElectrÃ³nico</p>
                                 <p className="text-neutral-900">{enrollment.user?.email}</p>
                             </div>
                             <div>
@@ -99,7 +99,7 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                                 </p>
                             </div>
                             <div>
-                                <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">Estatus de Inscripción</p>
+                                <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">Estatus de InscripciÃ³n</p>
                                 <Badge variant={isAccepted ? 'default' : 'secondary'} className={isAccepted ? 'bg-emerald-600' : 'bg-amber-500 text-white'}>
                                     {isAccepted ? 'Inscrito y Aprobado' : 'Pendiente'}
                                 </Badge>
@@ -112,7 +112,7 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                         <CardHeader className="bg-neutral-50/50 pb-4 border-b">
                             <CardTitle className="text-lg flex items-center gap-2">
                                 <CreditCard className="w-5 h-5 text-amber-600" /> 
-                                Transacción de Pago
+                                TransacciÃ³n de Pago
                             </CardTitle>
                             <CardDescription>Detalles recuperados de la pasarela de pago o sistema de cupones.</CardDescription>
                         </CardHeader>
@@ -136,18 +136,18 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                                         </p>
                                     </div>
                                     <div>
-                                        <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">Método</p>
+                                        <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">MÃ©todo</p>
                                         <p className="text-neutral-900 capitalize font-medium">{charge.method}</p>
                                         {charge.card && (
                                             <p className="text-xs text-neutral-500 mt-1 flex items-center gap-1">
-                                                Terminación {charge.card.card_number} ({charge.card.brand})
+                                                TerminaciÃ³n {charge.card.card_number} ({charge.card.brand})
                                             </p>
                                         )}
                                     </div>
                                     
                                     <div className="sm:col-span-2 md:col-span-4 border-t pt-4 mt-2">
-                                        <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">Descripción</p>
-                                        <p className="text-neutral-700">{charge.description || 'Sin descripción adicional.'}</p>
+                                        <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">DescripciÃ³n</p>
+                                        <p className="text-neutral-700">{charge.description || 'Sin descripciÃ³n adicional.'}</p>
                                     </div>
 
                                     {charge.error_message && (
@@ -162,7 +162,7 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                                     <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-neutral-100 mb-3">
                                         <Info className="w-6 h-6 text-neutral-400" />
                                     </div>
-                                    <p className="text-neutral-500 font-medium">Información de cobro no disponible.</p>
+                                    <p className="text-neutral-500 font-medium">InformaciÃ³n de cobro no disponible.</p>
                                     <p className="text-sm text-neutral-400 mt-1">Si la referencia es un ID de OpenPay, es probable que no existan las credenciales para acceder a ella en este entorno.</p>
                                 </div>
                             )}
@@ -171,7 +171,7 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                                 <div className="mt-8 bg-brand-blue/5 border border-brand-blue/20 rounded-lg p-5">
                                     <h4 className="font-semibold text-brand-blue mb-3 flex items-center gap-2">
                                         <CheckCircle2 className="w-4 h-4" />
-                                        Cupón Aplicado
+                                        CupÃ³n Aplicado
                                     </h4>
                                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                                         <div>
@@ -204,7 +204,7 @@ ShowEnrollment.layout = (page: any, props?: any) => {
                 { title: 'Panel de Control', href: '/admin' },
                 { title: 'Reportes', href: '/admin/reports' },
                 { title: 'Inscripciones', href: '/admin/reports/inscriptions' },
-                { title: enrollmentId ? `Detalles Inscripción #${enrollmentId}` : 'Detalles de Inscripción', href: '#' },
+                { title: enrollmentId ? `Detalles InscripciÃ³n #${enrollmentId}` : 'Detalles de InscripciÃ³n', href: '#' },
             ]}
         >
             {page}

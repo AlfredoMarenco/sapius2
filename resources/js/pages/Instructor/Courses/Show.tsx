@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { 
@@ -207,9 +207,9 @@ export default function Show({
                         <Activity className="h-6 w-6" />
                     </div>
                     <div>
-                        <p className="text-sm font-medium text-muted-foreground">Módulo Calificaciones</p>
+                        <p className="text-sm font-medium text-muted-foreground">MÃ³dulo Calificaciones</p>
                         <h3 className="text-2xl font-bold text-green-600">Activo</h3>
-                        <p className="text-xs text-muted-foreground mt-0.5">Exámenes y Tareas</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">ExÃ¡menes y Tareas</p>
                     </div>
                 </div>
             </div>
@@ -277,7 +277,7 @@ export default function Show({
                                     <TableHead>Alumno</TableHead>
                                     <TableHead>Cohorte</TableHead>
                                     <TableHead>Avance</TableHead>
-                                    <TableHead>Promedio Exámenes</TableHead>
+                                    <TableHead>Promedio ExÃ¡menes</TableHead>
                                     <TableHead>Tareas</TableHead>
                                     <TableHead>Estado</TableHead>
                                     <TableHead className="text-right">Acciones</TableHead>
@@ -320,7 +320,7 @@ export default function Show({
                                             <TableCell>
                                                 <div className="flex flex-col">
                                                     <span className="font-semibold text-sm">
-                                                        {student.exams_average > 0 ? `${student.exams_average.toFixed(1)} pts` : '—'}
+                                                        {student.exams_average > 0 ? `${student.exams_average.toFixed(1)} pts` : 'â€”'}
                                                     </span>
                                                     <span className="text-xs text-muted-foreground">
                                                         {completedExamsCount} de {student.exams.length} examen(es)
@@ -364,7 +364,7 @@ export default function Show({
                         <Users className="h-12 w-12 mx-auto mb-4 opacity-20" />
                         <p className="font-medium">No hay alumnos activos en este grupo.</p>
                         <p className="text-xs text-muted-foreground mt-1">
-                            {cohorts.length > 1 ? 'Prueba seleccionando otra cohorte en el selector superior.' : 'Aún no se han aceptado inscripciones en este curso.'}
+                            {cohorts.length > 1 ? 'Prueba seleccionando otra cohorte en el selector superior.' : 'AÃºn no se han aceptado inscripciones en este curso.'}
                         </p>
                     </div>
                 )}
@@ -372,7 +372,7 @@ export default function Show({
 
             {/* Student Grades & Academic Performance Dialog */}
             <Dialog open={!!selectedStudent} onOpenChange={(open) => !open && setSelectedStudent(null)}>
-                <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+                <DialogContent className="sm:max-w-4xl lg:max-w-5xl max-h-[85vh] overflow-y-auto">
                     {selectedStudent && (
                         <>
                             <DialogHeader className="border-b pb-4">
@@ -394,7 +394,7 @@ export default function Show({
                                                 {selectedStudent.full_name || selectedStudent.name}
                                             </DialogTitle>
                                             <DialogDescription className="text-sm">
-                                                {selectedStudent.email} • {selectedStudent.cohort}
+                                                {selectedStudent.email} â€¢ {selectedStudent.cohort}
                                             </DialogDescription>
                                         </div>
                                     </div>
@@ -407,7 +407,7 @@ export default function Show({
                                         <div className="text-center px-2">
                                             <span className="text-xs text-muted-foreground block">Promedio</span>
                                             <span className="text-lg font-bold text-primary">
-                                                {selectedStudent.exams_average > 0 ? selectedStudent.exams_average.toFixed(1) : '—'}
+                                                {selectedStudent.exams_average > 0 ? selectedStudent.exams_average.toFixed(1) : 'â€”'}
                                             </span>
                                         </div>
                                     </div>
@@ -418,7 +418,7 @@ export default function Show({
                                 <TabsList className="grid grid-cols-3 mb-4">
                                     <TabsTrigger value="exams" className="flex items-center gap-2">
                                         <Award className="h-4 w-4" />
-                                        Exámenes ({selectedStudent.exams.length})
+                                        ExÃ¡menes ({selectedStudent.exams.length})
                                     </TabsTrigger>
                                     <TabsTrigger value="homeworks" className="flex items-center gap-2">
                                         <FileText className="h-4 w-4" />
@@ -437,8 +437,8 @@ export default function Show({
                                             <Table>
                                                 <TableHeader>
                                                     <TableRow className="bg-muted/50">
-                                                        <TableHead>Evaluación</TableHead>
-                                                        <TableHead className="text-center">Calificación</TableHead>
+                                                        <TableHead>EvaluaciÃ³n</TableHead>
+                                                        <TableHead className="text-center">CalificaciÃ³n</TableHead>
                                                         <TableHead className="text-center">Aciertos</TableHead>
                                                         <TableHead className="text-center">Estado</TableHead>
                                                         <TableHead className="text-center">Puntualidad</TableHead>
@@ -449,7 +449,7 @@ export default function Show({
                                                     {selectedStudent.exams.map((exam) => (
                                                         <TableRow key={exam.id}>
                                                             <TableCell className="font-medium text-sm">
-                                                                {exam.quiz_title || exam.title || 'Evaluación'}
+                                                                {exam.quiz_title || exam.title || 'EvaluaciÃ³n'}
                                                             </TableCell>
                                                             <TableCell className="text-center font-bold">
                                                                 {exam.score_total ?? exam.score} pts
@@ -458,7 +458,7 @@ export default function Show({
                                                                 {(exam.total_preguntas ?? exam.total_questions) ? (
                                                                     `${exam.total_correctas ?? exam.correct_answers ?? 0} / ${exam.total_preguntas ?? exam.total_questions}`
                                                                 ) : (
-                                                                    '—'
+                                                                    'â€”'
                                                                 )}
                                                             </TableCell>
                                                             <TableCell className="text-center">
@@ -478,7 +478,7 @@ export default function Show({
                                                                 {exam.is_late ? (
                                                                     <Badge variant="destructive" className="text-xs">
                                                                         <AlertTriangle className="h-3 w-3 mr-1" />
-                                                                        Tardío
+                                                                        TardÃ­o
                                                                     </Badge>
                                                                 ) : (
                                                                     <Badge variant="outline" className="text-xs text-muted-foreground">
@@ -487,7 +487,7 @@ export default function Show({
                                                                 )}
                                                             </TableCell>
                                                             <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">
-                                                                {exam.date || '—'}
+                                                                {exam.date || 'â€”'}
                                                             </TableCell>
                                                         </TableRow>
                                                     ))}
@@ -509,7 +509,7 @@ export default function Show({
                                             <Table>
                                                 <TableHeader>
                                                     <TableRow className="bg-muted/50">
-                                                        <TableHead>Lección / Tarea</TableHead>
+                                                        <TableHead>LecciÃ³n / Tarea</TableHead>
                                                         <TableHead className="text-center">Estado</TableHead>
                                                         <TableHead className="text-center">Puntualidad</TableHead>
                                                         <TableHead className="text-right">Fecha de Entrega</TableHead>
@@ -531,7 +531,7 @@ export default function Show({
                                                                 {hw.is_late ? (
                                                                     <Badge variant="destructive" className="text-xs">
                                                                         <AlertTriangle className="h-3 w-3 mr-1" />
-                                                                        Entrega tardía
+                                                                        Entrega tardÃ­a
                                                                     </Badge>
                                                                 ) : (
                                                                     <Badge variant="outline" className="text-xs text-green-700 border-green-200">
@@ -540,7 +540,7 @@ export default function Show({
                                                                 )}
                                                             </TableCell>
                                                             <TableCell className="text-right text-xs text-muted-foreground whitespace-nowrap">
-                                                                {hw.submitted_at || '—'}
+                                                                {hw.submitted_at || 'â€”'}
                                                             </TableCell>
                                                         </TableRow>
                                                     ))}
@@ -563,9 +563,9 @@ export default function Show({
                                                 <TableHeader>
                                                     <TableRow className="bg-muted/50">
                                                         <TableHead>PDF Interactivo</TableHead>
-                                                        <TableHead>Lección</TableHead>
+                                                        <TableHead>LecciÃ³n</TableHead>
                                                         <TableHead className="text-center">Estado</TableHead>
-                                                        <TableHead className="text-right">Acción</TableHead>
+                                                        <TableHead className="text-right">AcciÃ³n</TableHead>
                                                     </TableRow>
                                                 </TableHeader>
                                                 <TableBody>

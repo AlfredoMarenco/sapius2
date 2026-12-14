@@ -1,4 +1,4 @@
-import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
+﻿import { Head, Link, useForm, router, usePage } from '@inertiajs/react';
 import {
     CreditCard,
     ShieldCheck,
@@ -163,7 +163,7 @@ return;
                 .then(() => loadScript('https://openpay.s3.amazonaws.com/openpay-data.v1.min.js'))
                 .then(() => initOpenPay())
                 .catch(() => {
-                    setPaymentError('No se pudo cargar el módulo de pago seguro de OpenPay. Recarga la página.');
+                    setPaymentError('No se pudo cargar el mÃ³dulo de pago seguro de OpenPay. Recarga la pÃ¡gina.');
                 });
         }
     }, [openpay.merchantId, openpay.publicKey, openpay.sandbox, isFree]);
@@ -176,7 +176,7 @@ return;
             post('/alumno/payout', {
                 onError: (errs) => {
                     const firstErr = Object.values(errs)[0] as string | undefined;
-                    setPaymentError(firstErr || 'Ocurrió un error inesperado al procesar la solicitud.');
+                    setPaymentError(firstErr || 'OcurriÃ³ un error inesperado al procesar la solicitud.');
                 },
             });
 
@@ -184,7 +184,7 @@ return;
         }
 
         if (!openpayReady || !window.OpenPay) {
-            setPaymentError('El módulo de pago aún está cargando. Espera un momento e intenta de nuevo.');
+            setPaymentError('El mÃ³dulo de pago aÃºn estÃ¡ cargando. Espera un momento e intenta de nuevo.');
 
             return;
         }
@@ -223,14 +223,14 @@ return;
                         onFinish: () => setIsTokenizing(false),
                         onError: (errs) => {
                             const firstErr = Object.values(errs)[0] as string | undefined;
-                            setPaymentError(firstErr || 'Ocurrió un error al procesar el pago.');
+                            setPaymentError(firstErr || 'OcurriÃ³ un error al procesar el pago.');
                         },
                     }
                 );
             },
             (errResponse: any) => {
                 setIsTokenizing(false);
-                const desc = errResponse?.data?.description || 'Datos de tarjeta inválidos. Verifica e intenta de nuevo.';
+                const desc = errResponse?.data?.description || 'Datos de tarjeta invÃ¡lidos. Verifica e intenta de nuevo.';
                 setPaymentError(desc);
             }
         );
@@ -269,13 +269,13 @@ return;
 
     return (
         <>
-            <Head title={`Inscripción - ${course.title}`} />
+            <Head title={`InscripciÃ³n - ${course.title}`} />
 
-            <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-8">
+            <div className="w-full py-6 px-4 sm:px-6 lg:px-8 space-y-8">
                 <div>
                     <Button asChild variant="ghost" size="sm" className="-ml-3 text-neutral-600 dark:text-neutral-400">
                         <Link href="/alumno/cursos">
-                            <ArrowLeft className="w-4 h-4 mr-1.5" /> Volver al Catálogo
+                            <ArrowLeft className="w-4 h-4 mr-1.5" /> Volver al CatÃ¡logo
                         </Link>
                     </Button>
                 </div>
@@ -288,9 +288,9 @@ return;
                                 <div className="flex items-center gap-2 mb-1">
                                     <Badge className="bg-blue-600 text-white">Paso Final</Badge>
                                 </div>
-                                <CardTitle className="text-2xl font-bold">Información de Pago</CardTitle>
+                                <CardTitle className="text-2xl font-bold">InformaciÃ³n de Pago</CardTitle>
                                 <CardDescription>
-                                    Completa tus datos para confirmar tu inscripción al curso
+                                    Completa tus datos para confirmar tu inscripciÃ³n al curso
                                 </CardDescription>
                             </CardHeader>
 
@@ -309,7 +309,7 @@ return;
                                                 onClick={() => setSelectedInstallments(1)}
                                                 className="border-red-300 bg-white text-red-700 hover:bg-red-50"
                                             >
-                                                Cambiar a pago en una sola exhibición
+                                                Cambiar a pago en una sola exhibiciÃ³n
                                             </Button>
                                         )}
                                     </div>
@@ -343,7 +343,7 @@ return;
                                                 />
                                             </div>
                                             <div className="space-y-1.5">
-                                                <Label htmlFor="user_email">Correo Electrónico</Label>
+                                                <Label htmlFor="user_email">Correo ElectrÃ³nico</Label>
                                                 <Input
                                                     id="user_email"
                                                     type="email"
@@ -353,7 +353,7 @@ return;
                                                 />
                                             </div>
                                             <div className="space-y-1.5 sm:col-span-2">
-                                                <Label htmlFor="user_phone">Teléfono (Opcional)</Label>
+                                                <Label htmlFor="user_phone">TelÃ©fono (Opcional)</Label>
                                                 <Input
                                                     id="user_phone"
                                                     type="tel"
@@ -390,7 +390,7 @@ return;
                                                 </div>
 
                                                 <div className="space-y-1.5 sm:col-span-2">
-                                                    <Label htmlFor="card_number">Número de Tarjeta</Label>
+                                                    <Label htmlFor="card_number">NÃºmero de Tarjeta</Label>
                                                     <Input
                                                         id="card_number"
                                                         type="text"
@@ -418,7 +418,7 @@ return;
                                                         />
                                                     </div>
                                                     <div className="space-y-1.5">
-                                                        <Label htmlFor="card_year">Año (AA)</Label>
+                                                        <Label htmlFor="card_year">AÃ±o (AA)</Label>
                                                         <Input
                                                             id="card_year"
                                                             type="text"
@@ -433,13 +433,13 @@ return;
                                                 </div>
 
                                                 <div className="space-y-1.5">
-                                                    <Label htmlFor="card_cvv">Código de Seguridad (CVV)</Label>
+                                                    <Label htmlFor="card_cvv">CÃ³digo de Seguridad (CVV)</Label>
                                                     <Input
                                                         id="card_cvv"
                                                         type="password"
                                                         inputMode="numeric"
                                                         maxLength={4}
-                                                        placeholder="3 o 4 dígitos"
+                                                        placeholder="3 o 4 dÃ­gitos"
                                                         value={cardCvv}
                                                         onChange={(e) => setCardCvv(e.target.value)}
                                                         required
@@ -451,12 +451,12 @@ return;
                                                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4 py-3 px-4 bg-neutral-50 dark:bg-black/20 rounded-lg border border-neutral-100 dark:border-neutral-800">
                                                     <img
                                                         src="/img/checkout/cards1.png"
-                                                        alt="Tarjetas de crédito"
+                                                        alt="Tarjetas de crÃ©dito"
                                                         className="h-9 w-auto object-contain"
                                                     />
                                                     <img
                                                         src="/img/checkout/cards2.png"
-                                                        alt="Tarjetas de débito"
+                                                        alt="Tarjetas de dÃ©bito"
                                                         className="h-9 w-auto object-contain"
                                                     />
                                                 </div>
@@ -468,7 +468,7 @@ return;
                                                         className="h-7 w-auto object-contain"
                                                     />
                                                     <span className="text-xs text-neutral-600 dark:text-neutral-300 flex-1 min-w-[200px]">
-                                                        Transacciones realizadas vía <strong>Openpay</strong>. Tus pagos se realizan de forma segura con encriptación de 256 bits.
+                                                        Transacciones realizadas vÃ­a <strong>Openpay</strong>. Tus pagos se realizan de forma segura con encriptaciÃ³n de 256 bits.
                                                     </span>
                                                     <img
                                                         src="/img/checkout/security.png"
@@ -482,14 +482,14 @@ return;
                                                         Aviso importante sobre pagos:
                                                     </p>
                                                     <p className="leading-relaxed">
-                                                        Todos los pagos realizados en esta plataforma se procesan de forma segura a través de la pasarela de pagos de <strong>Openpay</strong>. Al realizar una compra, aceptas los{' '}
+                                                        Todos los pagos realizados en esta plataforma se procesan de forma segura a travÃ©s de la pasarela de pagos de <strong>Openpay</strong>. Al realizar una compra, aceptas los{' '}
                                                         <a
                                                             href="/terms/conditions"
                                                             target="_blank"
                                                             rel="noopener noreferrer"
                                                             className="font-semibold underline hover:text-[#1E3A8A]"
                                                         >
-                                                            Términos y Condiciones de Sapius
+                                                            TÃ©rminos y Condiciones de Sapius
                                                         </a>
                                                         , nuestra{' '}
                                                         <a
@@ -498,9 +498,9 @@ return;
                                                             rel="noopener noreferrer"
                                                             className="font-semibold underline hover:text-[#1E3A8A]"
                                                         >
-                                                            Política de Privacidad
+                                                            PolÃ­tica de Privacidad
                                                         </a>{' '}
-                                                        y los términos y condiciones de Openpay, autorizando el uso de dicha pasarela para procesar tu transacción.
+                                                        y los tÃ©rminos y condiciones de Openpay, autorizando el uso de dicha pasarela para procesar tu transacciÃ³n.
                                                     </p>
                                                 </div>
                                             </div>
@@ -522,10 +522,10 @@ return;
                                                                     }`}
                                                                 >
                                                                     <div className="font-semibold text-sm text-neutral-900 dark:text-neutral-100">
-                                                                        Una sola exhibición
+                                                                        Una sola exhibiciÃ³n
                                                                     </div>
                                                                     <div className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
-                                                                        ${course.price.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN · Débito o crédito
+                                                                        ${course.price.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN Â· DÃ©bito o crÃ©dito
                                                                     </div>
                                                                 </button>
 
@@ -555,16 +555,16 @@ return;
                                                                 ))}
                                                             </div>
                                                             <p className="text-[11px] text-neutral-500">
-                                                                Los Meses Sin Intereses aplican únicamente para tarjetas de crédito participantes emitidas en México.
+                                                                Los Meses Sin Intereses aplican Ãºnicamente para tarjetas de crÃ©dito participantes emitidas en MÃ©xico.
                                                             </p>
                                                         </>
                                                     ) : msi.disabledByCoupon ? (
                                                         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-                                                            Los Meses Sin Intereses no son acumulables con cupones de descuento en este curso. Puedes pagar en una sola exhibición o quitar el cupón para usar MSI.
+                                                            Los Meses Sin Intereses no son acumulables con cupones de descuento en este curso. Puedes pagar en una sola exhibiciÃ³n o quitar el cupÃ³n para usar MSI.
                                                         </div>
                                                     ) : msi.belowMinimumAmount ? (
                                                         <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
-                                                            Para pagar a Meses Sin Intereses se requiere un monto mínimo de $
+                                                            Para pagar a Meses Sin Intereses se requiere un monto mÃ­nimo de $
                                                             {(msi.minimumRequiredAmount ?? 300).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN.
                                                         </div>
                                                     ) : null}
@@ -584,9 +584,9 @@ return;
                                             <div className="h-12 w-12 rounded-full bg-emerald-100 dark:bg-emerald-800/50 flex items-center justify-center mb-2">
                                                 <Sparkles className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
                                             </div>
-                                            <h4 className="font-bold text-lg">¡Inscripción Gratuita!</h4>
+                                            <h4 className="font-bold text-lg">Â¡InscripciÃ³n Gratuita!</h4>
                                             <p className="text-sm px-4">
-                                                Tu cupón de descuento del 100% cubre el costo total del curso. No se requiere tarjeta de crédito. Da clic en el botón de abajo para finalizar.
+                                                Tu cupÃ³n de descuento del 100% cubre el costo total del curso. No se requiere tarjeta de crÃ©dito. Da clic en el botÃ³n de abajo para finalizar.
                                             </p>
                                         </div>
                                     )}
@@ -605,10 +605,10 @@ return;
                                         {processing || isTokenizing ? (
                                             <>
                                                 <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                                                Procesando inscripción...
+                                                Procesando inscripciÃ³n...
                                             </>
                                         ) : isFree ? (
-                                            'Completar Inscripción Gratuita'
+                                            'Completar InscripciÃ³n Gratuita'
                                         ) : selectedPlan ? (
                                             `Pagar en ${selectedPlan.months} MSI de $${selectedPlan.monthlyAmount.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`
                                         ) : (
@@ -656,11 +656,11 @@ return;
                                 )}
                                 <div className="flex flex-wrap gap-1.5 pt-1">
                                     <Badge variant="outline" className={course.is_asynchronous ? 'border-amber-200 bg-amber-50 text-amber-800 text-[10px]' : 'border-sky-200 bg-sky-50 text-sky-700 text-[10px]'}>
-                                        {course.is_asynchronous ? '100% Asincrónico (sin Zoom)' : 'Incluye asesorías en vivo (Zoom)'}
+                                        {course.is_asynchronous ? '100% AsincrÃ³nico (sin Zoom)' : 'Incluye asesorÃ­as en vivo (Zoom)'}
                                     </Badge>
                                     {course.includes_physical_material && (
                                         <Badge variant="outline" className="border-teal-200 bg-teal-50 text-teal-700 text-[10px]">
-                                            Incluye envío de material físico
+                                            Incluye envÃ­o de material fÃ­sico
                                         </Badge>
                                     )}
                                 </div>
@@ -676,7 +676,7 @@ return;
 
                                 {/* Coupon Section */}
                                 <div>
-                                    <Label className="text-sm font-semibold mb-2 block">¿Tienes un cupón de descuento?</Label>
+                                    <Label className="text-sm font-semibold mb-2 block">Â¿Tienes un cupÃ³n de descuento?</Label>
 
                                     {coupon ? (
                                         <div className="flex items-center justify-between bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 p-3 rounded-lg">
@@ -694,7 +694,7 @@ return;
                                                 onClick={handleRemoveCoupon}
                                                 disabled={isApplyingCoupon}
                                                 className="text-neutral-400 hover:text-red-500 p-1"
-                                                title="Remover cupón"
+                                                title="Remover cupÃ³n"
                                             >
                                                 {isApplyingCoupon ? <Loader2 className="w-4 h-4 animate-spin" /> : <X className="w-4 h-4" />}
                                             </button>
@@ -702,7 +702,7 @@ return;
                                     ) : (
                                         <div className="flex gap-2">
                                             <Input
-                                                placeholder="Ingresa tu código"
+                                                placeholder="Ingresa tu cÃ³digo"
                                                 value={couponCode}
                                                 onChange={(e) => setCouponCode(e.target.value)}
                                                 className="uppercase"
@@ -760,7 +760,7 @@ return;
 
                             <CardFooter className="p-5 bg-blue-50/50 dark:bg-blue-950/20 border-t border-blue-100 dark:border-blue-900/30 flex items-center gap-3 text-xs text-blue-900 dark:text-blue-200">
                                 <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0" />
-                                <span>Pago seguro encriptado. Tu inscripción será validada automáticamente tras confirmar el pago.</span>
+                                <span>Pago seguro encriptado. Tu inscripciÃ³n serÃ¡ validada automÃ¡ticamente tras confirmar el pago.</span>
                             </CardFooter>
                         </Card>
                     </div>
@@ -774,7 +774,7 @@ Checkout.layout = (page: any) => (
     <AppLayout
         breadcrumbs={[
             { title: 'Cursos Disponibles', href: '/alumno/cursos' },
-            { title: 'Inscripción y Pago', href: '#' },
+            { title: 'InscripciÃ³n y Pago', href: '#' },
         ]}
     >
         {page}

@@ -1,4 +1,4 @@
-import AppLayout from '@/layouts/app-layout';
+﻿import AppLayout from '@/layouts/app-layout';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Send, Mail, MessageSquare, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -37,19 +37,19 @@ export default function Support({ user }: SupportProps) {
         });
     };
 
-    const successMessage = flash?.success || (submittedSuccess ? '¡Gracias! Tu mensaje ha sido enviado a nuestro equipo de soporte. En breve nos pondremos en contacto contigo.' : null);
+    const successMessage = flash?.success || (submittedSuccess ? 'Â¡Gracias! Tu mensaje ha sido enviado a nuestro equipo de soporte. En breve nos pondremos en contacto contigo.' : null);
 
     return (
         <>
-            <Head title="Soporte y Atención al Alumno" />
+            <Head title="Soporte y AtenciÃ³n al Alumno" />
 
-            <div className="py-8 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-8">
+            <div className="w-full py-6 px-4 sm:px-6 lg:px-8 space-y-8">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
                         Centro de Soporte y Ayuda
                     </h1>
                     <p className="text-neutral-500 text-sm mt-1">
-                        ¿Tienes dudas con tu plataforma o cursos? Estamos listos para asistirte.
+                        Â¿Tienes dudas con tu plataforma o cursos? Estamos listos para asistirte.
                     </p>
                 </div>
 
@@ -76,7 +76,7 @@ export default function Support({ user }: SupportProps) {
                     <div className="md:col-span-8">
                         <Card className="border-neutral-200/80 dark:border-neutral-800 shadow-sm">
                             <CardHeader>
-                                <CardTitle className="text-xl font-bold">Enviar Mensaje a Soporte Técnico</CardTitle>
+                                <CardTitle className="text-xl font-bold">Enviar Mensaje a Soporte TÃ©cnico</CardTitle>
                                 <CardDescription>Responderemos a tu correo registrado ({user.email}) a la mayor brevedad posible</CardDescription>
                             </CardHeader>
                             <form onSubmit={handleSubmit}>
@@ -94,13 +94,13 @@ export default function Support({ user }: SupportProps) {
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="comentario">Descripción Detallada</Label>
+                                        <Label htmlFor="comentario">DescripciÃ³n Detallada</Label>
                                         <Textarea
                                             id="comentario"
                                             rows={6}
                                             value={data.comentario}
                                             onChange={e => setData('comentario', e.target.value)}
-                                            placeholder="Explícanos tu situación con la mayor precisión posible..."
+                                            placeholder="ExplÃ­canos tu situaciÃ³n con la mayor precisiÃ³n posible..."
                                             required
                                         />
                                         {errors.comentario && <p className="text-xs text-red-500">{errors.comentario}</p>}
@@ -123,7 +123,7 @@ export default function Support({ user }: SupportProps) {
                     <div className="md:col-span-4 space-y-4">
                         <Card className="bg-blue-50/50 dark:bg-blue-950/20 border-blue-100 dark:border-blue-900/30 p-5 space-y-4">
                             <h3 className="font-bold text-sm text-blue-950 dark:text-blue-100">
-                                Canales de Atención Directa
+                                Canales de AtenciÃ³n Directa
                             </h3>
                             <div className="space-y-3 text-xs text-neutral-600 dark:text-neutral-400">
                                 <div className="flex items-center gap-2.5">

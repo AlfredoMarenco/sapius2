@@ -1,4 +1,4 @@
-import AppLayout from '@/layouts/app-layout';
+﻿import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { 
     UserCheck, 
@@ -62,7 +62,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
     };
 
     const handleClearMac = () => {
-        if (confirm('¿Desvincular la dirección MAC de este usuario?')) {
+        if (confirm('Â¿Desvincular la direcciÃ³n MAC de este usuario?')) {
             router.post(`/admin/users/${user.id}/clear-mac`);
         }
     };
@@ -79,7 +79,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
         <>
             <Head title={`Verificar Alumno - ${user.name}`} />
 
-            <div className="p-6 max-w-6xl mx-auto space-y-6">
+            <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6">
                 {/* Header Navigation */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="flex items-center gap-3">
@@ -91,19 +91,19 @@ export default function UserVerify({ user }: VerifyUserProps) {
                         <div>
                             <div className="flex items-center gap-2">
                                 <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-                                    Verificación de Expediente
+                                    VerificaciÃ³n de Expediente
                                 </h1>
                                 {user.is_validated ? (
                                     <Badge className="bg-emerald-600 text-white text-xs">Validado</Badge>
                                 ) : (
-                                    <Badge variant="secondary" className="bg-amber-100 text-amber-800 text-xs">Pendiente de Validación</Badge>
+                                    <Badge variant="secondary" className="bg-amber-100 text-amber-800 text-xs">Pendiente de ValidaciÃ³n</Badge>
                                 )}
                                 {user.is_blocked && (
                                     <Badge variant="destructive" className="text-xs">Bloqueado</Badge>
                                 )}
                             </div>
                             <p className="text-sm text-neutral-500 mt-0.5">
-                                Expediente académico, documentos oficiales de registro y seguridad de hardware.
+                                Expediente acadÃ©mico, documentos oficiales de registro y seguridad de hardware.
                             </p>
                         </div>
                     </div>
@@ -116,7 +116,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
                                 onClick={handleUnapprove}
                                 className="gap-1.5"
                             >
-                                <X className="w-4 h-4" /> Revocar Validación
+                                <X className="w-4 h-4" /> Revocar ValidaciÃ³n
                             </Button>
                         ) : (
                             <Button
@@ -161,7 +161,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
                                 )}
                             </div>
                             <CardTitle className="text-lg mt-3">{user.name}</CardTitle>
-                            <CardDescription className="text-xs">@{user.username} • {user.role}</CardDescription>
+                            <CardDescription className="text-xs">@{user.username} â€¢ {user.role}</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3 pt-2 text-sm">
                             <div className="flex items-center gap-2.5 text-neutral-600 dark:text-neutral-400">
@@ -170,7 +170,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
                             </div>
                             <div className="flex items-center gap-2.5 text-neutral-600 dark:text-neutral-400">
                                 <Phone className="w-4 h-4 shrink-0 text-neutral-400" />
-                                <span>{user.phone || 'Teléfono no registrado'}</span>
+                                <span>{user.phone || 'TelÃ©fono no registrado'}</span>
                             </div>
                             <div className="flex items-center gap-2.5 text-neutral-600 dark:text-neutral-400">
                                 <Calendar className="w-4 h-4 shrink-0 text-neutral-400" />
@@ -182,7 +182,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
                                     Seguridad & Strikes
                                 </span>
                                 <div className="flex items-center justify-between text-xs bg-neutral-50 dark:bg-neutral-900 p-2.5 rounded-lg border border-neutral-100 dark:border-neutral-800">
-                                    <span className="text-neutral-600 dark:text-neutral-400">Puntos de infracción:</span>
+                                    <span className="text-neutral-600 dark:text-neutral-400">Puntos de infracciÃ³n:</span>
                                     <span className={`font-bold ${user.strikes >= 100 ? 'text-red-600' : user.strikes > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
                                         {user.strikes} / 100 pts
                                     </span>
@@ -197,7 +197,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
                         <Card className="border-neutral-200/80 dark:border-neutral-800 shadow-sm">
                             <CardHeader className="pb-3">
                                 <CardTitle className="text-base flex items-center gap-2">
-                                    <GraduationCap className="w-4 h-4 text-blue-600" /> Datos Académicos y Registro
+                                    <GraduationCap className="w-4 h-4 text-blue-600" /> Datos AcadÃ©micos y Registro
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -209,7 +209,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
                                 </div>
 
                                 <div className="p-3 bg-neutral-50 dark:bg-neutral-900/60 rounded-xl border border-neutral-100 dark:border-neutral-800">
-                                    <span className="text-xs text-neutral-500 block mb-0.5">Fecha de Sustentación</span>
+                                    <span className="text-xs text-neutral-500 block mb-0.5">Fecha de SustentaciÃ³n</span>
                                     <span className="font-semibold text-neutral-800 dark:text-neutral-200">
                                         {user.fecha_sustentacion || 'Pendiente'}
                                     </span>
@@ -235,10 +235,10 @@ export default function UserVerify({ user }: VerifyUserProps) {
                         <Card className="border-neutral-200/80 dark:border-neutral-800 shadow-sm">
                             <CardHeader className="pb-3">
                                 <CardTitle className="text-base flex items-center gap-2">
-                                    <FileText className="w-4 h-4 text-emerald-600" /> Documentación Digital
+                                    <FileText className="w-4 h-4 text-emerald-600" /> DocumentaciÃ³n Digital
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    Archivos cargados por el alumno durante el proceso de inscripción.
+                                    Archivos cargados por el alumno durante el proceso de inscripciÃ³n.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -270,7 +270,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
                                     )}
                                 </div>
 
-                                {/* Identificación Oficial */}
+                                {/* IdentificaciÃ³n Oficial */}
                                 <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 flex flex-col justify-between gap-3">
                                     <div className="flex items-start gap-3">
                                         <div className="p-2.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-600">
@@ -278,7 +278,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
                                         </div>
                                         <div>
                                             <span className="text-sm font-semibold block text-neutral-900 dark:text-neutral-100">
-                                                Identificación Oficial
+                                                IdentificaciÃ³n Oficial
                                             </span>
                                             <span className="text-xs text-neutral-400">
                                                 {user.documento_identificacion ? 'Documento cargado' : 'No presentado'}
@@ -288,7 +288,7 @@ export default function UserVerify({ user }: VerifyUserProps) {
                                     {user.documento_identificacion ? (
                                         <Button asChild size="sm" variant="outline" className="w-full gap-1.5 text-xs">
                                             <a href={`/admin/users/documento/${user.documento_identificacion}`} target="_blank" rel="noopener noreferrer">
-                                                <Download className="w-3.5 h-3.5" /> Descargar / Ver Identificación
+                                                <Download className="w-3.5 h-3.5" /> Descargar / Ver IdentificaciÃ³n
                                             </a>
                                         </Button>
                                     ) : (
@@ -304,10 +304,10 @@ export default function UserVerify({ user }: VerifyUserProps) {
                         <Card className="border-neutral-200/80 dark:border-neutral-800 shadow-sm">
                             <CardHeader className="pb-3">
                                 <CardTitle className="text-base flex items-center gap-2">
-                                    <Laptop className="w-4 h-4 text-purple-600" /> Control de Dispositivos (Dirección MAC)
+                                    <Laptop className="w-4 h-4 text-purple-600" /> Control de Dispositivos (DirecciÃ³n MAC)
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    Control del hardware autorizado para acceder a simuladores y exámenes en la aplicación de escritorio.
+                                    Control del hardware autorizado para acceder a simuladores y exÃ¡menes en la aplicaciÃ³n de escritorio.
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">

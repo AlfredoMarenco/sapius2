@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { ChevronLeft, CheckSquare, Square, Layers, BookOpen, Copy, ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -32,7 +32,7 @@ export default function CopyDetails({ course }: Props) {
     const [selectedIds, setSelectedIds] = useState<number[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Calcular todos los IDs disponibles (módulos y clases)
+    // Calcular todos los IDs disponibles (mÃ³dulos y clases)
     const allIds: number[] = [];
     course.modules?.forEach((mod) => {
         allIds.push(mod.id);
@@ -57,10 +57,10 @@ export default function CopyDetails({ course }: Props) {
         const isModuleSelected = selectedIds.includes(modId);
 
         if (isModuleSelected) {
-            // Deseleccionar módulo y sus clases
+            // Deseleccionar mÃ³dulo y sus clases
             setSelectedIds(selectedIds.filter((id) => id !== modId && !lessonIds.includes(id)));
         } else {
-            // Seleccionar módulo y todas sus clases
+            // Seleccionar mÃ³dulo y todas sus clases
             const toAdd = [modId, ...lessonIds.filter((lid) => !selectedIds.includes(lid))];
             setSelectedIds([...selectedIds, ...toAdd]);
         }
@@ -70,7 +70,7 @@ export default function CopyDetails({ course }: Props) {
         if (selectedIds.includes(lessonId)) {
             setSelectedIds(selectedIds.filter((id) => id !== lessonId));
         } else {
-            // Si seleccionamos una clase y su módulo no está seleccionado, seleccionamos también el módulo
+            // Si seleccionamos una clase y su mÃ³dulo no estÃ¡ seleccionado, seleccionamos tambiÃ©n el mÃ³dulo
             const toAdd = [lessonId];
             if (!selectedIds.includes(parentModuleId)) {
                 toAdd.push(parentModuleId);
@@ -94,9 +94,9 @@ export default function CopyDetails({ course }: Props) {
 
     return (
         <>
-            <Head title={`Clonación Selectiva - ${course.title}`} />
+            <Head title={`ClonaciÃ³n Selectiva - ${course.title}`} />
 
-            <div className="max-w-4xl mx-auto p-6 space-y-6">
+            <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="flex items-center gap-3">
@@ -108,7 +108,7 @@ export default function CopyDetails({ course }: Props) {
                         </Link>
                         <div>
                             <span className="rounded-md bg-brand-blue/10 px-2.5 py-0.5 text-xs font-semibold text-brand-blue">
-                                Selección Granular de Contenido
+                                SelecciÃ³n Granular de Contenido
                             </span>
                             <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
                                 {course.title}
@@ -137,19 +137,19 @@ export default function CopyDetails({ course }: Props) {
                     </div>
                 </div>
 
-                {/* Formulario y árbol de contenidos */}
+                {/* Formulario y Ã¡rbol de contenidos */}
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="rounded-2xl border border-border bg-card p-6 shadow-sm divide-y divide-border">
                         {course.modules?.length === 0 ? (
                             <div className="py-12 text-center text-sm text-muted-foreground">
-                                Este curso no contiene módulos ni clases para clonar.
+                                Este curso no contiene mÃ³dulos ni clases para clonar.
                             </div>
                         ) : (
                             course.modules?.map((modulo) => {
                                 const isModChecked = selectedIds.includes(modulo.id);
                                 return (
                                     <div key={modulo.id} className="py-4 first:pt-0 last:pb-0 space-y-3">
-                                        {/* Fila del Módulo */}
+                                        {/* Fila del MÃ³dulo */}
                                         <div className="flex items-center justify-between bg-muted/30 p-3 rounded-xl hover:bg-muted/50 transition-colors">
                                             <label className="flex items-center gap-3 cursor-pointer select-none flex-1">
                                                 <input
@@ -170,7 +170,7 @@ export default function CopyDetails({ course }: Props) {
                                             </span>
                                         </div>
 
-                                        {/* Clases hijas del módulo */}
+                                        {/* Clases hijas del mÃ³dulo */}
                                         {modulo.lessons && modulo.lessons.length > 0 && (
                                             <div className="pl-8 space-y-2">
                                                 {modulo.lessons.map((clase) => {
@@ -201,7 +201,7 @@ export default function CopyDetails({ course }: Props) {
                         )}
                     </div>
 
-                    {/* Barra fija o inferior de acción */}
+                    {/* Barra fija o inferior de acciÃ³n */}
                     <div className="sticky bottom-4 z-20 flex items-center justify-between rounded-xl border border-border bg-card/95 backdrop-blur-md p-4 shadow-lg">
                         <div className="text-xs">
                             <span className="font-bold text-foreground">{selectedIds.length}</span> elementos seleccionados para clonar
@@ -237,7 +237,7 @@ export default function CopyDetails({ course }: Props) {
 }
 
 CopyDetails.layout = (page: React.ReactNode) => (
-    <AppLayout breadcrumbs={[{ title: 'Cursos', href: '/admin/cursos' }, { title: 'Selección de Copiado', href: '#' }]}>
+    <AppLayout breadcrumbs={[{ title: 'Cursos', href: '/admin/cursos' }, { title: 'SelecciÃ³n de Copiado', href: '#' }]}>
         {page}
     </AppLayout>
 );

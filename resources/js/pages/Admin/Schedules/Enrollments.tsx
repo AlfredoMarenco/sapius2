@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, router, Link } from '@inertiajs/react';
 import { 
@@ -86,7 +86,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
     const [loadingSourceStudents, setLoadingSourceStudents] = useState(false);
     const [submittingCopy, setSubmittingCopy] = useState(false);
 
-    // Estados para Inscripción Manual
+    // Estados para InscripciÃ³n Manual
     const [manualModalOpen, setManualModalOpen] = useState(false);
     const [manualTab, setManualTab] = useState<'existing'|'new'>('existing');
     const [searchQuery, setSearchQuery] = useState('');
@@ -107,13 +107,13 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
     const [manualPaymentSettled, setManualPaymentSettled] = useState<boolean>(true);
     const [submittingManual, setSubmittingManual] = useState(false);
 
-    // Modal rápido para cambiar modalidad/kit de entrega de un alumno
+    // Modal rÃ¡pido para cambiar modalidad/kit de entrega de un alumno
     const [editingDeliveryEnrollment, setEditingDeliveryEnrollment] = useState<StudentEnrollment | null>(null);
     const [editDeliveryMode, setEditDeliveryMode] = useState<'home' | 'classroom' | 'none'>('home');
     const [editPackagePresetId, setEditPackagePresetId] = useState<string>('');
     const [savingDelivery, setSavingDelivery] = useState(false);
 
-    // Búsqueda con debounce (simple)
+    // BÃºsqueda con debounce (simple)
     React.useEffect(() => {
         if (manualTab !== 'existing' || searchQuery.length < 3) {
             setSearchResults([]);
@@ -188,7 +188,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
     };
 
     const handleUnlockUser = (userId: number) => {
-        if (confirm('¿Estás seguro de que deseas desbloquear la cuenta de este usuario?')) {
+        if (confirm('Â¿EstÃ¡s seguro de que deseas desbloquear la cuenta de este usuario?')) {
             router.post(`/admin/users/${userId}/unlock`, {}, { preserveScroll: true });
         }
     };
@@ -255,8 +255,8 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
         <>
             <Head title={`Inscritos - ${cohort.internal_id}`} />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
-                {/* Botón de retorno y encabezado */}
+            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
+                {/* BotÃ³n de retorno y encabezado */}
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex items-center gap-3 min-w-0">
                         <Link
@@ -297,7 +297,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                         </button>
                         <a
                             href={`/admin/exportAllResults/${cohort.id}?format=excel`}
-                            title="Descargar sábana de calificaciones en formato Excel"
+                            title="Descargar sÃ¡bana de calificaciones en formato Excel"
                             className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs sm:text-sm font-medium text-foreground shadow-xs hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300 dark:hover:bg-emerald-950/30 dark:hover:text-emerald-400 transition-colors"
                         >
                             <FileSpreadsheet className="size-4 text-emerald-600" />
@@ -371,7 +371,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                         <input
                             type="text"
-                            placeholder="Buscar por nombre o correo electrónico..."
+                            placeholder="Buscar por nombre o correo electrÃ³nico..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             className="w-full rounded-lg border border-border bg-card py-2 pl-9 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue"
@@ -528,7 +528,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                                         )}
                                                         {enrollment.delivery_summary?.delivery_mode === 'classroom' && (
                                                             <span className="inline-flex items-center rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                                                                Universidad (Yucatán)
+                                                                Universidad (YucatÃ¡n)
                                                             </span>
                                                         )}
                                                         {(!enrollment.delivery_summary?.delivery_mode ||
@@ -573,10 +573,10 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                                     <Link
                                                         href={`/admin/evaluacion/resultados/${enrollment.id}`}
                                                         className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1 text-xs font-medium text-foreground hover:bg-muted transition-colors"
-                                                        title="Ver Resultados de Exámenes"
+                                                        title="Ver Resultados de ExÃ¡menes"
                                                     >
                                                         <Award className="size-3.5 text-blue-600" />
-                                                        <span className="hidden lg:inline">Exámenes</span>
+                                                        <span className="hidden lg:inline">ExÃ¡menes</span>
                                                     </Link>
 
                                                     <Link
@@ -716,12 +716,12 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                     </div>
                 </div>
             )}
-            {/* Modal de Inscripción Manual (Venta Presencial) */}
+            {/* Modal de InscripciÃ³n Manual (Venta Presencial) */}
             {manualModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
                     <div className="w-full max-w-lg rounded-xl bg-background shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
                         <div className="flex items-center justify-between border-b border-border p-4 bg-muted/20">
-                            <h3 className="text-lg font-bold">Inscripción Manual (Venta Presencial)</h3>
+                            <h3 className="text-lg font-bold">InscripciÃ³n Manual (Venta Presencial)</h3>
                             <button
                                 onClick={() => setManualModalOpen(false)}
                                 className="rounded-md p-1.5 text-muted-foreground hover:bg-muted"
@@ -809,7 +809,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                 {manualTab === 'new' && (
                                     <div className="space-y-4">
                                         <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 rounded p-3 text-xs text-amber-800 dark:text-amber-200 mb-2">
-                                            <p>Se creará un usuario nuevo y se inscribirá automáticamente. La contraseña será <strong>Sapius{new Date().getFullYear()}</strong>.</p>
+                                            <p>Se crearÃ¡ un usuario nuevo y se inscribirÃ¡ automÃ¡ticamente. La contraseÃ±a serÃ¡ <strong>Sapius{new Date().getFullYear()}</strong>.</p>
                                         </div>
                                         
                                         <div>
@@ -823,7 +823,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                             />
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-sm font-medium text-foreground">Correo Electrónico</label>
+                                            <label className="mb-1 block text-sm font-medium text-foreground">Correo ElectrÃ³nico</label>
                                             <input
                                                 type="email"
                                                 required
@@ -833,7 +833,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                             />
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-sm font-medium text-foreground">Teléfono (Opcional)</label>
+                                            <label className="mb-1 block text-sm font-medium text-foreground">TelÃ©fono (Opcional)</label>
                                             <input
                                                 type="tel"
                                                 className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue"
@@ -857,9 +857,9 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                                     setManualDeliveryMode(e.target.value as 'home' | 'classroom' | 'none')
                                                 }
                                             >
-                                                <option value="home">Envío a domicilio</option>
-                                                <option value="classroom">Entrega personal en Universidad (Yucatán)</option>
-                                                <option value="none">Sin material físico (solo plataforma)</option>
+                                                <option value="home">EnvÃ­o a domicilio</option>
+                                                <option value="classroom">Entrega personal en Universidad (YucatÃ¡n)</option>
+                                                <option value="none">Sin material fÃ­sico (solo plataforma)</option>
                                             </select>
                                         </div>
                                         <label className="flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
@@ -869,7 +869,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                                 onChange={(e) => setManualPaymentSettled(e.target.checked)}
                                                 className="h-4 w-4 rounded border-border"
                                             />
-                                            Curso 100% liquidado (desmarcar si solo dejó anticipo)
+                                            Curso 100% liquidado (desmarcar si solo dejÃ³ anticipo)
                                         </label>
                                         {manualDeliveryMode !== 'none' && (
                                             <div>
@@ -940,9 +940,9 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
                                     value={editDeliveryMode}
                                     onChange={(e) => setEditDeliveryMode(e.target.value as 'home' | 'classroom' | 'none')}
                                 >
-                                    <option value="home">Envío a domicilio</option>
-                                    <option value="classroom">Entrega personal en Universidad (Yucatán)</option>
-                                    <option value="none">Sin material físico (solo plataforma)</option>
+                                    <option value="home">EnvÃ­o a domicilio</option>
+                                    <option value="classroom">Entrega personal en Universidad (YucatÃ¡n)</option>
+                                    <option value="none">Sin material fÃ­sico (solo plataforma)</option>
                                 </select>
                             </div>
 

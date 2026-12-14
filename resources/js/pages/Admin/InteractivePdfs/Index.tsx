@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { FileText, Plus, Trash2, Layout, ArrowLeft, Pencil, Check, X, Users, Eye } from 'lucide-react';
@@ -18,7 +18,7 @@ import {
 
 export default function Index({ lesson, materials, routePrefix = '/admin', canManage = true }: any) {
     const courseId = lesson?.course?.id || lesson?.curso_id;
-    const lessonTitle = lesson?.title || lesson?.titulo || 'Lección';
+    const lessonTitle = lesson?.title || lesson?.titulo || 'LecciÃ³n';
     const backHref = courseId
         ? routePrefix === '/instructor'
             ? `/instructor/cursos/${courseId}/builder`
@@ -74,7 +74,7 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('¿Estás seguro de eliminar este PDF interactivo? Todos los datos de los alumnos se perderán.')) {
+        if (confirm('Â¿EstÃ¡s seguro de eliminar este PDF interactivo? Todos los datos de los alumnos se perderÃ¡n.')) {
             router.delete(`/admin/material-pdfs/${id}`, {
                 preserveScroll: true,
             });
@@ -85,7 +85,7 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
         <>
             <Head title={`PDFs Interactivos - ${lessonTitle}`} />
 
-            <div className="p-6 max-w-7xl mx-auto space-y-6">
+            <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6">
                 <div className="flex items-center justify-between">
                     <div>
                         <Link
@@ -100,7 +100,7 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
                             Materiales PDF Interactivos
                         </h1>
                         <p className="text-sm text-neutral-500 mt-1">
-                            Lección / Módulo: {lessonTitle}
+                            LecciÃ³n / MÃ³dulo: {lessonTitle}
                         </p>
                     </div>
                     {canManage && (
@@ -119,7 +119,7 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
                             <form onSubmit={submit} className="space-y-4">
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                     <div className="space-y-2">
-                                        <Label htmlFor="titulo">Título del Documento</Label>
+                                        <Label htmlFor="titulo">TÃ­tulo del Documento</Label>
                                         <Input
                                             id="titulo"
                                             value={data.titulo}
@@ -162,7 +162,7 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
                     <Table>
                         <TableHeader>
                             <TableRow className="bg-neutral-50/50">
-                                <TableHead>Título</TableHead>
+                                <TableHead>TÃ­tulo</TableHead>
                                 <TableHead>Archivo</TableHead>
                                 <TableHead className="text-center">Permite Descarga</TableHead>
                                 <TableHead className="text-center">Campos Configurados</TableHead>
@@ -174,7 +174,7 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
                             {materials.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={6} className="text-center py-8 text-neutral-400">
-                                        No hay PDFs interactivos en esta lección.
+                                        No hay PDFs interactivos en esta lecciÃ³n.
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -207,7 +207,7 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
                                                         />
                                                     </div>
                                                 ) : pdf.allow_download ? (
-                                                    <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full">Sí</span>
+                                                    <span className="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full">SÃ­</span>
                                                 ) : (
                                                     <span className="text-xs bg-neutral-100 text-neutral-600 px-2 py-1 rounded-full">No</span>
                                                 )}
@@ -286,7 +286,7 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
 
                             {(submissionsPdf.submissions || []).length === 0 ? (
                                 <p className="py-6 text-center text-sm text-neutral-500">
-                                    Ningún alumno ha guardado respuestas en este PDF todavía.
+                                    NingÃºn alumno ha guardado respuestas en este PDF todavÃ­a.
                                 </p>
                             ) : (
                                 <div className="max-h-72 overflow-y-auto divide-y rounded-lg border">
@@ -303,7 +303,7 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
                                                 <div className="min-w-0">
                                                     <p className="text-sm font-semibold text-neutral-900 truncate">{sub.student_name}</p>
                                                     <p className="text-xs text-neutral-500 truncate">
-                                                        {sub.student_email} {sub.updated_at ? `· ${sub.updated_at}` : ''}
+                                                        {sub.student_email} {sub.updated_at ? `Â· ${sub.updated_at}` : ''}
                                                     </p>
                                                 </div>
                                                 <Button asChild size="sm" variant="outline" className="shrink-0 text-xs border-brand-blue text-brand-blue">
