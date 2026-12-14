@@ -21,6 +21,7 @@ class ScheduledCourseSetting extends Model
     protected $fillable = [
         'curso_programado_id',
         'modality',
+        'is_in_review',
         'has_zoom_advisories',
         'includes_physical_material',
         'shipping_payment_mode',
@@ -33,6 +34,7 @@ class ScheduledCourseSetting extends Model
     protected function casts(): array
     {
         return [
+            'is_in_review' => 'boolean',
             'has_zoom_advisories' => 'boolean',
             'includes_physical_material' => 'boolean',
             'shipping_max_covered_amount' => 'float',

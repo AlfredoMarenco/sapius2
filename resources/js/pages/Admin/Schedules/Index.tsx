@@ -52,6 +52,9 @@ interface Schedule {
     msi_months?: number[];
     msi_allow_with_coupons?: boolean;
     modality?: 'synchronous' | 'asynchronous';
+    is_in_review?: boolean;
+    cohort_in_review?: boolean;
+    course_in_review?: boolean;
     is_asynchronous?: boolean;
     has_zoom_advisories?: boolean;
     includes_physical_material?: boolean;
@@ -312,6 +315,10 @@ export default function SchedulesIndex({
         router.patch(`/admin/schedules/${id}/toggle`);
     };
 
+    const handleToggleReview = (id: number) => {
+        router.patch(`/admin/schedules/${id}/review`, {}, { preserveScroll: true });
+    };
+
     const handleCreateSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         router.post(`/admin/courses/${createForm.course_id}/schedules`, createForm, {
@@ -407,6 +414,7 @@ export default function SchedulesIndex({
                             }}
                         >
                             <option value="vigentes">Solo vigentes (Por fecha)</option>
+                            <option value="review">En revisión (Solo inscritos)</option>
                             <option value="expired">Finalizados / Vencidos</option>
                             <option value="inactive">Desactivados</option>
                             <option value="all">Todos (Incluye históricos)</option>
@@ -591,6 +599,11 @@ export default function SchedulesIndex({
                                                             Zoom en vivo
                                                         </Badge>
                                                     )}
+                                                    {item.is_in_review && (
+                                                        <Badge className="bg-amber-50 text-amber-800 border border-amber-300 text-[10px]">
+                                                            En revisión (Solo inscritos)
+                                                        </Badge>
+                                                    )}
                                                     {item.includes_physical_material && (
                                                         <Badge className="bg-teal-50 text-teal-700 border border-teal-200 text-[10px] gap-1">
                                                             <Package className="h-2.5 w-2.5" /> Material físico
@@ -616,10 +629,10 @@ export default function SchedulesIndex({
                                         </TableCell>
                                         <TableCell className="text-center whitespace-nowrap">
                                             <Badge
-                                                variant={!item.is_active ? 'destructive' : item.is_expired ? 'secondary' : 'outline'}
-                                                className={!item.is_active ? 'text-[11px]' : item.is_expired ? 'text-[11px] text-neutral-500' : 'border-emerald-300 text-emerald-700 text-[11px]'}
+                                                variant={!item.is_active ? 'destructive' : item.is_in_review ? 'outline' : item.is_expired ? 'secondary' : 'outline'}
+                                                className={!item.is_active ? 'text-[11px]' : item.is_in_review ? 'border-amber-300 bg-amber-50 text-amber-800 text-[11px]' : item.is_expired ? 'text-[11px] text-neutral-500' : 'border-emerald-300 text-emerald-700 text-[11px]'}
                                             >
-                                                {!item.is_active ? 'Inactivo' : item.is_expired ? 'Finalizado' : 'Vigente'}
+                                                {!item.is_active ? 'Inactivo' : item.is_in_review ? 'En revisión' : item.is_expired ? 'Finalizado' : 'Vigente'}
                                             </Badge>
                                         </TableCell>
                                         <TableCell className="text-right whitespace-nowrap">
@@ -678,6 +691,10 @@ export default function SchedulesIndex({
                                                         <DropdownMenuItem onClick={() => openMsiModal(item)}>
                                                             <CreditCard className="w-4 h-4 mr-2 text-purple-600" />
                                                             Configurar MSI
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem onClick={() => handleToggleReview(item.id)}>
+                                                            <SlidersHorizontal className="w-4 h-4 mr-2 text-amber-600" />
+                                                            {item.cohort_in_review ? 'Quitar modo revisión' : 'Poner en revisión'}
                                                         </DropdownMenuItem>
                                                         <DropdownMenuSeparator />
                                                         <DropdownMenuItem

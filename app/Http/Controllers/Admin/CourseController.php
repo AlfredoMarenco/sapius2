@@ -33,7 +33,12 @@ class CourseController extends Controller
 
     public function index()
     {
-        $courses = Course::with('category')
+        $relations = ['category'];
+        if (Schema::hasTable('course_default_settings')) {
+            $relations[] = 'defaultSetting';
+        }
+
+        $courses = Course::with($relations)
             ->withCount(['modules', 'scheduledCourses'])
             ->orderBy('id', 'desc')
             ->get()
@@ -44,6 +49,13 @@ class CourseController extends Controller
                         $course->setRelation('category', $fallbackCat);
                     }
                 }
+
+                $isInReview = $course->isInReview();
+                $course->setAttribute('is_in_review', $isInReview);
+                $course->setAttribute(
+                    'visibility_status',
+                    ! $course->is_active ? 'draft' : ($isInReview ? 'review' : 'active')
+                );
 
                 return $course;
             });
@@ -109,6 +121,9 @@ class CourseController extends Controller
     public function show($id)
     {
         $relations = ['category', 'modules.lessons', 'scheduledCourses.instructor'];
+        if (Schema::hasTable('course_default_settings')) {
+            $relations[] = 'defaultSetting';
+        }
         if (Schema::hasTable('scheduled_course_msi_configs')) {
             $relations[] = 'scheduledCourses.msiConfig';
         }
@@ -201,6 +216,7 @@ class CourseController extends Controller
 
         $hasAnyDefaultField = $request->hasAny([
             'default_modality',
+            'is_in_review',
             'default_includes_physical_material',
             'default_package_preset_id',
             'allowed_delivery_modes',
@@ -213,19 +229,25 @@ class CourseController extends Controller
             return;
         }
 
+        $payload = [
+            'default_modality' => $request->input('default_modality', 'synchronous'),
+            'default_includes_physical_material' => $request->boolean('default_includes_physical_material'),
+            'default_package_preset_id' => $request->input('default_package_preset_id') ?: null,
+            'allowed_delivery_modes' => $request->input('allowed_delivery_modes', 'both'),
+            'default_shipping_payment_mode' => $request->input('default_shipping_payment_mode', 'included'),
+            'default_shipping_max_covered_amount' => $request->input('default_shipping_max_covered_amount') !== null && $request->input('default_shipping_max_covered_amount') !== ''
+                ? (float) $request->input('default_shipping_max_covered_amount')
+                : null,
+            'default_physical_material_notes' => $request->input('default_physical_material_notes') ?: null,
+        ];
+
+        if (Schema::hasColumn('course_default_settings', 'is_in_review') && $request->has('is_in_review')) {
+            $payload['is_in_review'] = $request->boolean('is_in_review');
+        }
+
         CourseDefaultSetting::query()->updateOrCreate(
             ['curso_id' => $course->id],
-            [
-                'default_modality' => $request->input('default_modality', 'synchronous'),
-                'default_includes_physical_material' => $request->boolean('default_includes_physical_material'),
-                'default_package_preset_id' => $request->input('default_package_preset_id') ?: null,
-                'allowed_delivery_modes' => $request->input('allowed_delivery_modes', 'both'),
-                'default_shipping_payment_mode' => $request->input('default_shipping_payment_mode', 'included'),
-                'default_shipping_max_covered_amount' => $request->input('default_shipping_max_covered_amount') !== null && $request->input('default_shipping_max_covered_amount') !== ''
-                    ? (float) $request->input('default_shipping_max_covered_amount')
-                    : null,
-                'default_physical_material_notes' => $request->input('default_physical_material_notes') ?: null,
-            ]
+            $payload
         );
     }
 
@@ -236,6 +258,34 @@ class CourseController extends Controller
         $course->save();
 
         return redirect()->back()->with('success', 'Estado del curso actualizado');
+    }
+
+    public function toggleReview($id)
+    {
+        $course = Course::findOrFail($id);
+
+        if (! Schema::hasTable('course_default_settings') || ! Schema::hasColumn('course_default_settings', 'is_in_review')) {
+            return redirect()->back()->with('error', 'La columna de modo revisión no está disponible.');
+        }
+
+        $current = (bool) CourseDefaultSetting::where('curso_id', $course->id)->value('is_in_review');
+        $next = ! $current;
+
+        CourseDefaultSetting::query()->updateOrCreate(
+            ['curso_id' => $course->id],
+            ['is_in_review' => $next]
+        );
+
+        if ($next && $course->activo !== 'si') {
+            $course->activo = 'si';
+            $course->save();
+        }
+
+        $message = $next
+            ? 'Curso puesto en modo revisión (visible solo para alumnos inscritos).'
+            : 'Modo revisión desactivado: el curso vuelve a ser público.';
+
+        return redirect()->back()->with('success', $message);
     }
 
     public function destroy($id)

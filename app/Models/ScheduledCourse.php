@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Concerns\MapsLegacyAttributes;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 
@@ -106,6 +107,7 @@ class ScheduledCourse extends Model
 
         return [
             'modality' => $modality,
+            'is_in_review' => $this->resolveIsInReview($setting),
             'is_asynchronous' => $isAsynchronous,
             'has_zoom_advisories' => $hasZoom,
             'includes_physical_material' => (bool) ($setting?->includes_physical_material ?? false),
@@ -115,6 +117,36 @@ class ScheduledCourse extends Model
                 : null,
             'physical_material_notes' => $setting?->physical_material_notes,
         ];
+    }
+
+    protected function resolveIsInReview(?ScheduledCourseSetting $setting): bool
+    {
+        if ($setting && Schema::hasColumn('scheduled_course_settings', 'is_in_review') && (bool) $setting->is_in_review) {
+            return true;
+        }
+
+        $course = $this->relationLoaded('course')
+            ? $this->getRelation('course')
+            : $this->course()->first();
+
+        return $course ? $course->isInReview() : false;
+    }
+
+    public function isInReview(): bool
+    {
+        return $this->resolvedSetting()['is_in_review'];
+    }
+
+    public function scopePubliclyVisible(Builder $query): Builder
+    {
+        $query->where('activo', 'si')
+            ->whereHas('course', fn (Builder $cq) => $cq->publiclyVisible());
+
+        if (Schema::hasTable('scheduled_course_settings') && Schema::hasColumn('scheduled_course_settings', 'is_in_review')) {
+            $query->whereDoesntHave('setting', fn (Builder $sq) => $sq->where('is_in_review', true));
+        }
+
+        return $query;
     }
 
     public function isAsynchronous(): bool

@@ -83,6 +83,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 
     Route::match(['patch', 'post'], '/cursos/{id}/toggle', [CourseController::class, 'toggle'])->name('cursos.toggle')->whereNumber('id');
     Route::match(['patch', 'post'], '/courses/{id}/toggle', [CourseController::class, 'toggle'])->name('courses.toggle')->whereNumber('id');
+    Route::match(['patch', 'post'], '/cursos/{id}/review', [CourseController::class, 'toggleReview'])->name('cursos.review')->whereNumber('id');
+    Route::match(['patch', 'post'], '/courses/{id}/review', [CourseController::class, 'toggleReview'])->name('courses.review')->whereNumber('id');
 
     Route::match(['delete', 'post'], '/cursos/{id}/destroy', [CourseController::class, 'destroy'])->name('cursos.destroy')->whereNumber('id');
     Route::match(['delete', 'post'], '/courses/{id}/destroy', [CourseController::class, 'destroy'])->whereNumber('id');
@@ -167,6 +169,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::match(['get', 'post'], '/registro/programacion', [ScheduledCourseController::class, 'index'])->name('schedule');
     Route::resource('courses.schedules', ScheduledCourseController::class)->shallow();
     Route::patch('/schedules/{schedule}/toggle', [ScheduledCourseController::class, 'toggle'])->name('schedules.toggle');
+    Route::patch('/schedules/{schedule}/review', [ScheduledCourseController::class, 'toggleReview'])->name('schedules.review');
     Route::patch('/schedules/{schedule}/msi', [ScheduledCourseController::class, 'updateMsi'])->name('schedules.msi');
     Route::patch('/schedules/{schedule}/settings', [ScheduledCourseController::class, 'updateSettings'])->name('schedules.settings');
     Route::resource('categories', CategoryController::class);

@@ -176,8 +176,7 @@ class LandingController extends Controller
             $relations = $hasCategoryColumn ? ['category', 'course'] : ['course'];
 
             $query = ScheduledCourse::with($relations)
-                ->where('activo', 'si')
-                ->whereHas('course', fn ($q) => $q->where('activo', 'si'));
+                ->publiclyVisible();
 
             if ($hasSaleWindowColumns) {
                 $query->where(function ($q) use ($now) {

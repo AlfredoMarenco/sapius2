@@ -38,11 +38,8 @@ class CatalogController extends Controller
         }
 
         $query = ScheduledCourse::with($relations)
-            ->where('activo', 'si')
-            ->whereNotIn('id', $enrolledScheduledIds)
-            ->whereHas('course', function ($q) {
-                $q->where('activo', 'si');
-            });
+            ->publiclyVisible()
+            ->whereNotIn('id', $enrolledScheduledIds);
 
         if (Schema::hasColumn('cursos_programados', 'fecha_inicio_venta')) {
             $query->where(function ($q) use ($now) {
@@ -150,7 +147,21 @@ class CatalogController extends Controller
      */
     public function inscripcion($curso_id)
     {
-        ScheduledCourse::findOrFail($curso_id);
+        $scheduled = ScheduledCourse::with(['course.defaultSetting', 'setting'])->findOrFail($curso_id);
+
+        if ($scheduled->isInReview()) {
+            $user = Auth::user();
+            $alreadyEnrolled = $user && Enrollment::where('user_id', $user->id)
+                ->where('curso_programado_id', $scheduled->id)
+                ->where('aceptado', 'si')
+                ->exists();
+
+            if ($alreadyEnrolled) {
+                return redirect()->route('alumno.home')->with('info', 'Ya estás inscrito en este curso.');
+            }
+
+            return redirect()->route('cursos.disponibles')->with('error', 'Este curso se encuentra en modo de revisión interna y solo admite inscripción asignada.');
+        }
 
         return redirect()->route('alumno.checkout', $curso_id);
     }

@@ -11,6 +11,7 @@ class CourseDefaultSetting extends Model
     protected $fillable = [
         'curso_id',
         'default_modality',
+        'is_in_review',
         'default_includes_physical_material',
         'default_package_preset_id',
         'allowed_delivery_modes',
@@ -22,6 +23,7 @@ class CourseDefaultSetting extends Model
     protected function casts(): array
     {
         return [
+            'is_in_review' => 'boolean',
             'default_includes_physical_material' => 'boolean',
             'default_shipping_max_covered_amount' => 'float',
         ];

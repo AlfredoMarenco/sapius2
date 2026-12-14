@@ -22,8 +22,7 @@ class MiniTestConfigController extends Controller
             if (Schema::hasTable('cursos_programados') && Schema::hasTable('cursos')) {
                 $now = now();
                 $query = ScheduledCourse::with('course')
-                    ->where('activo', 'si')
-                    ->whereHas('course', fn ($q) => $q->where('activo', 'si'));
+                    ->publiclyVisible();
 
                 if (Schema::hasColumn('cursos_programados', 'fecha_fin')) {
                     $query->where(function ($q) use ($now) {

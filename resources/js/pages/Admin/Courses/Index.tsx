@@ -45,6 +45,8 @@ interface Course {
     title: string;
     description: string;
     is_active: boolean;
+    is_in_review?: boolean;
+    visibility_status?: 'active' | 'review' | 'draft';
     category?: { name: string };
     modules_count?: number;
     scheduled_courses_count?: number;
@@ -63,6 +65,15 @@ export default function Index({ courses }: Props) {
         router.patch(`/admin/courses/${id}/toggle`, {}, {
             onSuccess: () => {
                 toast.success('Estado del curso maestro actualizado');
+            },
+            preserveScroll: true
+        });
+    };
+
+    const handleToggleReview = (id: number) => {
+        router.patch(`/admin/courses/${id}/review`, {}, {
+            onSuccess: () => {
+                toast.success('Modo revisión actualizado');
             },
             preserveScroll: true
         });
@@ -197,8 +208,8 @@ export default function Index({ courses }: Props) {
                                         checked={course.is_active}
                                         onCheckedChange={() => handleToggleCourse(course.id)}
                                     />
-                                    <span className="text-[10px] font-medium text-neutral-500">
-                                        {course.is_active ? 'Visible' : 'Borrador'}
+                                    <span className={`text-[10px] font-medium ${course.is_in_review && course.is_active ? 'text-amber-700 dark:text-amber-400' : 'text-neutral-500'}`}>
+                                        {!course.is_active ? 'Borrador' : course.is_in_review ? 'En revisión' : 'Visible'}
                                     </span>
                                 </div>
                             </div>
@@ -293,8 +304,8 @@ export default function Index({ courses }: Props) {
                                                 checked={course.is_active}
                                                 onCheckedChange={() => handleToggleCourse(course.id)}
                                             />
-                                            <span className="text-[10px] font-medium text-neutral-500">
-                                                {course.is_active ? 'Visible' : 'Borrador'}
+                                            <span className={`text-[10px] font-medium ${course.is_in_review && course.is_active ? 'text-amber-700 dark:text-amber-400' : 'text-neutral-500'}`}>
+                                                {!course.is_active ? 'Borrador' : course.is_in_review ? 'En revisión' : 'Visible'}
                                             </span>
                                         </div>
                                     </TableCell>
@@ -330,6 +341,10 @@ export default function Index({ courses }: Props) {
                                                             <Edit3 className="w-4 h-4 mr-2 text-orange-600" />
                                                             Editar curso
                                                         </Link>
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => handleToggleReview(course.id)}>
+                                                        <Eye className="w-4 h-4 mr-2 text-amber-600" />
+                                                        {course.is_in_review ? 'Publicar (Quitar revisión)' : 'Poner en revisión'}
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem

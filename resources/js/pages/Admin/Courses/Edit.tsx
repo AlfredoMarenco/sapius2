@@ -50,6 +50,7 @@ interface Course {
 
 interface DefaultSetting {
     default_modality?: 'synchronous' | 'asynchronous' | null;
+    is_in_review?: boolean;
     default_includes_physical_material?: boolean;
     default_package_preset_id?: number | null;
     allowed_delivery_modes?: 'both' | 'home_only' | 'classroom_only' | null;
@@ -75,6 +76,7 @@ export default function Edit({ course, categories, packagePresets = [], defaultS
         image: null as File | null,
         _method: 'PUT', // Method spoofing for Laravel
         default_modality: (defaultSetting?.default_modality ?? 'synchronous') as 'synchronous' | 'asynchronous',
+        is_in_review: Boolean(defaultSetting?.is_in_review ?? false),
         default_includes_physical_material: Boolean(defaultSetting?.default_includes_physical_material ?? false),
         default_package_preset_id: defaultSetting?.default_package_preset_id
             ? String(defaultSetting.default_package_preset_id)

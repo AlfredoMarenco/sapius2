@@ -31,6 +31,8 @@ class DashboardController extends Controller
         $enrollments = Enrollment::with([
             'scheduledCourse.category',
             'scheduledCourse.course.modules.lessons',
+            'scheduledCourse.course.defaultSetting',
+            'scheduledCourse.setting',
             'scheduledCourse.instructor',
         ])
             ->where('user_id', $user->id)
@@ -38,9 +40,19 @@ class DashboardController extends Controller
                 $q->where('activo', 'si');
 
                 if ($hasSaleStart) {
-                    $q->where(function ($qSale) use ($now) {
+                    $hasCohortReview = Schema::hasTable('scheduled_course_settings') && Schema::hasColumn('scheduled_course_settings', 'is_in_review');
+                    $hasCourseReview = Schema::hasTable('course_default_settings') && Schema::hasColumn('course_default_settings', 'is_in_review');
+
+                    $q->where(function ($qSale) use ($now, $hasCohortReview, $hasCourseReview) {
                         $qSale->whereNull('fecha_inicio_venta')
                             ->orWhere('fecha_inicio_venta', '<=', $now);
+
+                        if ($hasCohortReview) {
+                            $qSale->orWhereHas('setting', fn ($sq) => $sq->where('is_in_review', true));
+                        }
+                        if ($hasCourseReview) {
+                            $qSale->orWhereHas('course.defaultSetting', fn ($cq) => $cq->where('is_in_review', true));
+                        }
                     });
                 }
 
@@ -141,6 +153,7 @@ class DashboardController extends Controller
                 'completed_lessons' => count($completedLessonIds),
                 'next_lesson_id' => $nextLessonId,
                 'is_available' => $isAvailable,
+                'is_in_review' => $scheduled->isInReview(),
                 'start_date' => $startDate ? $startDate->format('d/m/Y') : null,
                 'end_date' => $endDate ? $endDate->format('d/m/Y') : null,
             ];

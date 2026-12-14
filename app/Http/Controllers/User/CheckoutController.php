@@ -515,6 +515,10 @@ class CheckoutController extends Controller
             return 'Curso no disponible.';
         }
 
+        if ($scheduled->isInReview()) {
+            return 'Este curso se encuentra en revisión interna y no está disponible para compra pública.';
+        }
+
         $now = Carbon::now();
 
         if ($scheduled->fecha_inicio_venta && $now->lt(Carbon::parse($scheduled->fecha_inicio_venta))) {

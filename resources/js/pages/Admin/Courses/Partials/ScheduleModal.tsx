@@ -52,6 +52,7 @@ interface ScheduledCourse {
     } | null;
     setting?: {
         modality?: 'synchronous' | 'asynchronous';
+        is_in_review?: boolean;
         has_zoom_advisories?: boolean;
         includes_physical_material?: boolean;
         shipping_payment_mode?: 'included' | 'student_pays' | 'capped';
@@ -132,6 +133,9 @@ function ScheduleModalForm({
     const [modality, setModality] = useState<'synchronous' | 'asynchronous'>(
         initialData?.setting?.modality === 'asynchronous' ? 'asynchronous' : 'synchronous',
     );
+    const [isInReview, setIsInReview] = useState<boolean>(
+        Boolean(initialData?.setting?.is_in_review),
+    );
     const [includesPhysicalMaterial, setIncludesPhysicalMaterial] = useState<boolean>(
         Boolean(initialData?.setting?.includes_physical_material),
     );
@@ -161,6 +165,7 @@ function ScheduleModalForm({
         formData.append('msi_enabled', msiEnabled ? '1' : '0');
         formData.append('msi_allow_with_coupons', msiAllowWithCoupons ? '1' : '0');
         formData.append('modality', modality);
+        formData.append('is_in_review', isInReview ? '1' : '0');
         formData.append('includes_physical_material', includesPhysicalMaterial ? '1' : '0');
         if (msiEnabled) {
             msiMonths.forEach((m) => formData.append('msi_months[]', String(m)));
@@ -381,6 +386,19 @@ function ScheduleModalForm({
                         </p>
                     </div>
                     <Switch checked={isActive} onCheckedChange={(val) => setIsActive(val)} />
+                </div>
+
+                {/* Review Mode Toggle */}
+                <div className="col-span-2 flex items-center justify-between rounded-[2rem] border-2 border-amber-200 bg-amber-50/50 p-5">
+                    <div className="space-y-1 pr-3">
+                        <Label className="text-xs font-black tracking-tight text-amber-900 uppercase">
+                            Modo Revisión (Solo alumnos inscritos)
+                        </Label>
+                        <p className="text-[10px] font-bold tracking-wider text-amber-800/80">
+                            Oculta esta cohorte del catálogo público y checkout; solo accesible para alumnos inscritos manualmente.
+                        </p>
+                    </div>
+                    <Switch checked={isInReview} onCheckedChange={(val) => setIsInReview(val)} />
                 </div>
 
                 {/* Modalidad y Material Físico */}

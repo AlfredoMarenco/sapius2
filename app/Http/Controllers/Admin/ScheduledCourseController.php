@@ -38,6 +38,10 @@ class ScheduledCourseController extends Controller
 
         $query = ScheduledCourse::with(['course', 'instructor'])->withCount('enrollments');
 
+        if (Schema::hasTable('course_default_settings')) {
+            $query->with('course.defaultSetting');
+        }
+
         if (Schema::hasTable('scheduled_course_msi_configs')) {
             $query->with('msiConfig');
         }
@@ -66,6 +70,17 @@ class ScheduledCourseController extends Controller
             $query->where('activo', 'si');
         } elseif ($status === 'inactive') {
             $query->where('activo', 'no');
+        } elseif ($status === 'review') {
+            $hasCohortReview = Schema::hasTable('scheduled_course_settings') && Schema::hasColumn('scheduled_course_settings', 'is_in_review');
+            $hasCourseReview = Schema::hasTable('course_default_settings') && Schema::hasColumn('course_default_settings', 'is_in_review');
+            $query->where('activo', 'si')->where(function ($rq) use ($hasCohortReview, $hasCourseReview) {
+                if ($hasCohortReview) {
+                    $rq->orWhereHas('setting', fn ($sq) => $sq->where('is_in_review', true));
+                }
+                if ($hasCourseReview) {
+                    $rq->orWhereHas('course.defaultSetting', fn ($cq) => $cq->where('is_in_review', true));
+                }
+            });
         }
 
         if (Schema::hasTable('scheduled_course_settings')) {
@@ -139,6 +154,9 @@ class ScheduledCourseController extends Controller
                 'msi_months' => $installmentService->normalizeMonths($msiConfig?->allowed_months ?? []),
                 'msi_allow_with_coupons' => (bool) ($msiConfig?->allow_with_coupons ?? true),
                 'modality' => $resolvedSetting['modality'],
+                'is_in_review' => $resolvedSetting['is_in_review'],
+                'cohort_in_review' => (bool) ($s->setting?->is_in_review ?? false),
+                'course_in_review' => (bool) ($s->course?->isInReview() ?? false),
                 'is_asynchronous' => $resolvedSetting['is_asynchronous'],
                 'has_zoom_advisories' => $resolvedSetting['has_zoom_advisories'],
                 'includes_physical_material' => $resolvedSetting['includes_physical_material'],
@@ -186,7 +204,7 @@ class ScheduledCourseController extends Controller
             'filters' => [
                 'search' => $search,
                 'curso_id' => $cursoId ? (int) $cursoId : null,
-                'status' => in_array($status, ['vigentes', 'expired', 'all', 'active', 'inactive'], true) ? $status : 'vigentes',
+                'status' => in_array($status, ['vigentes', 'expired', 'all', 'active', 'inactive', 'review'], true) ? $status : 'vigentes',
                 'instructor_id' => $instructorId ? (int) $instructorId : null,
                 'modality' => in_array($modality, ['synchronous', 'asynchronous', 'physical_material'], true) ? $modality : '',
             ],
@@ -357,6 +375,32 @@ class ScheduledCourseController extends Controller
         return redirect()->back()->with('success', "Cohorte {$status} correctamente.");
     }
 
+    public function toggleReview(ScheduledCourse $schedule)
+    {
+        if (! Schema::hasTable('scheduled_course_settings') || ! Schema::hasColumn('scheduled_course_settings', 'is_in_review')) {
+            return redirect()->back()->with('error', 'La columna de modo revisión no está disponible.');
+        }
+
+        $current = (bool) ScheduledCourseSetting::where('curso_programado_id', $schedule->id)->value('is_in_review');
+        $next = ! $current;
+
+        ScheduledCourseSetting::updateOrCreate(
+            ['curso_programado_id' => $schedule->id],
+            ['is_in_review' => $next]
+        );
+
+        if ($next && $schedule->activo !== 'si') {
+            $schedule->activo = 'si';
+            $schedule->save();
+        }
+
+        $message = $next
+            ? 'Cohorte puesta en modo revisión (visible solo para alumnos inscritos).'
+            : 'Modo revisión desactivado en la cohorte.';
+
+        return redirect()->back()->with('success', $message);
+    }
+
     public function updateMsi(Request $request, ScheduledCourse $schedule)
     {
         $request->validate([
@@ -428,6 +472,14 @@ class ScheduledCourseController extends Controller
                 ? ($request->filled('physical_material_notes') ? trim((string) $request->input('physical_material_notes')) : null)
                 : null,
         ];
+
+        if (Schema::hasColumn('scheduled_course_settings', 'is_in_review')) {
+            if ($request->has('is_in_review')) {
+                $payload['is_in_review'] = $request->boolean('is_in_review');
+            } elseif (! $schedule->setting()->exists()) {
+                $payload['is_in_review'] = (bool) ($schedule->course?->isInReview() ?? false);
+            }
+        }
 
         if (Schema::hasColumn('scheduled_course_settings', 'default_package_preset_id')) {
             $payload['default_package_preset_id'] = $request->input('default_package_preset_id') ?: null;

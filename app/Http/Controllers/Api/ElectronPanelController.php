@@ -216,8 +216,16 @@ class ElectronPanelController extends Controller
         $user = $request->user();
 
         $mis_cursos = Inscripcion::whereHas('CursoProgramado', function ($query) {
-            $query->with('Curso')->where('fecha_inicio_venta', '<=', date('Y-m-d H:i:s'))
-                ->where('fecha_fin', '>=', date('Y-m-d H:i:s'));
+            $now = date('Y-m-d H:i:s');
+            $query->with('Curso')
+                ->where(function ($q) use ($now) {
+                    $q->whereNull('fecha_inicio_venta')
+                        ->orWhere('fecha_inicio_venta', '<=', $now);
+                })
+                ->where(function ($q) use ($now) {
+                    $q->whereNull('fecha_fin')
+                        ->orWhere('fecha_fin', '>=', $now);
+                });
         })->with(['CursoProgramado.Curso', 'CursoProgramado.category', 'CursoProgramado.instructor:id,nombre,apellido,foto'])->where('user_id', $user->id)->get();
 
         return response()->json([

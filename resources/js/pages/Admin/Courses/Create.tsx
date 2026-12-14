@@ -54,6 +54,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
         description: '',
         image: null as File | null,
         default_modality: 'synchronous' as 'synchronous' | 'asynchronous',
+        is_in_review: false,
         default_includes_physical_material: false,
         default_package_preset_id: '',
         allowed_delivery_modes: 'both' as 'both' | 'home_only' | 'classroom_only',

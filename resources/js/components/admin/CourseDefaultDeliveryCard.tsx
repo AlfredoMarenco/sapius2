@@ -19,6 +19,7 @@ export interface PackagePresetOption {
 
 export interface CourseDefaultDeliveryData {
     default_modality: 'synchronous' | 'asynchronous';
+    is_in_review: boolean;
     default_includes_physical_material: boolean;
     default_package_preset_id: string;
     allowed_delivery_modes: 'both' | 'home_only' | 'classroom_only';
@@ -64,6 +65,21 @@ export function CourseDefaultDeliveryCard({
                             <SelectItem value="asynchronous">Asincrónica (Grabado)</SelectItem>
                         </SelectContent>
                     </Select>
+                </div>
+
+                <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50/50 p-3 dark:border-amber-900/40 dark:bg-amber-950/20">
+                    <div className="space-y-0.5 pr-2">
+                        <Label className="text-xs font-semibold text-amber-900 dark:text-amber-200">
+                            Modo Revisión (Solo alumnos inscritos)
+                        </Label>
+                        <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
+                            Oculta el curso del catálogo público y checkout; solo visible para alumnos inscritos manualmente.
+                        </p>
+                    </div>
+                    <Switch
+                        checked={data.is_in_review}
+                        onCheckedChange={(checked) => setData('is_in_review', checked)}
+                    />
                 </div>
 
                 <div className="flex items-center justify-between rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
