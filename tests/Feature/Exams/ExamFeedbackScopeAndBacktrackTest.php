@@ -45,11 +45,11 @@ function createExamTestFixture(array $quizOverrides = []): array
         'curso_programado_id' => $scheduled->id,
         'aceptado' => 'si',
     ]);
-    $lesson = Lesson::create([
-        'curso_id' => $course->id,
+    $lesson = Lesson::withoutGlobalScopes()->create([
+        'course_id' => $course->id,
         'leccion_id' => 0,
-        'titulo' => 'Módulo 1',
-        'activo' => 'si',
+        'title' => 'Módulo 1',
+        'is_active' => true,
     ]);
 
     $quiz = Quiz::create(array_merge([
@@ -116,10 +116,10 @@ test('web feedback filters questions and feedback items on server according to f
         'score' => 710,
         'status' => 'si',
         'retro_visualizado' => 'no',
-        'answers_snapshot' => [
+        'respuestas_json' => json_encode([
             ['name' => $f['q1']->id, 'value' => $f['q1Correct']->id],
             ['name' => $f['q2']->id, 'value' => $f['q2Wrong']->id],
-        ],
+        ]),
     ]);
 
     // 1. incorrect_only (solo q2)
