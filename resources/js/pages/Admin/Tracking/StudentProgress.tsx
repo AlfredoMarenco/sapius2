@@ -14,18 +14,28 @@ import {
     EyeOff,
     Trash2,
     Activity,
+    FileText,
 } from 'lucide-react';
+
+interface InteractivePdfItem {
+    id: number;
+    title: string;
+    answered: boolean;
+    updated_at: string | null;
+}
 
 interface LessonItem {
     id: number;
     title: string;
     quizzes: { id: number; title: string }[];
+    interactive_pdfs?: InteractivePdfItem[];
 }
 
 interface ModuleItem {
     id: number;
     title: string;
     quizzes: { id: number; title: string }[];
+    interactive_pdfs?: InteractivePdfItem[];
     lessons: LessonItem[];
 }
 
@@ -203,6 +213,41 @@ export default function StudentProgress({
         );
     };
 
+    const renderInteractivePdfRow = (pdf: InteractivePdfItem) => {
+        const backPath = typeof window !== 'undefined' ? window.location.pathname : '';
+        const reviewHref = `/admin/material-pdfs/${pdf.id}/review/${student.id}${
+            backPath ? `?back=${encodeURIComponent(backPath)}` : ''
+        }`;
+
+        return (
+            <div key={`pdf-${pdf.id}`} className="flex items-center justify-between pl-8 py-2 border-l-2 border-amber-400/50">
+                <div className="flex items-center gap-2">
+                    <FileText className="size-4 text-amber-600" />
+                    <div>
+                        <p className="text-xs font-medium text-foreground">{pdf.title}</p>
+                        <p className="text-[11px] text-muted-foreground">
+                            {pdf.answered ? (
+                                <span className="text-emerald-700 font-medium">
+                                    Contestado {pdf.updated_at ? `· ${pdf.updated_at}` : ''}
+                                </span>
+                            ) : (
+                                'Sin respuestas guardadas'
+                            )}
+                        </p>
+                    </div>
+                </div>
+
+                <Link
+                    href={reviewHref}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-brand-blue/30 bg-brand-blue/5 px-2.5 py-1 text-[11px] font-semibold text-brand-blue hover:bg-brand-blue/10 transition-colors"
+                >
+                    <Eye className="size-3.5" />
+                    Ver Respuestas
+                </Link>
+            </div>
+        );
+    };
+
     return (
         <>
             <Head title={`Progreso del Alumno - ${student.name}`} />
@@ -292,6 +337,12 @@ export default function StudentProgress({
                                 </div>
                             )}
 
+                            {modulo.interactive_pdfs && modulo.interactive_pdfs.length > 0 && (
+                                <div className="bg-amber-50/30 border-b border-border px-4 py-3 space-y-2">
+                                    {modulo.interactive_pdfs.map((pdf) => renderInteractivePdfRow(pdf))}
+                                </div>
+                            )}
+
                             <div className="divide-y divide-border">
                                 {modulo.lessons.length === 0 ? (
                                     <p className="p-4 text-xs text-muted-foreground">Sin lecciones en este módulo.</p>
@@ -357,6 +408,12 @@ export default function StudentProgress({
                                                 {lesson.quizzes && lesson.quizzes.length > 0 && (
                                                     <div className="bg-muted/10 border-t border-border px-4 py-3 space-y-2">
                                                         {lesson.quizzes.map((quiz) => renderQuizRow(quiz))}
+                                                    </div>
+                                                )}
+
+                                                {lesson.interactive_pdfs && lesson.interactive_pdfs.length > 0 && (
+                                                    <div className="bg-amber-50/20 border-t border-border px-4 py-3 space-y-2">
+                                                        {lesson.interactive_pdfs.map((pdf) => renderInteractivePdfRow(pdf))}
                                                     </div>
                                                 )}
                                             </div>

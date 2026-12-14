@@ -21,13 +21,37 @@ class InteractivePdfController extends Controller
     public function index(Request $request, $leccion_id)
     {
         $lesson = Lesson::withoutGlobalScopes()->with('course')->findOrFail($leccion_id);
-        $materials = InteractivePdf::where('leccion_id', $leccion_id)
+        $isInstructor = $request->is('instructor/*');
+        $prefix = $isInstructor ? '/instructor' : '/admin';
+
+        $materials = InteractivePdf::with(['answers.user'])
+            ->where('leccion_id', $leccion_id)
             ->orderBy('id', 'desc')
-            ->get();
+            ->get()
+            ->map(function ($mat) {
+                $submissions = $mat->answers->map(function ($ans) {
+                    $u = $ans->user;
+                    $fullName = $u ? trim(($u->nombre ?? $u->name ?? '').' '.($u->apellido ?? '')) : 'Alumno';
+
+                    return [
+                        'user_id' => $ans->user_id,
+                        'student_name' => $fullName !== '' ? $fullName : ($u->email ?? 'Alumno'),
+                        'student_email' => $u->email ?? '',
+                        'updated_at' => $ans->updated_at ? $ans->updated_at->format('d/m/Y H:i') : null,
+                    ];
+                })->values();
+
+                $mat->setAttribute('submissions', $submissions);
+                $mat->unsetRelation('answers');
+
+                return $mat;
+            });
 
         return Inertia::render('Admin/InteractivePdfs/Index', [
             'lesson' => $lesson,
             'materials' => $materials,
+            'routePrefix' => $prefix,
+            'canManage' => ! $isInstructor,
         ]);
     }
 
@@ -143,10 +167,17 @@ class InteractivePdfController extends Controller
             ->where('user_id', $user_id)
             ->first();
 
+        $backUrl = $request->query('back');
+        if (! is_string($backUrl) || ! str_starts_with($backUrl, '/') || str_starts_with($backUrl, '//')) {
+            $backUrl = null;
+        }
+
         return Inertia::render('Admin/InteractivePdfs/Review', [
             'material' => $material,
             'student' => $user,
             'answers' => $answer ? $answer->respuestas : null,
+            'routePrefix' => $prefix,
+            'backUrl' => $backUrl,
         ]);
     }
 

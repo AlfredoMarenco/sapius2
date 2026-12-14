@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { FileText, Plus, Trash2, Layout, ArrowLeft, Pencil, Check, X } from 'lucide-react';
+import { FileText, Plus, Trash2, Layout, ArrowLeft, Pencil, Check, X, Users, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -16,9 +16,18 @@ import {
     TableRow,
 } from '@/components/ui/table';
 
-export default function Index({ lesson, materials }: any) {
+export default function Index({ lesson, materials, routePrefix = '/admin', canManage = true }: any) {
     const courseId = lesson?.course?.id || lesson?.curso_id;
     const lessonTitle = lesson?.title || lesson?.titulo || 'Lección';
+    const backHref = courseId
+        ? routePrefix === '/instructor'
+            ? `/instructor/cursos/${courseId}/builder`
+            : `/admin/courses/${courseId}`
+        : routePrefix === '/instructor'
+          ? '/instructor/cursos'
+          : '/admin/courses';
+
+    const [submissionsPdf, setSubmissionsPdf] = useState<any | null>(null);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         titulo: '',
@@ -80,7 +89,7 @@ export default function Index({ lesson, materials }: any) {
                 <div className="flex items-center justify-between">
                     <div>
                         <Link
-                            href={courseId ? `/admin/courses/${courseId}` : '/admin/courses'}
+                            href={backHref}
                             className="inline-flex items-center text-sm font-medium text-neutral-500 hover:text-neutral-700 mb-4 transition-colors"
                         >
                             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -94,9 +103,11 @@ export default function Index({ lesson, materials }: any) {
                             Lección / Módulo: {lessonTitle}
                         </p>
                     </div>
-                    <Button onClick={() => setIsUploading(!isUploading)} className="bg-brand-blue hover:bg-brand-blue/90">
-                        {isUploading ? 'Cancelar' : <><Plus className="w-4 h-4 mr-2" /> Nuevo PDF</>}
-                    </Button>
+                    {canManage && (
+                        <Button onClick={() => setIsUploading(!isUploading)} className="bg-brand-blue hover:bg-brand-blue/90">
+                            {isUploading ? 'Cancelar' : <><Plus className="w-4 h-4 mr-2" /> Nuevo PDF</>}
+                        </Button>
+                    )}
                 </div>
 
                 {isUploading && (
@@ -155,13 +166,14 @@ export default function Index({ lesson, materials }: any) {
                                 <TableHead>Archivo</TableHead>
                                 <TableHead className="text-center">Permite Descarga</TableHead>
                                 <TableHead className="text-center">Campos Configurados</TableHead>
+                                <TableHead className="text-center">Entregas</TableHead>
                                 <TableHead className="text-right">Acciones</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {materials.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-8 text-neutral-400">
+                                    <TableCell colSpan={6} className="text-center py-8 text-neutral-400">
                                         No hay PDFs interactivos en esta lección.
                                     </TableCell>
                                 </TableRow>
@@ -203,6 +215,18 @@ export default function Index({ lesson, materials }: any) {
                                             <TableCell className="text-center font-mono text-xs text-brand-blue">
                                                 {fieldsCount} campos
                                             </TableCell>
+                                            <TableCell className="text-center">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => setSubmissionsPdf(pdf)}
+                                                    className="text-xs"
+                                                >
+                                                    <Users className="w-3.5 h-3.5 mr-1" />
+                                                    {(pdf.submissions || []).length} alumno(s)
+                                                </Button>
+                                            </TableCell>
                                             <TableCell className="text-right space-x-2">
                                                 {isEditing ? (
                                                     <>
@@ -213,7 +237,7 @@ export default function Index({ lesson, materials }: any) {
                                                             <X className="w-4 h-4" />
                                                         </Button>
                                                     </>
-                                                ) : (
+                                                ) : canManage ? (
                                                     <>
                                                         <Button size="icon" variant="ghost" className="text-neutral-600" onClick={() => startEdit(pdf)} title="Editar metadatos">
                                                             <Pencil className="w-4 h-4" />
@@ -227,6 +251,16 @@ export default function Index({ lesson, materials }: any) {
                                                             <Trash2 className="w-4 h-4" />
                                                         </Button>
                                                     </>
+                                                ) : (
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => setSubmissionsPdf(pdf)}
+                                                        className="text-xs border-brand-blue text-brand-blue hover:bg-brand-blue/10"
+                                                    >
+                                                        <Eye className="w-3.5 h-3.5 mr-1" /> Revisar Entregas
+                                                    </Button>
                                                 )}
                                             </TableCell>
                                         </TableRow>
@@ -236,6 +270,55 @@ export default function Index({ lesson, materials }: any) {
                         </TableBody>
                     </Table>
                 </Card>
+
+                {submissionsPdf && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                        <div className="w-full max-w-lg rounded-xl border bg-white p-6 shadow-xl space-y-4">
+                            <div className="flex items-center justify-between border-b pb-3">
+                                <div>
+                                    <h3 className="text-base font-bold text-neutral-900">Entregas de Alumnos</h3>
+                                    <p className="text-xs text-neutral-500">{submissionsPdf.titulo}</p>
+                                </div>
+                                <Button type="button" variant="ghost" size="icon" onClick={() => setSubmissionsPdf(null)}>
+                                    <X className="w-4 h-4" />
+                                </Button>
+                            </div>
+
+                            {(submissionsPdf.submissions || []).length === 0 ? (
+                                <p className="py-6 text-center text-sm text-neutral-500">
+                                    Ningún alumno ha guardado respuestas en este PDF todavía.
+                                </p>
+                            ) : (
+                                <div className="max-h-72 overflow-y-auto divide-y rounded-lg border">
+                                    {(submissionsPdf.submissions || []).map((sub: any) => {
+                                        const backPath =
+                                            typeof window !== 'undefined'
+                                                ? `${window.location.pathname}${window.location.search}`
+                                                : '';
+                                        const reviewHref = `${routePrefix}/material-pdfs/${submissionsPdf.id}/review/${sub.user_id}${
+                                            backPath ? `?back=${encodeURIComponent(backPath)}` : ''
+                                        }`;
+                                        return (
+                                            <div key={sub.user_id} className="flex items-center justify-between gap-3 p-3">
+                                                <div className="min-w-0">
+                                                    <p className="text-sm font-semibold text-neutral-900 truncate">{sub.student_name}</p>
+                                                    <p className="text-xs text-neutral-500 truncate">
+                                                        {sub.student_email} {sub.updated_at ? `· ${sub.updated_at}` : ''}
+                                                    </p>
+                                                </div>
+                                                <Button asChild size="sm" variant="outline" className="shrink-0 text-xs border-brand-blue text-brand-blue">
+                                                    <Link href={reviewHref}>
+                                                        <Eye className="w-3.5 h-3.5 mr-1" /> Revisar
+                                                    </Link>
+                                                </Button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
         </>
     );

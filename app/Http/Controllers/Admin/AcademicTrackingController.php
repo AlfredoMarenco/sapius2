@@ -9,6 +9,7 @@ use App\Models\Module;
 use App\Models\Lesson;
 use App\Models\Enrollment;
 use App\Models\Exam;
+use App\Models\InteractivePdfAnswer;
 use App\Models\LessonUnlock;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -120,25 +121,58 @@ class AcademicTrackingController extends Controller
             });
 
         // Árbol de módulos y lecciones
-        $modules = Module::with(['lessons.quizzes', 'quizzes'])
+        $modulesRaw = Module::with(['lessons.quizzes', 'lessons.interactivePdfs', 'quizzes', 'interactivePdfs'])
             ->where('curso_id', $cohort->curso_id)
             ->where('activo', 'si')
             ->orderBy('posicion', 'asc')
-            ->get()
-            ->map(function ($mod) {
-                return [
-                    'id' => $mod->id,
-                    'title' => $mod->title,
-                    'quizzes' => $mod->quizzes ? $mod->quizzes->map(fn($q) => ['id' => $q->id, 'title' => $q->title]) : [],
-                    'lessons' => $mod->lessons ? $mod->lessons->where('activo', 'si')->map(function ($l) {
-                        return [
-                            'id' => $l->id,
-                            'title' => $l->title,
-                            'quizzes' => $l->quizzes ? $l->quizzes->map(fn($q) => ['id' => $q->id, 'title' => $q->title]) : [],
-                        ];
-                    })->values() : [],
-                ];
-            });
+            ->get();
+
+        $allPdfIds = collect();
+        foreach ($modulesRaw as $mod) {
+            foreach ($mod->interactivePdfs ?? [] as $pdf) {
+                $allPdfIds->push($pdf->id);
+            }
+            foreach ($mod->lessons ?? [] as $lesson) {
+                foreach ($lesson->interactivePdfs ?? [] as $pdf) {
+                    $allPdfIds->push($pdf->id);
+                }
+            }
+        }
+
+        $pdfAnswers = $allPdfIds->isNotEmpty()
+            ? InteractivePdfAnswer::where('user_id', $user_id)
+                ->whereIn('material_pdf_id', $allPdfIds->unique()->values()->all())
+                ->get()
+                ->keyBy('material_pdf_id')
+            : collect();
+
+        $mapPdf = function ($pdf) use ($pdfAnswers) {
+            $ans = $pdfAnswers->get($pdf->id);
+
+            return [
+                'id' => $pdf->id,
+                'title' => $pdf->titulo ?: 'PDF Interactivo',
+                'answered' => (bool) $ans,
+                'updated_at' => $ans && $ans->updated_at ? $ans->updated_at->format('d/m/Y H:i') : null,
+            ];
+        };
+
+        $modules = $modulesRaw->map(function ($mod) use ($mapPdf) {
+            return [
+                'id' => $mod->id,
+                'title' => $mod->title,
+                'quizzes' => $mod->quizzes ? $mod->quizzes->map(fn ($q) => ['id' => $q->id, 'title' => $q->title]) : [],
+                'interactive_pdfs' => $mod->interactivePdfs ? $mod->interactivePdfs->map($mapPdf)->values() : [],
+                'lessons' => $mod->lessons ? $mod->lessons->where('activo', 'si')->map(function ($l) use ($mapPdf) {
+                    return [
+                        'id' => $l->id,
+                        'title' => $l->title,
+                        'quizzes' => $l->quizzes ? $l->quizzes->map(fn ($q) => ['id' => $q->id, 'title' => $q->title]) : [],
+                        'interactive_pdfs' => $l->interactivePdfs ? $l->interactivePdfs->map($mapPdf)->values() : [],
+                    ];
+                })->values() : [],
+            ];
+        });
 
         return Inertia::render('Admin/Tracking/StudentProgress', [
             'cohort' => [

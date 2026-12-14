@@ -105,6 +105,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/material-pdfs/{id}/stream', [InteractivePdfController::class, 'stream'])->name('material-pdfs.stream');
     Route::post('/material-pdfs/{id}/save-layout', [InteractivePdfController::class, 'saveLayout'])->name('material-pdfs.save-layout');
     Route::get('/material-pdfs/{id}/review/{user_id}', [InteractivePdfController::class, 'review'])->name('material-pdfs.review');
+    Route::get('/material-pdfs/{id}/revisar/{user_id}', [InteractivePdfController::class, 'review']);
 
     // Gestión de Alumnos Inscritos en Cohorte (Legacy: /admin/curso)
     Route::match(['get', 'post'], '/curso', [CohortEnrollmentController::class, 'indexPost'])->name('cursos.lista-inscritos');

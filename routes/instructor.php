@@ -50,6 +50,7 @@ Route::middleware(['auth', 'verified', 'role:instructor', 'restrict.mobile'])->p
     Route::get('/lessons/{leccion_id}/material-pdfs', [InteractivePdfController::class, 'index'])->name('material-pdfs.index');
     Route::get('/material-pdfs/{id}/stream', [InteractivePdfController::class, 'stream'])->name('material-pdfs.stream');
     Route::get('/material-pdfs/{id}/review/{user_id}', [InteractivePdfController::class, 'review'])->name('material-pdfs.review');
+    Route::get('/material-pdfs/{id}/revisar/{user_id}', [InteractivePdfController::class, 'review']);
     Route::get('/preguntas/imagen/{filename}', [CourseLearningController::class, 'preguntaImagen'])
         ->where('filename', '.*')
         ->name('preguntas.imagen');

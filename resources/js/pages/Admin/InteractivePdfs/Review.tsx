@@ -37,36 +37,53 @@ interface PageSize {
     height: number;
 }
 
-export default function Review({ material, student, answers }: any) {
+export default function Review({ material, student, answers, routePrefix = '/admin', backUrl = null }: any) {
     const courseId = material?.lesson?.course?.id || material?.lesson?.curso_id;
+    const fallbackBackHref =
+        routePrefix === '/instructor'
+            ? courseId
+                ? `/instructor/cursos/${courseId}/view`
+                : '/instructor/cursos'
+            : courseId
+              ? `/admin/courses/${courseId}`
+              : '/admin/courses';
+    const backHref = backUrl || fallbackBackHref;
+
     const [numPages, setNumPages] = useState<number>(0);
-    const [currentPage, setCurrentPage] = useState<number>(1);
     const [zoom, setZoom] = useState<number>(1.0);
     const [pageSizes, setPageSizes] = useState<Record<number, PageSize>>({});
 
     const fields: FieldConfig[] = Array.isArray(material.fields_config) ? material.fields_config : [];
-    const currentPageSize: PageSize = pageSizes[currentPage] || { width: 612, height: 792 };
 
     const isStructured = answers && typeof answers === 'object' && ('inputs' in answers || 'highlights' in answers);
-    const studentInputs: Record<string, string> = isStructured ? answers.inputs || {} : answers || {};
+    const studentInputs: Record<string, any> = isStructured ? answers.inputs || {} : answers || {};
     const studentHighlights: HighlightRect[] = isStructured && Array.isArray(answers.highlights) ? answers.highlights : [];
     const inkColor: string = isStructured && answers.color ? answers.color : '#0038a8';
+
+    const answeredFieldsCount = fields.filter((field) => {
+        const rawVal = studentInputs[field.id] ?? (field.name ? studentInputs[field.name] : '') ?? '';
+        const text =
+            typeof rawVal === 'object' && rawVal !== null
+                ? String((rawVal as { value?: unknown }).value ?? '')
+                : String(rawVal ?? '');
+        return text.trim().length > 0;
+    }).length;
 
     const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
         setNumPages(numPages);
     };
 
-    const onPageLoadSuccess = (page: any) => {
+    const onPageLoadSuccess = (pageNumber: number, page: any) => {
         const viewport = page.getViewport ? page.getViewport({ scale: 1.0 }) : null;
         const w = viewport?.width || page.originalWidth || 612;
         const h = viewport?.height || page.originalHeight || 792;
         setPageSizes((prev) => ({
             ...prev,
-            [currentPage]: { width: w, height: h },
+            [pageNumber]: { width: w, height: h },
         }));
     };
 
-    const getPercentStyle = (box: { x: number; y: number; width: number; height: number; unit?: string }) => {
+    const getPercentStyle = (box: { x: number; y: number; width: number; height: number; unit?: string }, pageSize: PageSize) => {
         if (box.unit === 'percent') {
             return {
                 left: `${box.x}%`,
@@ -77,10 +94,10 @@ export default function Review({ material, student, answers }: any) {
         }
 
         return {
-            left: `${(box.x / currentPageSize.width) * 100}%`,
-            top: `${(box.y / currentPageSize.height) * 100}%`,
-            width: `${(box.width / currentPageSize.width) * 100}%`,
-            height: `${(box.height / currentPageSize.height) * 100}%`,
+            left: `${(box.x / pageSize.width) * 100}%`,
+            top: `${(box.y / pageSize.height) * 100}%`,
+            width: `${(box.width / pageSize.width) * 100}%`,
+            height: `${(box.height / pageSize.height) * 100}%`,
         };
     };
 
@@ -96,7 +113,11 @@ export default function Review({ material, student, answers }: any) {
                             Revisión de Alumno: {student.nombre_completo || student.name || student.email}
                         </h1>
                         <p className="text-sm text-neutral-500">
-                            Documento: {material.titulo}
+                            Documento: {material.titulo} ·{' '}
+                            <span className="font-semibold text-brand-blue">
+                                {answeredFieldsCount} de {fields.length} campos contestados
+                            </span>
+                            {studentHighlights.length > 0 && ` · ${studentHighlights.length} resaltado(s)`}
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -124,93 +145,82 @@ export default function Review({ material, student, answers }: any) {
                             </Button>
                         </div>
                         <Button variant="outline" asChild>
-                            <Link href={courseId ? `/admin/courses/${courseId}` : '/admin/courses'}>
-                                <ArrowLeft className="w-4 h-4 mr-2" /> Volver al Curso
+                            <Link href={backHref}>
+                                <ArrowLeft className="w-4 h-4 mr-2" /> Volver
                             </Link>
                         </Button>
                     </div>
                 </div>
 
+                {!answers && (
+                    <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+                        Este alumno aún no ha guardado respuestas para este PDF interactivo.
+                    </div>
+                )}
+
                 {/* Main Area */}
                 <div className="flex-1 flex flex-col overflow-hidden bg-neutral-800 rounded-lg relative">
-                    <div className="p-6 overflow-auto w-full flex flex-col items-center">
-                        <div className="sticky top-0 bg-white/95 backdrop-blur px-4 py-2 rounded-full shadow-lg flex items-center gap-4 z-20 mb-4">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={currentPage <= 1}
-                                onClick={() => setCurrentPage((prev) => prev - 1)}
-                            >
-                                Anterior
-                            </Button>
-                            <span className="text-sm font-medium">
-                                Página {currentPage} de {numPages || '--'}
-                            </span>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={currentPage >= numPages}
-                                onClick={() => setCurrentPage((prev) => prev + 1)}
-                            >
-                                Siguiente
-                            </Button>
-                        </div>
-
-                        <div className="relative shadow-2xl bg-white">
-                            <Document file={material.file_url} onLoadSuccess={onDocumentLoadSuccess}>
-                                <Page
-                                    pageNumber={currentPage}
-                                    scale={zoom}
-                                    onLoadSuccess={onPageLoadSuccess}
-                                    renderTextLayer={false}
-                                    renderAnnotationLayer={false}
-                                />
-                            </Document>
-
-                            {/* Highlights overlay */}
-                            <div className="absolute inset-0 pointer-events-none">
-                                {studentHighlights
-                                    .filter((h) => h.page === currentPage)
-                                    .map((h) => (
-                                        <div
-                                            key={h.id}
-                                            className="absolute bg-yellow-300/45 border border-yellow-500/50 rounded-xs"
-                                            style={getPercentStyle(h)}
+                    <div className="p-6 overflow-auto w-full flex flex-col items-center gap-6">
+                        <Document file={material.file_url} onLoadSuccess={onDocumentLoadSuccess}>
+                            {Array.from({ length: numPages }, (_, idx) => idx + 1).map((pageNum) => {
+                                const pageSize = pageSizes[pageNum] || { width: 612, height: 792 };
+                                return (
+                                    <div key={pageNum} className="relative shadow-2xl bg-white mb-6">
+                                        <Page
+                                            pageNumber={pageNum}
+                                            scale={zoom}
+                                            onLoadSuccess={(page) => onPageLoadSuccess(pageNum, page)}
+                                            renderTextLayer={false}
+                                            renderAnnotationLayer={false}
                                         />
-                                    ))}
-                            </div>
 
-                            {/* Overlay displaying fields with student answers */}
-                            <div className="absolute inset-0 pointer-events-none">
-                                {fields
-                                    .filter((f) => f.page === currentPage)
-                                    .map((field) => {
-                                        const rawVal = studentInputs[field.id] ?? (field.name ? studentInputs[field.name] : '') ?? '';
-                                        const val =
-                                            typeof rawVal === 'object' && rawVal !== null
-                                                ? String((rawVal as { value?: unknown }).value ?? '')
-                                                : String(rawVal ?? '');
-                                        const fieldColor =
-                                            typeof rawVal === 'object' && rawVal !== null && (rawVal as { color?: string }).color
-                                                ? (rawVal as { color: string }).color
-                                                : inkColor;
-                                        return (
-                                            <div
-                                                key={field.id}
-                                                className="absolute bg-white/90 border border-brand-blue/30 p-1 overflow-y-auto"
-                                                style={{
-                                                    ...getPercentStyle(field),
-                                                    color: fieldColor,
-                                                }}
-                                            >
-                                                <span className="text-sm font-medium pointer-events-auto whitespace-pre-wrap">
-                                                    {val}
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
-                            </div>
-                        </div>
+                                        {/* Highlights overlay */}
+                                        <div className="absolute inset-0 pointer-events-none">
+                                            {studentHighlights
+                                                .filter((h) => Number(h.page) === pageNum)
+                                                .map((h) => (
+                                                    <div
+                                                        key={h.id}
+                                                        className="absolute bg-yellow-300/45 border border-yellow-500/50 rounded-xs"
+                                                        style={getPercentStyle(h, pageSize)}
+                                                    />
+                                                ))}
+                                        </div>
+
+                                        {/* Overlay displaying fields with student answers */}
+                                        <div className="absolute inset-0 pointer-events-none">
+                                            {fields
+                                                .filter((f) => Number(f.page) === pageNum)
+                                                .map((field) => {
+                                                    const rawVal = studentInputs[field.id] ?? (field.name ? studentInputs[field.name] : '') ?? '';
+                                                    const val =
+                                                        typeof rawVal === 'object' && rawVal !== null
+                                                            ? String((rawVal as { value?: unknown }).value ?? '')
+                                                            : String(rawVal ?? '');
+                                                    const fieldColor =
+                                                        typeof rawVal === 'object' && rawVal !== null && (rawVal as { color?: string }).color
+                                                            ? (rawVal as { color: string }).color
+                                                            : inkColor;
+                                                    return (
+                                                        <div
+                                                            key={field.id}
+                                                            className="absolute bg-white/90 border border-brand-blue/30 p-1 overflow-y-auto"
+                                                            style={{
+                                                                ...getPercentStyle(field, pageSize),
+                                                                color: fieldColor,
+                                                            }}
+                                                        >
+                                                            <span className="text-sm font-medium pointer-events-auto whitespace-pre-wrap">
+                                                                {val}
+                                                            </span>
+                                                        </div>
+                                                    );
+                                                })}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </Document>
                     </div>
                 </div>
             </div>

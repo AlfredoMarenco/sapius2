@@ -7,6 +7,8 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\Homework;
+use App\Models\InteractivePdf;
+use App\Models\InteractivePdfAnswer;
 use App\Models\Lesson;
 use App\Models\Module;
 use App\Models\ScheduledCourse;
@@ -156,6 +158,20 @@ class CourseController extends Controller
                     ->groupBy('user_id');
             }
 
+            // Batch query interactive PDFs and student answers
+            $allPdfLessonIds = array_values(array_unique(array_merge($moduleIds, $courseLessonIds)));
+            $coursePdfs = ! empty($allPdfLessonIds)
+                ? InteractivePdf::whereIn('leccion_id', $allPdfLessonIds)->orderBy('id')->get()
+                : collect();
+
+            $allPdfAnswers = collect();
+            if (! empty($studentUserIds) && $coursePdfs->isNotEmpty()) {
+                $allPdfAnswers = InteractivePdfAnswer::whereIn('user_id', $studentUserIds)
+                    ->whereIn('material_pdf_id', $coursePdfs->pluck('id')->all())
+                    ->get()
+                    ->groupBy('user_id');
+            }
+
             foreach ($enrollments as $enrollment) {
                 $student = $enrollment->user;
                 if (! $student) {
@@ -228,6 +244,26 @@ class CourseController extends Controller
                 $fullName = trim($firstName.' '.$lastName);
                 $avatar = $student->foto ?? $student->avatar ?? $student->photo ?? null;
 
+                $studentInteractivePdfs = [];
+                $studentAnswersByPdf = isset($allPdfAnswers[$student->id])
+                    ? $allPdfAnswers[$student->id]->keyBy('material_pdf_id')
+                    : collect();
+
+                foreach ($coursePdfs as $pdf) {
+                    $ans = $studentAnswersByPdf->get($pdf->id);
+                    $lesson = $lessonMap->get($pdf->leccion_id);
+                    $studentInteractivePdfs[] = [
+                        'id' => $pdf->id,
+                        'title' => $pdf->titulo ?: 'PDF Interactivo',
+                        'lesson_id' => $pdf->leccion_id,
+                        'lesson_title' => $lesson?->titulo ?? $lesson?->title ?? 'Módulo / Lección',
+                        'answered' => (bool) $ans,
+                        'updated_at' => $ans && $ans->updated_at ? $ans->updated_at->format('Y-m-d H:i') : null,
+                        'review_url' => "/instructor/material-pdfs/{$pdf->id}/review/{$student->id}",
+                    ];
+                }
+                $interactivePdfsCompletedCount = collect($studentInteractivePdfs)->where('answered', true)->count();
+
                 $enrolledStudents->push([
                     'id' => $student->id,
                     'enrollment_id' => $enrollment->id,
@@ -247,6 +283,8 @@ class CourseController extends Controller
                     'exams_average' => $examsAverage,
                     'homeworks' => $studentHomeworksList,
                     'homework_completed_count' => $homeworkCompletedCount,
+                    'interactive_pdfs' => $studentInteractivePdfs,
+                    'interactive_pdfs_completed_count' => $interactivePdfsCompletedCount,
                 ]);
             }
         }

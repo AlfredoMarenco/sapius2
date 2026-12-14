@@ -86,4 +86,9 @@ class Module extends Model
     {
         return $this->hasMany(Media::class, 'leccion_id');
     }
+
+    public function interactivePdfs()
+    {
+        return $this->hasMany(InteractivePdf::class, 'leccion_id');
+    }
 }

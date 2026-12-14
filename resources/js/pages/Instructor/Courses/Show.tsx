@@ -15,7 +15,8 @@ import {
     AlertTriangle, 
     Layers,
     BookOpen,
-    Video
+    Video,
+    Eye,
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -59,6 +60,16 @@ export interface HomeworkItem {
     status: string;
 }
 
+export interface InteractivePdfStudentItem {
+    id: number;
+    title: string;
+    lesson_id: number;
+    lesson_title: string;
+    answered: boolean;
+    updated_at: string | null;
+    review_url: string;
+}
+
 export interface Student {
     id: number;
     enrollment_id: number;
@@ -77,6 +88,8 @@ export interface Student {
     exams_average: number;
     homeworks: HomeworkItem[];
     homework_completed_count: number;
+    interactive_pdfs?: InteractivePdfStudentItem[];
+    interactive_pdfs_completed_count?: number;
 }
 
 export interface Cohort {
@@ -402,14 +415,18 @@ export default function Show({
                             </DialogHeader>
 
                             <Tabs defaultValue="exams" className="mt-4">
-                                <TabsList className="grid grid-cols-2 mb-4">
+                                <TabsList className="grid grid-cols-3 mb-4">
                                     <TabsTrigger value="exams" className="flex items-center gap-2">
                                         <Award className="h-4 w-4" />
-                                        Evaluaciones y Exámenes ({selectedStudent.exams.length})
+                                        Exámenes ({selectedStudent.exams.length})
                                     </TabsTrigger>
                                     <TabsTrigger value="homeworks" className="flex items-center gap-2">
                                         <FileText className="h-4 w-4" />
-                                        Tareas y Entregas ({selectedStudent.homeworks.length})
+                                        Tareas ({selectedStudent.homeworks.length})
+                                    </TabsTrigger>
+                                    <TabsTrigger value="interactive_pdfs" className="flex items-center gap-2">
+                                        <BookOpen className="h-4 w-4" />
+                                        PDFs Interactivos ({selectedStudent.interactive_pdfs_completed_count ?? 0}/{(selectedStudent.interactive_pdfs || []).length})
                                     </TabsTrigger>
                                 </TabsList>
 
@@ -534,6 +551,66 @@ export default function Show({
                                         <div className="py-8 text-center text-muted-foreground border rounded-lg bg-muted/20">
                                             <FileText className="h-8 w-8 mx-auto mb-2 opacity-30" />
                                             <p className="text-sm font-medium">No se registran tareas entregadas para este alumno.</p>
+                                        </div>
+                                    )}
+                                </TabsContent>
+
+                                {/* Interactive PDFs Tab */}
+                                <TabsContent value="interactive_pdfs" className="space-y-4">
+                                    {(selectedStudent.interactive_pdfs || []).length > 0 ? (
+                                        <div className="border rounded-lg overflow-hidden">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow className="bg-muted/50">
+                                                        <TableHead>PDF Interactivo</TableHead>
+                                                        <TableHead>Lección</TableHead>
+                                                        <TableHead className="text-center">Estado</TableHead>
+                                                        <TableHead className="text-right">Acción</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {(selectedStudent.interactive_pdfs || []).map((pdf) => {
+                                                        const backPath = typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '';
+                                                        const reviewHref = `${pdf.review_url}${backPath ? `?back=${encodeURIComponent(backPath)}` : ''}`;
+                                                        return (
+                                                            <TableRow key={pdf.id}>
+                                                                <TableCell className="font-medium text-sm">
+                                                                    {pdf.title}
+                                                                </TableCell>
+                                                                <TableCell className="text-xs text-muted-foreground">
+                                                                    {pdf.lesson_title}
+                                                                </TableCell>
+                                                                <TableCell className="text-center">
+                                                                    {pdf.answered ? (
+                                                                        <Badge className="bg-green-100 text-green-700 dark:bg-green-950/60 dark:text-green-300">
+                                                                            <CheckCircle2 className="h-3 w-3 mr-1" />
+                                                                            Contestado {pdf.updated_at ? `(${pdf.updated_at})` : ''}
+                                                                        </Badge>
+                                                                    ) : (
+                                                                        <Badge variant="outline" className="text-xs text-muted-foreground">
+                                                                            Sin contestar
+                                                                        </Badge>
+                                                                    )}
+                                                                </TableCell>
+                                                                <TableCell className="text-right">
+                                                                    <Link
+                                                                        href={reviewHref}
+                                                                        className="inline-flex items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/10 transition-colors"
+                                                                    >
+                                                                        <Eye className="h-3.5 w-3.5" />
+                                                                        Revisar PDF
+                                                                    </Link>
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        );
+                                                    })}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    ) : (
+                                        <div className="py-8 text-center text-muted-foreground border rounded-lg bg-muted/20">
+                                            <BookOpen className="h-8 w-8 mx-auto mb-2 opacity-30" />
+                                            <p className="text-sm font-medium">Este curso no tiene PDFs interactivos asignados.</p>
                                         </div>
                                     )}
                                 </TabsContent>
