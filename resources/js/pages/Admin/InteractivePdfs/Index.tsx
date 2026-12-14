@@ -273,11 +273,11 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
 
                 {submissionsPdf && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-                        <div className="w-full max-w-lg rounded-xl border bg-white p-6 shadow-xl space-y-4">
-                            <div className="flex items-center justify-between border-b pb-3">
+                        <div className="w-full max-w-lg rounded-xl border dark:border-neutral-800 bg-white dark:bg-neutral-900 p-6 shadow-xl space-y-4">
+                            <div className="flex items-center justify-between border-b dark:border-neutral-800 pb-3">
                                 <div>
-                                    <h3 className="text-base font-bold text-neutral-900">Entregas de Alumnos</h3>
-                                    <p className="text-xs text-neutral-500">{submissionsPdf.titulo}</p>
+                                    <h3 className="text-base font-bold text-neutral-900 dark:text-neutral-100">Entregas de Alumnos</h3>
+                                    <p className="text-xs text-neutral-500 dark:text-neutral-400">{submissionsPdf.titulo}</p>
                                 </div>
                                 <Button type="button" variant="ghost" size="icon" onClick={() => setSubmissionsPdf(null)}>
                                     <X className="w-4 h-4" />
@@ -301,8 +301,8 @@ export default function Index({ lesson, materials, routePrefix = '/admin', canMa
                                         return (
                                             <div key={sub.user_id} className="flex items-center justify-between gap-3 p-3">
                                                 <div className="min-w-0">
-                                                    <p className="text-sm font-semibold text-neutral-900 truncate">{sub.student_name}</p>
-                                                    <p className="text-xs text-neutral-500 truncate">
+                                                    <p className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 truncate">{sub.student_name}</p>
+                                                    <p className="text-xs text-neutral-500 dark:text-neutral-400 truncate">
                                                         {sub.student_email} {sub.updated_at ? `· ${sub.updated_at}` : ''}
                                                     </p>
                                                 </div>

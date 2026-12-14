@@ -159,15 +159,15 @@ export default function Editor({ material }: any) {
             <div className="w-full p-4 sm:p-6 lg:p-8 h-[calc(100vh-4rem)] flex flex-col">
                 <div className="flex items-center justify-between mb-4 flex-shrink-0">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-neutral-900">
+                        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
                             Editor de Campos Interactivos
                         </h1>
-                        <p className="text-sm text-neutral-500">
+                        <p className="text-sm text-neutral-500 dark:text-neutral-400">
                             Arrastra sobre el documento para crear cajas editables en puntos PDF (escala 1.0).
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <div className="flex items-center border rounded-lg bg-white px-2 py-1 gap-1 mr-2">
+                        <div className="flex items-center border dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-900 px-2 py-1 gap-1 mr-2">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -204,7 +204,7 @@ export default function Editor({ material }: any) {
                 {/* Main Editor Area */}
                 <div className="flex-1 flex gap-4 overflow-hidden">
                     {/* Toolbar / Sidebar */}
-                    <div className="w-80 shrink-0 bg-white border border-neutral-200 rounded-lg p-4 flex flex-col gap-4 overflow-y-auto">
+                    <div className="w-80 shrink-0 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 flex flex-col gap-4 overflow-y-auto">
                         <div className="space-y-2">
                             <h3 className="font-semibold text-sm uppercase tracking-wider text-neutral-500">Herramientas</h3>
                             <div className="p-2 bg-brand-blue/10 border border-brand-blue/20 rounded-md text-brand-blue flex items-center gap-2 text-sm font-medium">
@@ -223,10 +223,10 @@ export default function Editor({ material }: any) {
                             </h3>
                             <div className="flex flex-col gap-2 overflow-y-auto pr-1 flex-1">
                                 {fields.map((f, i) => (
-                                    <div key={f.id} className="bg-neutral-50 border rounded-md p-2.5 text-xs space-y-2">
+                                    <div key={f.id} className="bg-neutral-50 dark:bg-neutral-800/60 border dark:border-neutral-700 rounded-md p-2.5 text-xs space-y-2">
                                         <div className="flex items-center justify-between">
                                             <div>
-                                                <span className="font-mono font-semibold text-neutral-800">#{i + 1}</span>
+                                                <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200">#{i + 1}</span>
                                                 <button
                                                     type="button"
                                                     onClick={() => setCurrentPage(f.page)}
@@ -247,7 +247,7 @@ export default function Editor({ material }: any) {
                                             value={f.name || ''}
                                             placeholder={`campo_${i + 1}`}
                                             onChange={(e) => updateFieldProp(f.id, 'name', e.target.value)}
-                                            className="h-7 text-xs bg-white"
+                                            className="h-7 text-xs bg-white dark:bg-neutral-900 dark:border-neutral-700"
                                         />
                                         <div className="flex items-center justify-between text-[10px] text-neutral-400 font-mono">
                                             <span>
@@ -256,7 +256,7 @@ export default function Editor({ material }: any) {
                                             <select
                                                 value={f.type || 'text'}
                                                 onChange={(e) => updateFieldProp(f.id, 'type', e.target.value)}
-                                                className="border rounded px-1 py-0.5 text-[10px] text-neutral-700 bg-white"
+                                                className="border dark:border-neutral-700 rounded px-1 py-0.5 text-[10px] text-neutral-700 dark:text-neutral-200 bg-white dark:bg-neutral-900"
                                             >
                                                 <option value="text">Texto</option>
                                                 <option value="textarea">Párrafo</option>
@@ -272,7 +272,7 @@ export default function Editor({ material }: any) {
                     {/* PDF Canvas */}
                     <div className="flex-1 bg-neutral-800 rounded-lg overflow-auto flex flex-col items-center p-8 relative select-none">
                         {/* Pagination controls */}
-                        <div className="sticky top-0 bg-white/95 backdrop-blur px-4 py-2 rounded-full shadow-lg flex items-center gap-4 z-20 mb-4">
+                        <div className="sticky top-0 bg-white/95 dark:bg-neutral-900/95 dark:text-neutral-100 backdrop-blur px-4 py-2 rounded-full shadow-lg flex items-center gap-4 z-20 mb-4">
                             <Button
                                 type="button"
                                 variant="outline"

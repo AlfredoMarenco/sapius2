@@ -103,7 +103,7 @@ export default function Show({ course, instructors }: Props) {
     };
 
     return (
-        <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+        <div className="w-full space-y-5 p-4 sm:p-6">
             <Head title={`Admin: ${course.title}`} />
 
             {/* Breadcrumb & Navigation */}

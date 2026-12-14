@@ -92,7 +92,7 @@ export default function Index({ categories }: Props) {
         <>
             <Head title="Gestión de Categorías" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <div className="flex flex-wrap items-center gap-2.5">

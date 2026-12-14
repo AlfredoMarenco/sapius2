@@ -102,7 +102,7 @@ return;
         <>
             <Head title={`Calendarios - ${course.title}`} />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
                     <Link
                         href={`/admin/cursos/${course.id}`}

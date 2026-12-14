@@ -135,20 +135,20 @@ export default function Review({ material, student, answers, routePrefix = '/adm
             <div className="w-full p-4 sm:p-6 lg:p-8 h-[calc(100vh-4rem)] flex flex-col">
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4 flex-shrink-0">
                     <div>
-                        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 flex items-center gap-2">
-                            <User className="text-brand-blue" />
+                        <h1 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100 flex items-center gap-2">
+                            <User className="text-brand-blue dark:text-sky-400" />
                             Revisión de Alumno: {student.nombre_completo || student.name || student.email}
                         </h1>
-                        <p className="text-sm text-neutral-500">
+                        <p className="text-sm text-neutral-500 dark:text-neutral-400">
                             Documento: {material.titulo} ·{' '}
-                            <span className="font-semibold text-brand-blue">
+                            <span className="font-semibold text-brand-blue dark:text-sky-400">
                                 {answeredFieldsCount} de {fields.length} campos contestados
                             </span>
                             {studentHighlights.length > 0 && ` · ${studentHighlights.length} resaltado(s)`}
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <div className="flex items-center border rounded-lg bg-white px-2 py-1 gap-1">
+                        <div className="flex items-center border dark:border-neutral-700 rounded-lg bg-white dark:bg-neutral-900 px-2 py-1 gap-1">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -170,12 +170,12 @@ export default function Review({ material, student, answers, routePrefix = '/adm
                             >
                                 <ZoomIn className="w-4 h-4" />
                             </Button>
-                            <div className="h-4 w-px bg-neutral-200 mx-0.5" />
+                            <div className="h-4 w-px bg-neutral-200 dark:bg-neutral-700 mx-0.5" />
                             <Button
                                 type="button"
                                 variant="ghost"
                                 size="sm"
-                                className="h-7 px-2 text-xs font-medium text-neutral-700"
+                                className="h-7 px-2 text-xs font-medium text-neutral-700 dark:text-neutral-200"
                                 onClick={fitToWidth}
                                 title="Ajustar al ancho disponible"
                             >
@@ -307,10 +307,10 @@ export default function Review({ material, student, answers, routePrefix = '/adm
                     </div>
 
                     {/* Right Sidebar: Full Answers Summary */}
-                    <aside className="w-full lg:w-80 xl:w-96 shrink-0 bg-white border border-neutral-200 rounded-xl flex flex-col overflow-hidden shadow-xs max-h-64 lg:max-h-none">
-                        <div className="px-4 py-3 border-b border-neutral-100 flex items-center justify-between bg-neutral-50/70">
-                            <h2 className="text-sm font-semibold text-neutral-900">Respuestas del Alumno</h2>
-                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-blue/10 text-brand-blue">
+                    <aside className="w-full lg:w-80 xl:w-96 shrink-0 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl flex flex-col overflow-hidden shadow-xs max-h-64 lg:max-h-none">
+                        <div className="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between bg-neutral-50/70 dark:bg-neutral-800/60">
+                            <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">Respuestas del Alumno</h2>
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-blue/10 text-brand-blue dark:bg-sky-500/15 dark:text-sky-300">
                                 {answeredFieldsCount}/{fields.length}
                             </span>
                         </div>
@@ -330,21 +330,21 @@ export default function Review({ material, student, answers, routePrefix = '/adm
                                             onClick={() => jumpToField(field)}
                                             className={`w-full text-left rounded-lg border p-2.5 transition-colors ${
                                                 isActive
-                                                    ? 'border-brand-blue bg-blue-50/60 ring-1 ring-brand-blue/30'
-                                                    : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50/80'
+                                                    ? 'border-brand-blue bg-blue-50/60 dark:bg-sky-950/40 ring-1 ring-brand-blue/30'
+                                                    : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 hover:bg-neutral-50/80 dark:hover:bg-neutral-800/60'
                                             }`}
                                         >
                                             <div className="flex items-center justify-between gap-2 mb-1">
-                                                <span className="text-xs font-semibold text-neutral-700 truncate">
+                                                <span className="text-xs font-semibold text-neutral-700 dark:text-neutral-200 truncate">
                                                     #{index + 1} · {field.name || `Campo ${index + 1}`}
                                                 </span>
-                                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-600 shrink-0">
+                                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 shrink-0">
                                                     Pág. {field.page}
                                                 </span>
                                             </div>
                                             {hasAnswer ? (
                                                 <p
-                                                    className="text-sm font-medium whitespace-pre-wrap break-words"
+                                                    className="text-sm font-medium whitespace-pre-wrap break-words rounded px-1.5 py-0.5 dark:bg-white/95"
                                                     style={{ color: fieldColor }}
                                                 >
                                                     {val}

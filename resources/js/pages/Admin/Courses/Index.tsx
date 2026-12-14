@@ -104,7 +104,7 @@ export default function Index({ courses }: Props) {
     };
 
     return (
-        <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+        <div className="w-full space-y-5 p-4 sm:p-6">
             <Head title="Admin: Gestión de Cursos" />
 
             {/* Header Section */}

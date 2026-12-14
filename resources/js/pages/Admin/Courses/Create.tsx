@@ -95,7 +95,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
         <>
             <Head title="Crear Nuevo Curso" />
 
-            <div className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
                     <Button variant="outline" size="icon" asChild className="h-9 w-9 rounded-lg shrink-0">
                         <Link href="/admin/courses">

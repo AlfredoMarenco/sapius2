@@ -72,7 +72,7 @@ export default function ZoomRoom({
         <>
             <Head title={`Clase en Vivo: ${zoomClass.title}`} />
 
-            <div className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">
+            <div className="w-full space-y-4 p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Button asChild variant="ghost" size="sm" className="-ml-2 text-neutral-600">
                         <Link href={backUrl}>

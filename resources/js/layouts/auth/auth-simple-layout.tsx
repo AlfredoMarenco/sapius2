@@ -14,7 +14,7 @@ export default function AuthSimpleLayout({
     return (
         <div
             style={{ colorScheme: 'light' }}
-            className="min-h-svh w-full flex bg-white text-[#101E33] font-display antialiased selection:bg-[#FF6B52]/20 selection:text-[#101E33]"
+            className="min-h-svh w-full flex bg-white text-[#101E33] font-display antialiased selection:bg-[#FF6B52]/20 selection:text-[#101E33] [--background:#ffffff] [--foreground:#101E33] [--card:#ffffff] [--card-foreground:#101E33] [--muted-foreground:#64748b] [--border:#e2e8f0] [--input:#e2e8f0]"
         >
             {/* Lado Izquierdo: Showcase de Marca Sapius 2026 (Visible en pantallas grandes) */}
             <div className="relative hidden lg:flex lg:w-1/2 xl:w-5/12 bg-[#101E33] flex-col justify-between p-12 xl:p-16 text-white overflow-hidden">

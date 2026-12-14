@@ -29,7 +29,7 @@ export default function Inscriptions({ inscriptions }: InscriptionsProps) {
         <>
             <Head title="Reporte de Inscripciones" />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6">
                 <div>
                     <Button asChild variant="ghost" size="sm" className="-ml-2 text-neutral-600 h-8">
                         <Link href="/admin/reports">

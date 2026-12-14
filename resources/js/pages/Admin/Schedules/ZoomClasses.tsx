@@ -189,7 +189,7 @@ export default function ZoomClasses({
         <>
             <Head title={`Clases Zoom - ${cohort.course_title}`} />
 
-            <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
+            <div className="w-full space-y-6 p-4 sm:p-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link

@@ -46,9 +46,7 @@ export function NavMain({
                 continue;
             }
 
-            initial[group.label] = group.items.some((item) =>
-                isItemInActiveGroup(item.href),
-            );
+            initial[group.label] = true;
         }
 
         return initial;
@@ -66,6 +64,11 @@ export function NavMain({
             for (const group of groups) {
                 if (!group.label) {
                     continue;
+                }
+
+                if (next[group.label] === undefined) {
+                    next[group.label] = true;
+                    changed = true;
                 }
 
                 const hasActive = group.items.some((item) =>

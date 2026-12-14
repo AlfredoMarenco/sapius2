@@ -131,7 +131,7 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
             <Watermark />
 
             <main
-                className={`p-4 sm:p-6 mx-auto h-[calc(100vh-80px)] flex flex-col max-w-6xl select-none ${
+                className={`w-full p-4 sm:p-6 lg:p-8 h-[calc(100vh-4rem)] flex flex-col select-none ${
                     isBlurred ? 'blur-xl pointer-events-none' : ''
                 }`}
                 onContextMenu={(e) => e.preventDefault()}

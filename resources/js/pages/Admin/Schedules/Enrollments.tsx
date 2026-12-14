@@ -255,7 +255,7 @@ export default function Enrollments({ cohort, enrollments, otherCohorts, package
         <>
             <Head title={`Inscritos - ${cohort.internal_id}`} />
 
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6">
                 {/* Botón de retorno y encabezado */}
                 <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex items-center gap-3 min-w-0">

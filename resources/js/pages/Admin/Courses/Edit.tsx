@@ -124,7 +124,7 @@ export default function Edit({ course, categories, packagePresets = [], defaultS
         <>
             <Head title={`Editar - ${course.title}`} />
 
-            <div className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
                     <Button variant="outline" size="icon" asChild className="h-9 w-9 rounded-lg shrink-0">
                         <Link href="/admin/courses">

@@ -76,7 +76,7 @@ export default function Dashboard({ cohorts, stats }: Props) {
         <>
             <Head title="Panel de Control - Administrador" />
             
-            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <div className="w-full space-y-5 p-4 sm:p-6">
                 {/* Encabezado */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
