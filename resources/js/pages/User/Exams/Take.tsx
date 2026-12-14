@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -81,7 +81,7 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
         setAnswers(initialAnswers);
     }, [savedAnswers]);
 
-    // Agrupar preguntas consecutivas que compartan slug no vacÃ­o (casos clÃ­nicos seriados)
+    // Agrupar preguntas consecutivas que compartan slug no vacío (casos clínicos seriados)
     const questionGroups = useMemo(() => {
         const groups: {
             slug: string;
@@ -181,12 +181,12 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
 
         const handleVisibilityChange = () => {
             if (document.hidden) {
-                reportEvent('El alumno cambiÃ³ de pestaÃ±a o minimizÃ³ el navegador');
+                reportEvent('El alumno cambió de pestaña o minimizó el navegador');
             }
         };
 
         const handleWindowBlur = () => {
-            reportEvent('PÃ©rdida de foco de la ventana del examen (window.blur)');
+            reportEvent('Pérdida de foco de la ventana del examen (window.blur)');
         };
 
         const handlePageHide = () => {
@@ -340,7 +340,7 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                         <div>
                             <div className="flex items-center gap-2">
                                 <Badge variant="outline" className="text-[10px] uppercase tracking-wider border-indigo-200 text-indigo-700 bg-indigo-50">
-                                    {quiz.type || 'EvaluaciÃ³n'}
+                                    {quiz.type || 'Evaluación'}
                                 </Badge>
                                 {preventBacktrack && (
                                     <Badge variant="outline" className="text-[10px] uppercase tracking-wider border-amber-200 text-amber-800 bg-amber-50 gap-1">
@@ -369,7 +369,7 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                             ) : (
                                 <div className="flex items-center text-slate-600 text-xs font-semibold bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200">
                                     <Clock className="w-3.5 h-3.5 mr-1.5" />
-                                    Sin lÃ­mite de tiempo
+                                    Sin límite de tiempo
                                 </div>
                             )}
                             <Button
@@ -391,11 +391,11 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                                         <div className="flex items-center gap-2 text-sm font-bold">
                                             <Layers className="w-4 h-4 text-amber-300 shrink-0" />
                                             <span>
-                                                Reactivo Agrupado #{currentGroup.groupNumber} â€” Esta pantalla contiene {currentGroup.questions.length} preguntas ({currentGroup.questions[0].displayNumber} a {currentGroup.questions[currentGroup.questions.length - 1].displayNumber})
+                                                Reactivo Agrupado #{currentGroup.groupNumber} — Esta pantalla contiene {currentGroup.questions.length} preguntas ({currentGroup.questions[0].displayNumber} a {currentGroup.questions[currentGroup.questions.length - 1].displayNumber})
                                             </span>
                                         </div>
                                         <span className="text-xs text-indigo-200">
-                                            Reactivos {firstGlobal}â€“{lastGlobal} de {questions.length}
+                                            Reactivos {firstGlobal}–{lastGlobal} de {questions.length}
                                         </span>
                                     </div>
                                     <div className="flex flex-wrap gap-2">
@@ -418,7 +418,7 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                                                     }`}
                                                 >
                                                     <span>{displayNumber}</span>
-                                                    <span>{isSubAnswered ? 'âœ“ Respondida' : 'â€¢ Pendiente'}</span>
+                                                    <span>{isSubAnswered ? '✓ Respondida' : '• Pendiente'}</span>
                                                 </button>
                                             );
                                         })}
@@ -533,7 +533,7 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                                                                     {ansImgUrl && (
                                                                         <img
                                                                             src={ansImgUrl}
-                                                                            alt="OpciÃ³n"
+                                                                            alt="Opción"
                                                                             className="max-h-40 object-contain rounded border"
                                                                             draggable={false}
                                                                             onContextMenu={(e) => e.preventDefault()}
@@ -592,7 +592,7 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                                 <CardContent className="p-5">
                                     <div className="flex items-center justify-between gap-2 mb-3">
                                         <h3 className="text-xs font-bold text-slate-600 uppercase tracking-wider">
-                                            NavegaciÃ³n de Reactivos
+                                            Navegación de Reactivos
                                         </h3>
                                         <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">
                                             {answeredCount}/{questions.length}
@@ -759,7 +759,7 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                             <h3 className="text-lg font-bold text-slate-900">Reactivos sin responder</h3>
                         </div>
                         <p className="text-sm text-slate-600 leading-relaxed">
-                            Tienes reactivos sin contestar en esta pantalla. En este examen <strong>no puedes regresar a reactivos anteriores</strong>; si avanzas ahora, quedarÃ¡n sin responder definitivamente.
+                            Tienes reactivos sin contestar en esta pantalla. En este examen <strong>no puedes regresar a reactivos anteriores</strong>; si avanzas ahora, quedarán sin responder definitivamente.
                         </p>
                         <div className="flex justify-end gap-2 pt-2">
                             <Button type="button" variant="outline" onClick={() => setShowSkipWarningModal(false)}>
@@ -782,13 +782,13 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                     <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
                         <div className="flex items-center gap-3 text-amber-600">
                             <AlertTriangle className="w-6 h-6 shrink-0" />
-                            <h3 className="text-lg font-bold text-slate-900">Â¿Finalizar y enviar examen?</h3>
+                            <h3 className="text-lg font-bold text-slate-900">¿Finalizar y enviar examen?</h3>
                         </div>
                         <p className="text-sm text-slate-600">
                             Has respondido <strong>{answeredCount}</strong> de <strong>{questions.length}</strong> preguntas.
                             {unansweredCount > 0 && (
                                 <span className="block mt-1 text-amber-700 font-medium">
-                                    AÃºn quedan {unansweredCount} reactivos sin responder.
+                                    Aún quedan {unansweredCount} reactivos sin responder.
                                 </span>
                             )}
                         </p>
@@ -801,7 +801,7 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                                 className="bg-emerald-600 hover:bg-emerald-700 text-white"
                                 onClick={submitExam}
                             >
-                                SÃ­, Enviar Examen
+                                Sí, Enviar Examen
                             </Button>
                         </div>
                     </div>

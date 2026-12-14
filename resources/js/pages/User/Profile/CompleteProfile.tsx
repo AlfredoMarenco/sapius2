@@ -1,4 +1,4 @@
-﻿import { Head, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import {
     UserCheck,
     Save,
@@ -163,7 +163,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
         <>
             <Head title="Completar Perfil" />
 
-            <div className="w-full space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+            <div className="w-full space-y-8 px-4 py-10 sm:px-6 lg:px-8">
                 <div className="space-y-2 text-center">
                     <div className="mb-2 inline-flex rounded-full bg-blue-50 p-3 text-blue-600 dark:bg-blue-950/40">
                         <UserCheck className="h-8 w-8" />
@@ -172,8 +172,8 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                         Completa tus Datos de Alumno
                     </h1>
                     <p className="mx-auto max-w-md text-sm text-neutral-500">
-                        Para habilitar el seguimiento acadÃ©mico, validaciÃ³n de identidad y
-                        emisiÃ³n de constancias, completa tu expediente.
+                        Para habilitar el seguimiento académico, validación de identidad y
+                        emisión de constancias, completa tu expediente.
                     </p>
                 </div>
 
@@ -183,7 +183,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <CardTitle className="text-xl font-bold">
-                                        Datos Personales, AcadÃ©micos y Documentos
+                                        Datos Personales, Académicos y Documentos
                                     </CardTitle>
                                     <CardDescription>
                                         Los campos marcados con (*) son obligatorios
@@ -199,7 +199,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                     >
                                         {user.is_validated
                                             ? 'Expediente Validado'
-                                            : 'ValidaciÃ³n Pendiente'}
+                                            : 'Validación Pendiente'}
                                     </Badge>
                                 )}
                             </div>
@@ -237,12 +237,12 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
 
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="telefono">TelÃ©fono / WhatsApp *</Label>
+                                    <Label htmlFor="telefono">Teléfono / WhatsApp *</Label>
                                     <Input
                                         id="telefono"
                                         value={telefono}
                                         onChange={(e) => setTelefono(e.target.value)}
-                                        placeholder="10 dÃ­gitos"
+                                        placeholder="10 dígitos"
                                         required
                                     />
                                     {errors.telefono && (
@@ -295,7 +295,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                                     </option>
                                                 ))}
                                                 <option value="__other__">
-                                                    Otra universidad (fuera de YucatÃ¡n)
+                                                    Otra universidad (fuera de Yucatán)
                                                 </option>
                                             </select>
                                             {selectedUniOption === '__other__' && (
@@ -332,7 +332,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                         id="especialidad"
                                         value={especialidad}
                                         onChange={(e) => setEspecialidad(e.target.value)}
-                                        placeholder="Ej. MÃ©dico Cirujano"
+                                        placeholder="Ej. Médico Cirujano"
                                     />
                                     {errors.especialidad && (
                                         <p className="text-xs text-red-500">
@@ -361,10 +361,10 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                 </div>
                             )}
 
-                            {/* DocumentaciÃ³n & FotografÃ­a */}
+                            {/* Documentación & Fotografía */}
                             <div className="space-y-4 border-t border-neutral-100 pt-4 dark:border-neutral-800">
                                 <h3 className="text-sm font-bold text-neutral-800 dark:text-neutral-200">
-                                    FotografÃ­a y DocumentaciÃ³n Oficial
+                                    Fotografía y Documentación Oficial
                                 </h3>
 
                                 {/* Foto de Perfil */}
@@ -383,7 +383,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                     <div className="flex-1 space-y-2">
                                         <div className="flex flex-wrap items-center justify-between gap-2">
                                             <Label htmlFor="foto" className="font-semibold">
-                                                FotografÃ­a del Alumno (JPG / PNG)
+                                                Fotografía del Alumno (JPG / PNG)
                                             </Label>
                                             {existingFotoUrl && !fotoFile && (
                                                 <a
@@ -411,7 +411,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                     </div>
                                 </div>
 
-                                {/* Documento de IdentificaciÃ³n (PDF) */}
+                                {/* Documento de Identificación (PDF) */}
                                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-2 rounded-xl border border-neutral-200/80 bg-neutral-50/50 p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
                                         <div className="flex items-center justify-between gap-2">
@@ -420,7 +420,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                                 className="flex items-center gap-1.5 font-semibold"
                                             >
                                                 <FileText className="h-4 w-4 text-purple-600" />
-                                                IdentificaciÃ³n Oficial (PDF)
+                                                Identificación Oficial (PDF)
                                             </Label>
                                             {existingDocFilename && (
                                                 <Badge
@@ -455,7 +455,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:underline"
                                             >
                                                 <Download className="h-3.5 w-3.5" />
-                                                Descargar identificaciÃ³n actual
+                                                Descargar identificación actual
                                             </a>
                                         )}
                                         {errors.documento_identificacion && (

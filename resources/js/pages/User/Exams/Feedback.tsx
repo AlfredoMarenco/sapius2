@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -60,7 +60,7 @@ export default function Feedback({
         watermarkText: userEmail,
         feedbackMode: true,
         context: {
-            screen: 'RetroalimentaciÃ³n de Simulador',
+            screen: 'Retroalimentación de Simulador',
             screenType: 'feedback',
             course: course_title || null,
             resource: exam?.quiz?.title || exam?.quiz?.titulo || null,
@@ -129,7 +129,7 @@ export default function Feedback({
 
     return (
         <>
-            <Head title="Resultados y RetroalimentaciÃ³n del Examen" />
+            <Head title="Resultados y Retroalimentación del Examen" />
             <StrikeAlert />
             <Watermark />
 
@@ -138,15 +138,15 @@ export default function Feedback({
                 onContextMenu={(e) => e.preventDefault()}
             >
                 <div className="w-full px-4 sm:px-6 lg:px-8 space-y-6">
-                    {/* Header con temporizador de vigencia de retroalimentaciÃ³n */}
+                    {/* Header con temporizador de vigencia de retroalimentación */}
                     {initialTimeLeft && initialTimeLeft > 0 ? (
                         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-white p-4 rounded-xl shadow-sm sticky top-4 z-10 border border-gray-200">
                             <div>
                                 <h2 className="text-lg sm:text-xl font-bold text-gray-800">
-                                    RetroalimentaciÃ³n â€” {exam.quiz?.title || 'EvaluaciÃ³n'}
+                                    Retroalimentación — {exam.quiz?.title || 'Evaluación'}
                                 </h2>
                                 <p className="text-xs text-gray-500">
-                                    Por seguridad del contenido, al concluir el tiempo esta ventana se cerrarÃ¡ automÃ¡ticamente.
+                                    Por seguridad del contenido, al concluir el tiempo esta ventana se cerrará automáticamente.
                                 </p>
                             </div>
                             <div className="flex items-center text-rose-600 font-bold bg-rose-50 px-4 py-2 rounded-full border border-rose-200 shadow-xs shrink-0">
@@ -246,13 +246,13 @@ export default function Feedback({
                                     <table className="w-full text-left border-collapse text-xs sm:text-sm">
                                         <thead>
                                             <tr className="bg-slate-100 border-b border-slate-200 text-slate-700 font-bold">
-                                                <th className="py-2.5 px-4">{criteriaTable.columns?.[0] || 'Nivel / Ãrea'}</th>
+                                                <th className="py-2.5 px-4">{criteriaTable.columns?.[0] || 'Nivel / Área'}</th>
                                                 {normalizedType === 'ENARM' && (
-                                                    <th className="py-2.5 px-3 text-center">{criteriaTable.columns?.[1] || 'MÃ¡ximo'}</th>
+                                                    <th className="py-2.5 px-3 text-center">{criteriaTable.columns?.[1] || 'Máximo'}</th>
                                                 )}
                                                 <th className="py-2.5 px-4 text-right">
                                                     {normalizedType === 'ENARM'
-                                                        ? criteriaTable.columns?.[2] || 'MÃ­nimo'
+                                                        ? criteriaTable.columns?.[2] || 'Mínimo'
                                                         : criteriaTable.columns?.[1] || 'Puntaje'}
                                                 </th>
                                             </tr>
@@ -276,11 +276,11 @@ export default function Feedback({
                         )}
                     </div>
 
-                    {/* RevisiÃ³n Detallada con hover-to-reveal por tarjeta */}
+                    {/* Revisión Detallada con hover-to-reveal por tarjeta */}
                     {feedbackScope === 'none' ? (
                         <Card className="shadow-md border-neutral-200/80">
                             <CardContent className="py-8 text-center text-sm text-slate-600">
-                                Este examen estÃ¡ configurado para mostrar Ãºnicamente tu puntaje y tabla de referencia, sin detalle de reactivos.
+                                Este examen está configurado para mostrar únicamente tu puntaje y tabla de referencia, sin detalle de reactivos.
                             </CardContent>
                         </Card>
                     ) : feedback && (() => {
@@ -341,7 +341,7 @@ export default function Feedback({
                                 <div>
                                     <CardTitle className="text-xl font-bold flex items-center">
                                         <AlertCircle className="w-5 h-5 mr-2 text-indigo-600" />
-                                        RevisiÃ³n del Examen y RetroalimentaciÃ³n
+                                        Revisión del Examen y Retroalimentación
                                     </CardTitle>
                                     <span className="text-xs text-slate-500 hidden sm:inline">
                                         Pasa el cursor sobre cada tarjeta para visualizar el detalle
@@ -381,7 +381,7 @@ export default function Feedback({
                                     <div className="text-center py-8 text-emerald-700 font-semibold">
                                         {feedbackScope === 'correct_only'
                                             ? 'No hubo reactivos respondidos correctamente en este intento.'
-                                            : 'Â¡Excelente! No tienes errores ni preguntas sin responder en este examen.'}
+                                            : '¡Excelente! No tienes errores ni preguntas sin responder en este examen.'}
                                     </div>
                                 ) : displayedItems.map(({ item, originalIndex, question, isGrouped, groupCount, subIndex, displayNumber }) => {
                                     const index = originalIndex;
@@ -516,7 +516,7 @@ export default function Feedback({
                                                                 <Lightbulb className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                                                                 <div className="space-y-1 min-w-0 flex-1">
                                                                     <span className="font-bold text-indigo-950 text-xs uppercase tracking-wider block">
-                                                                        ExplicaciÃ³n / JustificaciÃ³n:
+                                                                        Explicación / Justificación:
                                                                     </span>
                                                                     <MathHtml
                                                                         html={explanationHtml}

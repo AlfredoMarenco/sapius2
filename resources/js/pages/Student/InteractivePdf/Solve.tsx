@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useMemo, MouseEvent as ReactMouseEvent } from 'react';
+import React, { useState, useRef, useMemo, MouseEvent as ReactMouseEvent } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, BookOpen, Save, Highlighter, Type, ZoomIn, ZoomOut, Download, Trash2 } from 'lucide-react';
@@ -52,11 +52,11 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
             screenType: 'interactive_pdf',
             course: course_title || null,
             resource: material?.titulo || material?.title || 'Material PDF',
-            locationDetail: `PÃ¡gina ${currentPage}`,
+            locationDetail: `Página ${currentPage}`,
         },
     });
 
-    const lessonTitle = material?.lesson?.title || material?.lesson?.titulo || 'MÃ³dulo';
+    const lessonTitle = material?.lesson?.title || material?.lesson?.titulo || 'Módulo';
     const backHref = curso_programado_id
         ? `/alumno/modulo/${material.leccion_id}/${curso_programado_id}`
         : '/alumno';
@@ -252,7 +252,7 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
             <Watermark />
 
             <main
-                className={`p-4 sm:p-6 w-full h-[calc(100vh-80px)] flex flex-col select-none ${
+                className={`p-4 sm:p-6 mx-auto h-[calc(100vh-80px)] flex flex-col max-w-6xl select-none ${
                     isBlurred ? 'blur-xl pointer-events-none' : ''
                 }`}
                 onContextMenu={(e) => e.preventDefault()}
@@ -264,7 +264,7 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
                             <span>{material.titulo}</span>
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500">
-                            {lessonTitle} Â· Completa los campos interactivos o resalta el texto con el marcatexto.
+                            {lessonTitle} · Completa los campos interactivos o resalta el texto con el marcatexto.
                         </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -290,7 +290,7 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
                         </Button>
                         {savedToast && (
                             <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
-                                âœ“ Respuestas guardadas
+                                ✓ Respuestas guardadas
                             </span>
                         )}
                     </div>
@@ -456,7 +456,7 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
                                             <textarea
                                                 className="w-full h-full resize-none border-2 border-brand-blue/50 focus:border-brand-blue focus:ring-2 focus:ring-brand-blue/20 bg-brand-blue/5 p-1.5 text-sm placeholder-brand-blue/40 font-medium"
                                                 style={{ color: inkColor }}
-                                                placeholder={field.name || 'Escribe aquÃ­...'}
+                                                placeholder={field.name || 'Escribe aquí...'}
                                                 value={getFieldValue(field)}
                                                 onChange={(e) => handleInputChange(field, e.target.value)}
                                             />

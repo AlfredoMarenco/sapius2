@@ -32,7 +32,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
 
     return (
-        <div className="px-4 py-6 sm:px-6 lg:px-8">
+        <div className="w-full px-4 py-6 sm:px-6 lg:px-8">
             <Heading
                 title="Configuración"
                 description="Administra la información de tu perfil y las preferencias de tu cuenta"
@@ -67,7 +67,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
 
                 <Separator className="my-6 lg:hidden" />
 
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                     <section className="w-full max-w-4xl space-y-10">
                         {children}
                     </section>

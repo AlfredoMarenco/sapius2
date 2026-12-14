@@ -1,4 +1,4 @@
-﻿import { Head, Link, useForm, router } from '@inertiajs/react';
+import { Head, Link, useForm, router } from '@inertiajs/react';
 import {
     ChevronLeft,
     Calendar,
@@ -63,7 +63,7 @@ export default function CourseCalendars({ course, calendars = [] }: Props) {
     };
 
     const deleteCalendar = (id: number) => {
-        if (confirm('Â¿EstÃ¡s seguro de eliminar este calendario?')) {
+        if (confirm('¿Estás seguro de eliminar este calendario?')) {
             router.delete(`/admin/courses/calendars/${id}`, {
                 preserveScroll: true,
             });
@@ -102,7 +102,7 @@ return;
         <>
             <Head title={`Calendarios - ${course.title}`} />
 
-            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
                     <Link
                         href={`/admin/cursos/${course.id}`}
@@ -112,7 +112,7 @@ return;
                     </Link>
                     <div>
                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100">
-                            Calendarios de ProgramaciÃ³n
+                            Calendarios de Programación
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500">
                             Administra los cronogramas en imagen para el curso:{' '}
@@ -135,7 +135,7 @@ return;
                             </h3>
 
                             <div className="space-y-2">
-                                <Label htmlFor="images">ImÃ¡genes del Calendario</Label>
+                                <Label htmlFor="images">Imágenes del Calendario</Label>
                                 <div className="mt-1 flex justify-center rounded-lg border border-dashed border-border px-6 py-6">
                                     <div className="text-center">
                                         <ImageIcon
@@ -246,8 +246,8 @@ return;
                                     Sin calendarios
                                 </h3>
                                 <p className="mx-auto max-w-md text-sm text-muted-foreground">
-                                    AÃºn no hay calendarios programados para este curso. Sube las
-                                    imÃ¡genes a la izquierda para comenzar.
+                                    Aún no hay calendarios programados para este curso. Sube las
+                                    imágenes a la izquierda para comenzar.
                                 </p>
                             </div>
                         ) : (
@@ -294,7 +294,7 @@ return;
                                                         onClick={() => movePosition(index, 'up')}
                                                         disabled={index === 0}
                                                         className="rounded bg-muted p-1.5 text-muted-foreground transition-colors hover:bg-muted/80 disabled:cursor-not-allowed disabled:opacity-30"
-                                                        title="Subir posiciÃ³n"
+                                                        title="Subir posición"
                                                     >
                                                         <ArrowUp className="size-3.5" />
                                                     </button>
@@ -308,7 +308,7 @@ return;
                                                         }
                                                         disabled={index === calendars.length - 1}
                                                         className="rounded bg-muted p-1.5 text-muted-foreground transition-colors hover:bg-muted/80 disabled:cursor-not-allowed disabled:opacity-30"
-                                                        title="Bajar posiciÃ³n"
+                                                        title="Bajar posición"
                                                     >
                                                         <ArrowDown className="size-3.5" />
                                                     </button>

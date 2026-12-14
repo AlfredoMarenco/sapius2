@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import {
@@ -113,7 +113,7 @@ export default function StudentProgress({
                 { preserveScroll: true },
             );
         } else {
-            handleOpenUnlockModal({ id: lessonId, title: 'LecciÃ³n' });
+            handleOpenUnlockModal({ id: lessonId, title: 'Lección' });
         }
     };
 
@@ -142,7 +142,7 @@ export default function StudentProgress({
     };
 
     const handleResetExam = (examId: number) => {
-        if (confirm('Â¿EstÃ¡s seguro de reiniciar este examen? El alumno perderÃ¡ su calificaciÃ³n y tendrÃ¡ que volver a presentarlo.')) {
+        if (confirm('¿Estás seguro de reiniciar este examen? El alumno perderá su calificación y tendrá que volver a presentarlo.')) {
             router.delete(`/admin/tracking/exams/${examId}/reset`, {
                 preserveScroll: true,
             });
@@ -172,7 +172,7 @@ export default function StudentProgress({
                         <p className="text-xs font-medium text-foreground">{quiz.title}</p>
                         {exam ? (
                             <p className="text-[11px] text-muted-foreground">
-                                {exam.finalizado === 'si' ? 'Finalizado' : 'En progreso'} â€¢ CalificaciÃ³n:{' '}
+                                {exam.finalizado === 'si' ? 'Finalizado' : 'En progreso'} • Calificación:{' '}
                                 <span className="font-bold text-foreground">{exam.calificacion}</span>
                             </p>
                         ) : (
@@ -187,8 +187,8 @@ export default function StudentProgress({
                             onClick={() => handleToggleFeedback(exam.id)}
                             title={
                                 isFeedbackEnabled
-                                    ? 'Habilitada: el alumno puede ver la retroalimentaciÃ³n. Clic para marcar como Consumida.'
-                                    : 'Consumida/bloqueada: clic para volver a Habilitar la retroalimentaciÃ³n.'
+                                    ? 'Habilitada: el alumno puede ver la retroalimentación. Clic para marcar como Consumida.'
+                                    : 'Consumida/bloqueada: clic para volver a Habilitar la retroalimentación.'
                             }
                             className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
                                 isFeedbackEnabled
@@ -228,7 +228,7 @@ export default function StudentProgress({
                         <p className="text-[11px] text-muted-foreground">
                             {pdf.answered ? (
                                 <span className="text-emerald-700 font-medium">
-                                    Contestado {pdf.updated_at ? `Â· ${pdf.updated_at}` : ''}
+                                    Contestado {pdf.updated_at ? `· ${pdf.updated_at}` : ''}
                                 </span>
                             ) : (
                                 'Sin respuestas guardadas'
@@ -252,7 +252,7 @@ export default function StudentProgress({
         <>
             <Head title={`Progreso del Alumno - ${student.name}`} />
 
-            <div className="w-full p-4 sm:p-6 lg:p-8 space-y-6">
+            <div className="w-full p-6 space-y-6">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="flex items-center gap-3">
@@ -270,7 +270,7 @@ export default function StudentProgress({
                                 <span className="text-xs text-muted-foreground">{cohort.course_title}</span>
                             </div>
                             <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
-                                Progreso AcadÃ©mico: {student.name}
+                                Progreso Académico: {student.name}
                             </h1>
                             <p className="text-xs text-muted-foreground">{student.email}</p>
                         </div>
@@ -317,7 +317,7 @@ export default function StudentProgress({
                     </div>
                 </div>
 
-                {/* MÃ³dulos y Lecciones */}
+                {/* Módulos y Lecciones */}
                 <div className="space-y-4">
                     {modules.map((modulo) => (
                         <div key={modulo.id} className="rounded-xl border border-border bg-card overflow-hidden shadow-sm">
@@ -345,7 +345,7 @@ export default function StudentProgress({
 
                             <div className="divide-y divide-border">
                                 {modulo.lessons.length === 0 ? (
-                                    <p className="p-4 text-xs text-muted-foreground">Sin lecciones en este mÃ³dulo.</p>
+                                    <p className="p-4 text-xs text-muted-foreground">Sin lecciones en este módulo.</p>
                                 ) : (
                                     modulo.lessons.map((lesson) => {
                                         const isCompleted = completedLessons.includes(lesson.id);
@@ -383,7 +383,7 @@ export default function StudentProgress({
 
                                                         <button
                                                             onClick={() => handleToggleLock(lesson.id, isUnlocked)}
-                                                            title={isUnlocked ? 'Bloquear lecciÃ³n' : 'Desbloquear lecciÃ³n manualmente para este alumno'}
+                                                            title={isUnlocked ? 'Bloquear lección' : 'Desbloquear lección manualmente para este alumno'}
                                                             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                                                                 isUnlocked
                                                                     ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
@@ -431,7 +431,7 @@ export default function StudentProgress({
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                     <div className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-xl">
                         <div className="flex items-center justify-between border-b border-border pb-3">
-                            <h3 className="font-bold text-base text-foreground">Desbloquear LecciÃ³n</h3>
+                            <h3 className="font-bold text-base text-foreground">Desbloquear Lección</h3>
                             <button
                                 onClick={() => setUnlockModalOpen(false)}
                                 className="rounded-lg p-1 text-muted-foreground hover:bg-muted"
@@ -447,7 +447,7 @@ export default function StudentProgress({
 
                             <div>
                                 <label className="block text-xs font-semibold text-foreground mb-1">
-                                    Fecha lÃ­mite de acceso (Opcional)
+                                    Fecha límite de acceso (Opcional)
                                 </label>
                                 <input
                                     type="date"
@@ -456,7 +456,7 @@ export default function StudentProgress({
                                     className="w-full rounded-lg border border-border bg-card p-2 text-sm text-foreground focus:border-brand-blue focus:outline-none focus:ring-1 focus:ring-brand-blue"
                                 />
                                 <span className="text-[11px] text-muted-foreground">
-                                    Si se deja en blanco, el acceso serÃ¡ permanente.
+                                    Si se deja en blanco, el acceso será permanente.
                                 </span>
                             </div>
 

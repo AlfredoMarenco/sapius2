@@ -1,4 +1,4 @@
-﻿import AppLayout from '@/layouts/app-layout';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -72,7 +72,7 @@ export default function ZoomRoom({
         <>
             <Head title={`Clase en Vivo: ${zoomClass.title}`} />
 
-            <div className="w-full space-y-4 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto w-full max-w-7xl space-y-4 p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <Button asChild variant="ghost" size="sm" className="-ml-2 text-neutral-600">
                         <Link href={backUrl}>
@@ -142,8 +142,8 @@ export default function ZoomRoom({
                                 </h3>
                                 <p className="mt-1 max-w-md text-xs text-neutral-500">
                                     {zoomClass.is_joinable
-                                        ? 'Al hacer clic en el botÃ³n, la reuniÃ³n de Zoom se abrirÃ¡ aquÃ­ mismo sin salir de Sapius y aparecerÃ¡s con tu nombre completo y correo oficial.'
-                                        : 'Esta sesiÃ³n ya concluyÃ³ o fue cancelada por el instructor.'}
+                                        ? 'Al hacer clic en el botón, la reunión de Zoom se abrirá aquí mismo sin salir de Sapius y aparecerás con tu nombre completo y correo oficial.'
+                                        : 'Esta sesión ya concluyó o fue cancelada por el instructor.'}
                                 </p>
 
                                 {zoomClass.description && (
@@ -161,11 +161,11 @@ export default function ZoomRoom({
                                             onClick={() => setConnected(true)}
                                             className="bg-blue-600 px-8 font-semibold text-white hover:bg-blue-700"
                                         >
-                                            <Video className="mr-2 h-4 w-4" /> Unirse a la Clase en Vivo aquÃ­
+                                            <Video className="mr-2 h-4 w-4" /> Unirse a la Clase en Vivo aquí
                                         </Button>
                                     ) : (
                                         <Button type="button" disabled variant="outline">
-                                            <Lock className="mr-2 h-4 w-4" /> SesiÃ³n no disponible
+                                            <Lock className="mr-2 h-4 w-4" /> Sesión no disponible
                                         </Button>
                                     )}
                                 </div>

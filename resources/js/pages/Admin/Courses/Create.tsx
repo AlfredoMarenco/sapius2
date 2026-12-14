@@ -1,4 +1,4 @@
-﻿import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, useForm } from '@inertiajs/react';
 import { 
     ArrowLeft, 
     Save, 
@@ -95,7 +95,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
         <>
             <Head title="Crear Nuevo Curso" />
 
-            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto w-full max-w-5xl space-y-5 p-4 sm:p-6">
                 <div className="flex items-center gap-3">
                     <Button variant="outline" size="icon" asChild className="h-9 w-9 rounded-lg shrink-0">
                         <Link href="/admin/courses">
@@ -107,7 +107,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
                             Nuevo Curso
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500">
-                            Define la informaciÃ³n bÃ¡sica para comenzar.
+                            Define la información básica para comenzar.
                         </p>
                     </div>
                 </div>
@@ -118,7 +118,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
                             <CardContent className="p-5 space-y-4">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="title" className="text-xs sm:text-sm font-semibold text-[#101E33] dark:text-neutral-200 flex items-center gap-2">
-                                        <Type className="h-4 w-4 text-blue-600" /> TÃ­tulo del Curso
+                                        <Type className="h-4 w-4 text-blue-600" /> Título del Curso
                                     </Label>
                                     <Input
                                         id="title"
@@ -133,7 +133,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
                                 <div className="space-y-1.5">
                                     <div className="flex items-center justify-between">
                                         <Label htmlFor="category_id" className="text-xs sm:text-sm font-semibold text-[#101E33] dark:text-neutral-200 flex items-center gap-2">
-                                            <Tag className="h-4 w-4 text-[#FF6B52]" /> CategorÃ­a
+                                            <Tag className="h-4 w-4 text-[#FF6B52]" /> Categoría
                                         </Label>
                                         <Dialog open={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen}>
                                             <DialogTrigger asChild>
@@ -143,7 +143,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
                                             </DialogTrigger>
                                             <DialogContent className="rounded-xl p-0 overflow-hidden max-w-sm">
                                                 <div className="bg-[#101E33] px-5 py-4 text-white text-sm font-bold flex items-center gap-2">
-                                                    <Tag className="h-4 w-4 text-[#FF6B52]" /> Nueva CategorÃ­a
+                                                    <Tag className="h-4 w-4 text-[#FF6B52]" /> Nueva Categoría
                                                 </div>
                                                 <div className="p-5 space-y-4">
                                                     <div className="space-y-1.5">
@@ -152,7 +152,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
                                                             value={categoryForm.data.name}
                                                             onChange={e => categoryForm.setData('name', e.target.value)}
                                                             className="h-9 rounded-lg text-sm"
-                                                            placeholder="Ej: NeurologÃ­a"
+                                                            placeholder="Ej: Neurología"
                                                         />
                                                         {categoryForm.errors.name && <p className="text-xs text-red-600 font-medium">{categoryForm.errors.name}</p>}
                                                     </div>
@@ -162,7 +162,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
                                                         disabled={categoryForm.processing}
                                                         className="w-full bg-[#FF6B52] hover:bg-[#F0563C] text-white h-9 rounded-lg text-xs font-semibold"
                                                     >
-                                                        Guardar CategorÃ­a
+                                                        Guardar Categoría
                                                     </Button>
                                                 </div>
                                             </DialogContent>
@@ -173,7 +173,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
                                         value={data.category_id}
                                     >
                                         <SelectTrigger className="h-10 rounded-lg">
-                                            <SelectValue placeholder="Selecciona una categorÃ­a" />
+                                            <SelectValue placeholder="Selecciona una categoría" />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {categories.map(category => (
@@ -188,7 +188,7 @@ export default function Create({ categories, packagePresets = [] }: Props) {
 
                                 <div className="space-y-1.5">
                                     <Label className="text-xs sm:text-sm font-semibold text-[#101E33] dark:text-neutral-200 flex items-center gap-2">
-                                        <FileText className="h-4 w-4 text-orange-500" /> DescripciÃ³n
+                                        <FileText className="h-4 w-4 text-orange-500" /> Descripción
                                     </Label>
                                     <RichTextEditor
                                         variant="standard"

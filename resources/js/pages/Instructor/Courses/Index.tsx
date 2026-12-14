@@ -35,7 +35,7 @@ export default function Index({ courses = [] }: { courses: Course[] }) {
         <>
             <Head title="Mis Cursos - Instructor" />
 
-            <div className="p-6">
+            <div className="w-full p-4 sm:p-6 lg:p-8">
                 <div className="mb-6 flex items-center justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">Mis Cursos</h1>

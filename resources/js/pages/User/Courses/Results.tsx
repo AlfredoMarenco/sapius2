@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
@@ -67,7 +67,7 @@ export default function Results({ enrollment, exams = [], pendingQuizzes = [] }:
             <Watermark />
 
             <div
-                className={`w-full p-4 sm:p-6 lg:p-8 space-y-6 select-none ${isBlurred ? 'blur-xl pointer-events-none' : ''}`}
+                className={`w-full p-6 space-y-6 select-none ${isBlurred ? 'blur-xl pointer-events-none' : ''}`}
                 onContextMenu={(e) => e.preventDefault()}
             >
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -88,7 +88,7 @@ export default function Results({ enrollment, exams = [], pendingQuizzes = [] }:
                                 <span className="text-xs text-muted-foreground">{enrollment.course_title}</span>
                             </div>
                             <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">
-                                Mis Resultados de EvaluaciÃ³n
+                                Mis Resultados de Evaluación
                             </h1>
                         </div>
                     </div>
@@ -122,11 +122,11 @@ export default function Results({ enrollment, exams = [], pendingQuizzes = [] }:
                         <table className="w-full text-left text-sm">
                             <thead className="border-b border-border bg-muted/30 text-xs font-semibold uppercase text-muted-foreground">
                                 <tr>
-                                    <th className="px-5 py-3.5">EvaluaciÃ³n</th>
+                                    <th className="px-5 py-3.5">Evaluación</th>
                                     <th className="px-5 py-3.5 text-center">Puntaje</th>
                                     <th className="px-5 py-3.5 text-center">Aciertos</th>
                                     <th className="px-5 py-3.5 text-center">Estado</th>
-                                    <th className="px-5 py-3.5 text-center">RetroalimentaciÃ³n</th>
+                                    <th className="px-5 py-3.5 text-center">Retroalimentación</th>
                                     <th className="px-5 py-3.5">Fecha</th>
                                 </tr>
                             </thead>
@@ -134,7 +134,7 @@ export default function Results({ enrollment, exams = [], pendingQuizzes = [] }:
                                 {exams.length === 0 ? (
                                     <tr>
                                         <td colSpan={6} className="py-10 text-center text-muted-foreground">
-                                            AÃºn no has presentado ninguna evaluaciÃ³n en este curso.
+                                            Aún no has presentado ninguna evaluación en este curso.
                                         </td>
                                     </tr>
                                 ) : (
@@ -150,7 +150,7 @@ export default function Results({ enrollment, exams = [], pendingQuizzes = [] }:
                                                         <div>
                                                             <p className="font-semibold text-foreground">{exam.quiz_title}</p>
                                                             <p className="text-xs text-muted-foreground">
-                                                                {exam.quiz_type} Â· MÃ­n. satisfactorio: {exam.min_score} pts
+                                                                {exam.quiz_type} · Mín. satisfactorio: {exam.min_score} pts
                                                             </p>
                                                         </div>
                                                     </div>
@@ -186,7 +186,7 @@ export default function Results({ enrollment, exams = [], pendingQuizzes = [] }:
                                                             href={`/alumno/exams/${exam.id}/feedback`}
                                                             className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
                                                         >
-                                                            <Eye className="size-3.5" /> Ver RetroalimentaciÃ³n
+                                                            <Eye className="size-3.5" /> Ver Retroalimentación
                                                         </Link>
                                                     ) : (
                                                         <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">

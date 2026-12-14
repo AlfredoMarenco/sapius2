@@ -113,7 +113,7 @@ export default function Results({ enrollment, exams = [], notPresentedQuizzes = 
         <>
             <Head title={`Calificaciones - ${enrollment.student_name}`} />
 
-            <div className="flex flex-col gap-6 p-6">
+            <div className="w-full flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="flex items-center gap-3">

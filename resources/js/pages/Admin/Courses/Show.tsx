@@ -1,4 +1,4 @@
-﻿import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { 
     ChevronLeft, 
     Calendar, 
@@ -87,23 +87,23 @@ export default function Show({ course, instructors }: Props) {
     const handleToggle = (id: number) => {
         router.patch(`/admin/schedules/${id}/toggle`, {}, {
             onSuccess: () => {
-                toast.success('Estado de programaciÃ³n actualizado');
+                toast.success('Estado de programación actualizado');
             }
         });
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('Â¿EstÃ¡s seguro de eliminar esta programaciÃ³n?')) {
+        if (confirm('¿Estás seguro de eliminar esta programación?')) {
             router.delete(`/admin/schedules/${id}`, {
                 onSuccess: () => {
-                    toast.success('ProgramaciÃ³n eliminada');
+                    toast.success('Programación eliminada');
                 }
             });
         }
     };
 
     return (
-        <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
             <Head title={`Admin: ${course.title}`} />
 
             {/* Breadcrumb & Navigation */}
@@ -126,7 +126,7 @@ export default function Show({ course, instructors }: Props) {
                             </Badge>
                             <span className="text-xs text-neutral-500 flex items-center gap-1">
                                 <Layers className="w-3.5 h-3.5" />
-                                {course.modules_count} mÃ³dulos creados
+                                {course.modules_count} módulos creados
                             </span>
                         </div>
                     </div>
@@ -160,20 +160,20 @@ export default function Show({ course, instructors }: Props) {
                         className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white px-4 text-xs sm:text-sm font-semibold shadow-xs gap-1.5"
                     >
                         <Plus className="w-4 h-4" />
-                        Nueva ProgramaciÃ³n
+                        Nueva Programación
                     </Button>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Main Content: Schedules (ProgramaciÃ³n) */}
+                {/* Main Content: Schedules (Programación) */}
                 <div className="lg:col-span-2 space-y-5">
                     <Card className="rounded-xl border border-neutral-200/80 shadow-xs overflow-hidden dark:border-neutral-800">
                         <CardHeader className="p-4 sm:p-5 border-b border-neutral-100 bg-neutral-50/50 dark:border-neutral-800 dark:bg-neutral-900/50">
                             <div className="flex justify-between items-center gap-3">
                                 <div>
                                     <CardTitle className="text-base sm:text-lg font-bold text-[#101E33] dark:text-neutral-100">
-                                        ProgramaciÃ³n (Fechas y Horarios)
+                                        Programación (Fechas y Horarios)
                                     </CardTitle>
                                     <CardDescription className="text-xs text-neutral-500 mt-0.5">
                                         Gestiona las cohortes activas del curso y sus fechas de apertura.
@@ -305,7 +305,7 @@ export default function Show({ course, instructors }: Props) {
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem asChild>
                                                             <Link href={`/admin/scheduled-courses/${schedule.id}/discounts`} className="flex items-center gap-2 text-xs font-medium cursor-pointer">
-                                                                <Percent className="w-3.5 h-3.5 text-emerald-600" /> CÃ³digos Descuento
+                                                                <Percent className="w-3.5 h-3.5 text-emerald-600" /> Códigos Descuento
                                                             </Link>
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem
@@ -336,10 +336,10 @@ export default function Show({ course, instructors }: Props) {
                                     </div>
                                     <div className="max-w-xs mx-auto space-y-1">
                                         <h3 className="text-base font-bold text-[#101E33] dark:text-neutral-100">
-                                            Sin ProgramaciÃ³n Activa
+                                            Sin Programación Activa
                                         </h3>
                                         <p className="text-xs text-neutral-500">
-                                            Agrega una programaciÃ³n para que este curso sea visible para los alumnos.
+                                            Agrega una programación para que este curso sea visible para los alumnos.
                                         </p>
                                     </div>
                                     <Button
@@ -347,7 +347,7 @@ export default function Show({ course, instructors }: Props) {
                                         size="sm"
                                         className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white font-semibold text-xs"
                                     >
-                                        Crear Primera ProgramaciÃ³n
+                                        Crear Primera Programación
                                     </Button>
                                 </div>
                             )}
@@ -377,7 +377,7 @@ export default function Show({ course, instructors }: Props) {
                                         <span className="font-semibold text-[#101E33] dark:text-neutral-100">{course.scheduled_courses.length}</span>
                                     </div>
                                     <div className="flex justify-between items-center">
-                                        <span className="text-neutral-500">Estado en CatÃ¡logo</span>
+                                        <span className="text-neutral-500">Estado en Catálogo</span>
                                         {course.scheduled_courses.some(s => s.is_active) ? (
                                             <span className="font-semibold text-emerald-600">Visible</span>
                                         ) : (
@@ -403,9 +403,9 @@ export default function Show({ course, instructors }: Props) {
                     </Card>
 
                     <div className="rounded-xl border border-amber-200/80 bg-amber-50/70 p-4 space-y-2 dark:border-amber-900/40 dark:bg-amber-950/20">
-                        <h4 className="text-xs font-bold text-[#101E33] dark:text-amber-100">GuÃ­a rÃ¡pida</h4>
+                        <h4 className="text-xs font-bold text-[#101E33] dark:text-amber-100">Guía rápida</h4>
                         <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                            Para que un curso sea visible por alumnos, debe tener al menos una <strong>ProgramaciÃ³n Activa</strong> con fechas y precio configurados.
+                            Para que un curso sea visible por alumnos, debe tener al menos una <strong>Programación Activa</strong> con fechas y precio configurados.
                         </p>
                     </div>
                 </div>
@@ -425,4 +425,4 @@ export default function Show({ course, instructors }: Props) {
     );
 }
 
-Show.layout = (page: any) => <AppLayout breadcrumbs={[{ title: 'Cursos', href: '/admin/courses' }, { title: 'Ficha TÃ©cnica', href: '#' }]}>{page}</AppLayout>;
+Show.layout = (page: any) => <AppLayout breadcrumbs={[{ title: 'Cursos', href: '/admin/courses' }, { title: 'Ficha Técnica', href: '#' }]}>{page}</AppLayout>;

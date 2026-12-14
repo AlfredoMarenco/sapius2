@@ -156,7 +156,7 @@ export default function Editor({ material }: any) {
         <>
             <Head title={`Editor: ${material.titulo}`} />
 
-            <div className="p-6 mx-auto h-[calc(100vh-80px)] flex flex-col">
+            <div className="w-full p-4 sm:p-6 lg:p-8 h-[calc(100vh-4rem)] flex flex-col">
                 <div className="flex items-center justify-between mb-4 flex-shrink-0">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-neutral-900">
@@ -204,7 +204,7 @@ export default function Editor({ material }: any) {
                 {/* Main Editor Area */}
                 <div className="flex-1 flex gap-4 overflow-hidden">
                     {/* Toolbar / Sidebar */}
-                    <div className="w-72 bg-white border border-neutral-200 rounded-lg p-4 flex flex-col gap-4 overflow-y-auto">
+                    <div className="w-80 shrink-0 bg-white border border-neutral-200 rounded-lg p-4 flex flex-col gap-4 overflow-y-auto">
                         <div className="space-y-2">
                             <h3 className="font-semibold text-sm uppercase tracking-wider text-neutral-500">Herramientas</h3>
                             <div className="p-2 bg-brand-blue/10 border border-brand-blue/20 rounded-md text-brand-blue flex items-center gap-2 text-sm font-medium">

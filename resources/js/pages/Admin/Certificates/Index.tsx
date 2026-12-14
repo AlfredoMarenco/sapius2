@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Head, useForm, router, Link, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
 import { Award, Search, Trash2, Eye, PlusCircle, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -75,7 +75,7 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
     };
 
     const revokeCertificate = (id: number) => {
-        if (confirm('Â¿EstÃ¡s seguro de que deseas revocar y eliminar este certificado? Esta acciÃ³n no se puede deshacer.')) {
+        if (confirm('¿Estás seguro de que deseas revocar y eliminar este certificado? Esta acción no se puede deshacer.')) {
             router.delete(`/admin/certificates/${id}`);
         }
     };
@@ -84,7 +84,7 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
         <>
             <Head title="Gestor de Certificados" />
 
-            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100 flex items-center gap-2">
@@ -92,7 +92,7 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                             Certificados Emitidos
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
-                            GestiÃ³n, consulta y emisiÃ³n de certificados ({certificates?.total || 0} en total).
+                            Gestión, consulta y emisión de certificados ({certificates?.total || 0} en total).
                         </p>
                     </div>
                     <Button
@@ -167,7 +167,7 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                                 </div>
                                 <div className="text-xs text-neutral-600 dark:text-neutral-300">
                                     <div className="font-medium">{cert.course_title}</div>
-                                    <div className="text-neutral-400">Cohorte: {cert.cohort_id} Â· Folio: <span className="font-mono font-semibold">{cert.validation_code}</span> ({cert.issue_date})</div>
+                                    <div className="text-neutral-400">Cohorte: {cert.cohort_id} · Folio: <span className="font-mono font-semibold">{cert.validation_code}</span> ({cert.issue_date})</div>
                                 </div>
                                 <div className="flex items-center gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
                                     <Button asChild size="sm" variant="outline" className="h-8 rounded-lg px-2.5 gap-1.5 text-xs text-blue-600 border-blue-200">
@@ -195,7 +195,7 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                             <TableRow className="bg-neutral-50/70 dark:bg-neutral-900/50">
                                 <TableHead>Alumno</TableHead>
                                 <TableHead>Curso / Cohorte</TableHead>
-                                <TableHead>Folio / EmisiÃ³n</TableHead>
+                                <TableHead>Folio / Emisión</TableHead>
                                 <TableHead className="text-right">Acciones</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -255,7 +255,7 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                     {certificates?.links && certificates.links.length > 3 && (
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 border-t border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-900/50">
                             <span className="text-xs text-neutral-500">
-                                PÃ¡gina {certificates.current_page} de {certificates.last_page}
+                                Página {certificates.current_page} de {certificates.last_page}
                             </span>
                             <div className="flex flex-wrap gap-1">
                                 {certificates.links.map((link, idx) => (
@@ -286,7 +286,7 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                 {certificates?.links && certificates.links.length > 3 && (
                     <div className="flex md:hidden flex-col gap-2 items-center rounded-xl border border-neutral-200/80 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
                         <span className="text-xs text-neutral-500">
-                            PÃ¡gina {certificates.current_page} de {certificates.last_page}
+                            Página {certificates.current_page} de {certificates.last_page}
                         </span>
                         <div className="flex flex-wrap justify-center gap-1">
                             {certificates.links.map((link, idx) => (
@@ -319,7 +319,7 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                         <DialogHeader>
                             <DialogTitle>Emitir Certificados Manualmente</DialogTitle>
                             <DialogDescription>
-                                Selecciona la cohorte para la cual deseas emitir los certificados. El sistema emitirÃ¡ certificados automÃ¡ticamente para todos los alumnos aprobados en dicha cohorte que aÃºn no tengan uno.
+                                Selecciona la cohorte para la cual deseas emitir los certificados. El sistema emitirá certificados automáticamente para todos los alumnos aprobados en dicha cohorte que aún no tengan uno.
                             </DialogDescription>
                         </DialogHeader>
 
@@ -346,7 +346,7 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
 
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Alumno especÃ­fico (Opcional)
+                                    Alumno específico (Opcional)
                                 </label>
                                 <Input
                                     type="text"

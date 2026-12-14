@@ -586,7 +586,7 @@ export default function MaterialDeliveryIndex({
         <>
             <Head title="Logística y Envíos" />
 
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">Logística y Envíos</h1>

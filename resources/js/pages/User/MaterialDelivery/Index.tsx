@@ -287,7 +287,7 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
         <>
             <Head title="Mis Envíos de Material" />
 
-            <div className="space-y-6 p-4 md:p-6">
+            <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight">Mis Envíos de Material</h1>
                     <p className="text-sm text-muted-foreground">

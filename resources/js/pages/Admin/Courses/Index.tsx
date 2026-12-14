@@ -1,4 +1,4 @@
-﻿import AppLayout from '@/layouts/app-layout';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { 
     Table, 
@@ -69,7 +69,7 @@ export default function Index({ courses }: Props) {
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('Â¿EstÃ¡s seguro de eliminar este curso y todo su contenido?')) {
+        if (confirm('¿Estás seguro de eliminar este curso y todo su contenido?')) {
             router.delete(`/admin/courses/${id}`, {
                 onSuccess: () => {
                     toast.success('Curso eliminado permanentemente');
@@ -104,17 +104,17 @@ export default function Index({ courses }: Props) {
     };
 
     return (
-        <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
-            <Head title="Admin: GestiÃ³n de Cursos" />
+        <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
+            <Head title="Admin: Gestión de Cursos" />
 
             {/* Header Section */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100">
-                        GestiÃ³n de Cursos
+                        Gestión de Cursos
                     </h1>
                     <p className="mt-0.5 text-xs sm:text-sm text-neutral-500">
-                        Control central de cursos maestros, estructura de mÃ³dulos y activaciones ({courses.length} en total).
+                        Control central de cursos maestros, estructura de módulos y activaciones ({courses.length} en total).
                     </p>
                 </div>
 
@@ -141,7 +141,7 @@ export default function Index({ courses }: Props) {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
                     <input
                         type="text"
-                        placeholder="Buscar curso por tÃ­tulo o categorÃ­a..."
+                        placeholder="Buscar curso por título o categoría..."
                         value={searchTerm}
                         onChange={(e) => handleSearchChange(e.target.value)}
                         className="h-9 w-full rounded-lg border border-neutral-200 bg-white pl-9 pr-3 text-sm text-neutral-900 shadow-xs focus:border-[#101E33] focus:outline-none focus:ring-1 focus:ring-[#101E33] dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-100"
@@ -155,10 +155,10 @@ export default function Index({ courses }: Props) {
                         onChange={(e) => handlePerPageChange(Number(e.target.value))}
                         className="h-8 rounded-lg border border-neutral-200 bg-white px-2 text-xs font-semibold text-neutral-700 shadow-xs dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-200"
                     >
-                        <option value={10}>10 por pÃ¡gina</option>
-                        <option value={20}>20 por pÃ¡gina</option>
-                        <option value={50}>50 por pÃ¡gina</option>
-                        <option value={100}>100 por pÃ¡gina</option>
+                        <option value={10}>10 por página</option>
+                        <option value={20}>20 por página</option>
+                        <option value={50}>50 por página</option>
+                        <option value={100}>100 por página</option>
                     </select>
                 </div>
             </div>
@@ -188,7 +188,7 @@ export default function Index({ courses }: Props) {
                                             {course.category?.name || 'General'}
                                         </Badge>
                                         <span className="text-[11px] text-neutral-500">
-                                            {course.modules_count || 0} mÃ³dulos Â· {course.scheduled_courses_count || 0} cohortes
+                                            {course.modules_count || 0} módulos · {course.scheduled_courses_count || 0} cohortes
                                         </span>
                                     </div>
                                 </div>
@@ -242,8 +242,8 @@ export default function Index({ courses }: Props) {
                 <Table>
                     <TableHeader>
                         <TableRow className="bg-neutral-50/70 dark:bg-neutral-800/50">
-                            <TableHead>Curso / CategorÃ­a</TableHead>
-                            <TableHead className="text-center">MÃ³dulos</TableHead>
+                            <TableHead>Curso / Categoría</TableHead>
+                            <TableHead className="text-center">Módulos</TableHead>
                             <TableHead className="text-center">Cohortes</TableHead>
                             <TableHead className="text-center">Estado</TableHead>
                             <TableHead className="text-right">Acciones</TableHead>
@@ -313,7 +313,7 @@ export default function Index({ courses }: Props) {
                                                         variant="outline"
                                                         size="sm"
                                                         className="h-8 w-8 p-0 rounded-lg"
-                                                        title="MÃ¡s acciones"
+                                                        title="Más acciones"
                                                     >
                                                         <MoreHorizontal className="w-4 h-4" />
                                                     </Button>
@@ -350,7 +350,7 @@ export default function Index({ courses }: Props) {
                 </Table>
             </div>
 
-            {/* Controles de PaginaciÃ³n Compartidos (Desktop y Mobile) */}
+            {/* Controles de Paginación Compartidos (Desktop y Mobile) */}
             {filteredCourses.length > 0 && (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-neutral-200/80 bg-white p-3.5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
                     <span className="text-xs text-neutral-500">

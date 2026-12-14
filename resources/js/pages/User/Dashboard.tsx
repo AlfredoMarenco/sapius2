@@ -1,4 +1,4 @@
-﻿import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { BookOpen, Clock, ArrowRight, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -62,7 +62,7 @@ export default function Dashboard({ enrolledCourses = [] }: DashboardProps) {
             <Watermark />
 
             <div
-                className={`w-full space-y-8 p-4 sm:p-6 lg:p-8 select-none ${
+                className={`w-full space-y-8 p-6 select-none ${
                     isBlurred ? 'pointer-events-none blur-xl' : ''
                 }`}
             >
@@ -77,11 +77,11 @@ export default function Dashboard({ enrolledCourses = [] }: DashboardProps) {
                             Plataforma Alumno
                         </Badge>
                         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                            Â¡Bienvenido a tu espacio de estudio!
+                            ¡Bienvenido a tu espacio de estudio!
                         </h1>
                         <p className="text-sm leading-relaxed text-blue-100/80 sm:text-base">
-                            AquÃ­ tienes acceso directo a tus cursos activos, simuladores y
-                            material de preparaciÃ³n para tus evaluaciones.
+                            Aquí tienes acceso directo a tus cursos activos, simuladores y
+                            material de preparación para tus evaluaciones.
                         </p>
                     </div>
                     <div className="pointer-events-none absolute right-0 bottom-0 translate-x-10 translate-y-10 opacity-10">
@@ -103,7 +103,7 @@ export default function Dashboard({ enrolledCourses = [] }: DashboardProps) {
                         </div>
                         <Button asChild variant="outline">
                             <Link href="/alumno/cursos">
-                                Explorar mÃ¡s cursos{' '}
+                                Explorar más cursos{' '}
                                 <ArrowRight className="ml-1.5 h-4 w-4" />
                             </Link>
                         </Button>
@@ -115,11 +115,11 @@ export default function Dashboard({ enrolledCourses = [] }: DashboardProps) {
                                 <BookOpen className="h-8 w-8" />
                             </div>
                             <h3 className="mb-1 text-lg font-semibold text-neutral-900 dark:text-neutral-100">
-                                No cuentas con ningÃºn curso adquirido todavÃ­a
+                                No cuentas con ningún curso adquirido todavía
                             </h3>
                             <p className="mx-auto mb-6 max-w-md text-sm text-neutral-500 dark:text-neutral-400">
-                                Explora nuestro catÃ¡logo con los mejores cursos de preparaciÃ³n,
-                                guÃ­as de estudio y simuladores.
+                                Explora nuestro catálogo con los mejores cursos de preparación,
+                                guías de estudio y simuladores.
                             </p>
                             <Button asChild className="bg-blue-600 text-white hover:bg-blue-700">
                                 <Link href="/alumno/cursos">Ver Cursos Disponibles</Link>
@@ -209,7 +209,7 @@ export default function Dashboard({ enrolledCourses = [] }: DashboardProps) {
                                                 variant="outline"
                                                 className="w-full border-yellow-200 bg-yellow-50 text-yellow-600 dark:bg-yellow-950/30"
                                             >
-                                                <Clock className="mr-2 h-4 w-4" /> AprobaciÃ³n
+                                                <Clock className="mr-2 h-4 w-4" /> Aprobación
                                                 Pendiente
                                             </Button>
                                         ) : !item.is_available ? (

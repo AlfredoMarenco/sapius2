@@ -204,7 +204,7 @@ export default function Index({ slides: initialSlides }: { slides: Slide[] }) {
             <Head title="Gestión de Slides" />
 
 
-            <div className="p-6">
+            <div className="w-full p-4 sm:p-6 lg:p-8">
                 <div className="flex items-center justify-between mb-8">
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900">Slides Principales</h1>

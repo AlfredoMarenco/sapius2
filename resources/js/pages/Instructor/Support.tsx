@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Head, router } from '@inertiajs/react';
 import { Send, CheckCircle2 } from 'lucide-react';
@@ -23,12 +23,12 @@ export default function Support() {
 
     return (
         <>
-            <Head title="Soporte TÃ©cnico" />
+            <Head title="Soporte Técnico" />
             
-            <div className="w-full p-4 sm:p-6 lg:p-8"><div className="w-full rounded-xl border border-sidebar-border/50 bg-sidebar/10 p-6 sm:p-8 shadow-sm">
+            <div className="max-w-2xl mx-auto rounded-xl border border-sidebar-border/50 bg-sidebar/10 p-8 shadow-sm">
                 <h1 className="text-2xl font-bold mb-2">Contacto con Soporte</h1>
                 <p className="text-muted-foreground mb-6">
-                    EnvÃ­anos tus dudas o reporta algÃºn problema con la plataforma. Nuestro equipo te responderÃ¡ a la brevedad.
+                    Envíanos tus dudas o reporta algún problema con la plataforma. Nuestro equipo te responderá a la brevedad.
                 </p>
 
                 {success && (
@@ -44,7 +44,7 @@ export default function Support() {
                         <input 
                             type="text" 
                             className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                            placeholder="Ej. Problema con video de la lecciÃ³n 3"
+                            placeholder="Ej. Problema con video de la lección 3"
                             value={form.asunto}
                             onChange={e => setForm({...form, asunto: e.target.value})}
                             required
@@ -75,7 +75,6 @@ export default function Support() {
                         )}
                     </button>
                 </form>
-            </div>
             </div>
         </>
     );

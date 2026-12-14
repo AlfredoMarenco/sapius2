@@ -1,4 +1,4 @@
-﻿import AppLayout from '@/layouts/app-layout';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link } from '@inertiajs/react';
 import { BarChart3, Users, CheckCircle, Clock, ArrowRight } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,14 +17,14 @@ export default function ReportsIndex({ stats }: Props) {
         <>
             <Head title="Reportes Administrativos" />
 
-            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100">
-                            Reportes y MÃ©tricas
+                            Reportes y Métricas
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
-                            EstadÃ­sticas de inscripciones, ventas y seguimiento de alumnos.
+                            Estadísticas de inscripciones, ventas y seguimiento de alumnos.
                         </p>
                     </div>
                     <Button asChild size="sm" className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white px-4 text-xs sm:text-sm font-semibold shadow-xs self-start sm:self-auto">
@@ -66,7 +66,7 @@ export default function ReportsIndex({ stats }: Props) {
                                 <Clock className="w-5 h-5" />
                             </div>
                             <div>
-                                <p className="text-xs text-neutral-500 font-medium">Pendientes de Pago / ValidaciÃ³n</p>
+                                <p className="text-xs text-neutral-500 font-medium">Pendientes de Pago / Validación</p>
                                 <h3 className="text-2xl font-bold text-amber-600">{stats.pending}</h3>
                             </div>
                         </div>

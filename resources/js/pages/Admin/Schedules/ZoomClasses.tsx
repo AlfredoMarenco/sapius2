@@ -1,4 +1,4 @@
-﻿import AppLayout from '@/layouts/app-layout';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import {
@@ -175,7 +175,7 @@ export default function ZoomClasses({
     };
 
     const handleDelete = (id: number) => {
-        if (confirm('Â¿Eliminar esta clase en vivo de Zoom?')) {
+        if (confirm('¿Eliminar esta clase en vivo de Zoom?')) {
             router.delete(`/${routePrefix}/zoom-classes/${id}`);
         }
     };
@@ -189,7 +189,7 @@ export default function ZoomClasses({
         <>
             <Head title={`Clases Zoom - ${cohort.course_title}`} />
 
-            <div className="w-full space-y-6 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <Link
@@ -203,7 +203,7 @@ export default function ZoomClasses({
                             Clases en Vivo (Zoom)
                         </h1>
                         <p className="mt-0.5 text-xs text-neutral-500 sm:text-sm">
-                            {cohort.course_title} â€¢ <span className="font-semibold">{cohort.internal_id}</span> â€¢ Instructor:{' '}
+                            {cohort.course_title} • <span className="font-semibold">{cohort.internal_id}</span> • Instructor:{' '}
                             {cohort.instructor_name}
                         </p>
                     </div>
@@ -217,12 +217,12 @@ export default function ZoomClasses({
                     </Button>
                 </div>
 
-                {/* Selector RÃ¡pido de Curso / Cohorte */}
+                {/* Selector Rápido de Curso / Cohorte */}
                 {availableCohorts.length > 1 && (
                     <div className="rounded-xl border border-neutral-200/80 bg-white p-3.5 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
                         <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-neutral-600 dark:text-neutral-300">
                             <Filter className="h-3.5 w-3.5 text-blue-600" />
-                            Cambiar rÃ¡pidamente de Curso o Cohorte
+                            Cambiar rápidamente de Curso o Cohorte
                         </div>
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
                             <div className="relative sm:col-span-5">
@@ -251,7 +251,7 @@ export default function ZoomClasses({
                                     ) : (
                                         filteredCohorts.map((c) => (
                                             <option key={c.id} value={c.id}>
-                                                #{c.id} â€” {c.course_title} ({c.internal_id}){c.is_active ? '' : ' [Inactivo]'}
+                                                #{c.id} — {c.course_title} ({c.internal_id}){c.is_active ? '' : ' [Inactivo]'}
                                             </option>
                                         ))
                                     )}
@@ -261,11 +261,11 @@ export default function ZoomClasses({
                     </div>
                 )}
 
-                {/* Estado de configuraciÃ³n */}
+                {/* Estado de configuración */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="flex items-center justify-between rounded-xl border border-neutral-200/80 bg-white p-3.5 text-xs dark:border-neutral-800 dark:bg-neutral-900">
                         <span className="font-medium text-neutral-600 dark:text-neutral-300">
-                            Zoom API (CreaciÃ³n AutomÃ¡tica S2S)
+                            Zoom API (Creación Automática S2S)
                         </span>
                         <Badge variant={apiConfigured ? 'outline' : 'secondary'} className={apiConfigured ? 'border-emerald-300 text-emerald-700' : ''}>
                             {apiConfigured ? 'Configurada' : 'Solo Modo Manual'}
@@ -288,7 +288,7 @@ export default function ZoomClasses({
                             <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-neutral-400" />
                             <Input
                                 type="text"
-                                placeholder="Buscar clase por tÃ­tulo, Meeting ID o lecciÃ³n..."
+                                placeholder="Buscar clase por título, Meeting ID o lección..."
                                 value={classSearch}
                                 onChange={(e) => setClassSearch(e.target.value)}
                                 className="h-9 pl-9 text-xs"
@@ -300,7 +300,7 @@ export default function ZoomClasses({
                                 value={moduleFilter}
                                 onChange={(e) => setModuleFilter(e.target.value)}
                             >
-                                <option value="all">Todos los mÃ³dulos</option>
+                                <option value="all">Todos los módulos</option>
                                 <option value="general">General del curso</option>
                                 {modules.map((m) => (
                                     <option key={m.id} value={String(m.id)}>
@@ -335,8 +335,8 @@ export default function ZoomClasses({
                         </h3>
                         <p className="mt-1 text-xs">
                             {zoomClasses.length === 0
-                                ? 'Programa una nueva sesiÃ³n de Zoom para que aparezca en el calendario y temario de tus alumnos.'
-                                : 'Prueba limpiando el texto de bÃºsqueda o cambiando el filtro de mÃ³dulo/estatus.'}
+                                ? 'Programa una nueva sesión de Zoom para que aparezca en el calendario y temario de tus alumnos.'
+                                : 'Prueba limpiando el texto de búsqueda o cambiando el filtro de módulo/estatus.'}
                         </p>
                     </Card>
                 ) : (
@@ -374,8 +374,8 @@ export default function ZoomClasses({
                                                     <Clock className="h-3.5 w-3.5" /> {zc.duration_minutes} min (hasta{' '}
                                                     {zc.ends_at_formatted})
                                                 </span>
-                                                {zc.module_title && <span>MÃ³dulo: {zc.module_title}</span>}
-                                                {zc.lesson_title && <span>LecciÃ³n: {zc.lesson_title}</span>}
+                                                {zc.module_title && <span>Módulo: {zc.module_title}</span>}
+                                                {zc.lesson_title && <span>Lección: {zc.lesson_title}</span>}
                                             </CardDescription>
                                         </div>
 
@@ -442,7 +442,7 @@ export default function ZoomClasses({
                                     </div>
                                 )}
                                 <div className="space-y-1">
-                                    <Label className="text-xs">Modo de CreaciÃ³n</Label>
+                                    <Label className="text-xs">Modo de Creación</Label>
                                     <div className="grid grid-cols-2 gap-2">
                                         <button
                                             type="button"
@@ -454,8 +454,8 @@ export default function ZoomClasses({
                                                     : 'border-neutral-200 text-neutral-600'
                                             } ${!apiConfigured ? 'cursor-not-allowed opacity-50' : ''}`}
                                         >
-                                            <div className="font-semibold">AutomÃ¡tico (Zoom API)</div>
-                                            <div className="text-[11px] opacity-80">Crea la reuniÃ³n en Zoom</div>
+                                            <div className="font-semibold">Automático (Zoom API)</div>
+                                            <div className="text-[11px] opacity-80">Crea la reunión en Zoom</div>
                                         </button>
                                         <button
                                             type="button"
@@ -473,10 +473,10 @@ export default function ZoomClasses({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <Label className="text-xs">TÃ­tulo de la Clase</Label>
+                                    <Label className="text-xs">Título de la Clase</Label>
                                     <Input
                                         required
-                                        placeholder="Ej: Repaso MÃ³dulo 1 - CardiologÃ­a"
+                                        placeholder="Ej: Repaso Módulo 1 - Cardiología"
                                         value={form.title}
                                         onChange={(e) => setForm({ ...form, title: e.target.value })}
                                     />
@@ -493,7 +493,7 @@ export default function ZoomClasses({
                                         />
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">DuraciÃ³n (minutos)</Label>
+                                        <Label className="text-xs">Duración (minutos)</Label>
                                         <Input
                                             type="number"
                                             min={15}
@@ -517,7 +517,7 @@ export default function ZoomClasses({
                                             />
                                         </div>
                                         <div className="space-y-1">
-                                            <Label className="text-xs">CÃ³digo de Acceso (Passcode)</Label>
+                                            <Label className="text-xs">Código de Acceso (Passcode)</Label>
                                             <Input
                                                 placeholder="Opcional si viene en el link"
                                                 value={form.passcode}
@@ -529,7 +529,7 @@ export default function ZoomClasses({
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1">
-                                        <Label className="text-xs">MÃ³dulo (Opcional)</Label>
+                                        <Label className="text-xs">Módulo (Opcional)</Label>
                                         <select
                                             className="w-full rounded-lg border border-neutral-300 bg-transparent p-2 text-xs dark:border-neutral-700"
                                             value={form.module_id}
@@ -544,14 +544,14 @@ export default function ZoomClasses({
                                         </select>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">LecciÃ³n (Opcional)</Label>
+                                        <Label className="text-xs">Lección (Opcional)</Label>
                                         <select
                                             className="w-full rounded-lg border border-neutral-300 bg-transparent p-2 text-xs dark:border-neutral-700"
                                             value={form.leccion_id}
                                             onChange={(e) => setForm({ ...form, leccion_id: e.target.value })}
                                             disabled={!selectedModule}
                                         >
-                                            <option value="">Todo el mÃ³dulo</option>
+                                            <option value="">Todo el módulo</option>
                                             {selectedModule?.lessons.map((l) => (
                                                 <option key={l.id} value={l.id}>
                                                     {l.title}
@@ -562,7 +562,7 @@ export default function ZoomClasses({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <Label className="text-xs">DescripciÃ³n / Notas (Opcional)</Label>
+                                    <Label className="text-xs">Descripción / Notas (Opcional)</Label>
                                     <textarea
                                         rows={2}
                                         className="w-full rounded-lg border border-neutral-300 bg-transparent p-2 text-xs dark:border-neutral-700"
@@ -592,7 +592,7 @@ export default function ZoomClasses({
 ZoomClasses.layout = (page: React.ReactNode) => (
     <AppLayout
         breadcrumbs={[
-            { title: 'ProgramaciÃ³n', href: '#' },
+            { title: 'Programación', href: '#' },
             { title: 'Clases Zoom', href: '#' },
         ]}
     >

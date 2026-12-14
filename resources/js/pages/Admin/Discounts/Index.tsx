@@ -1,4 +1,4 @@
-﻿import { Head, useForm, Link } from '@inertiajs/react';
+import { Head, useForm, Link } from '@inertiajs/react';
 import { Ticket, ArrowLeft, Plus, Edit3, Power, Percent, Users } from 'lucide-react';
 import React, { useState } from 'react';
 import { toast } from 'sonner';
@@ -68,14 +68,14 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
         if (editingId) {
             put(`/admin/scheduled-courses/${scheduledCourse.id}/discounts/${editingId}`, {
                 onSuccess: () => {
-                    toast.success('CupÃ³n actualizado correctamente.');
+                    toast.success('Cupón actualizado correctamente.');
                     setIsModalOpen(false);
                 }
             });
         } else {
             post(`/admin/scheduled-courses/${scheduledCourse.id}/discounts`, {
                 onSuccess: () => {
-                    toast.success('CupÃ³n creado exitosamente.');
+                    toast.success('Cupón creado exitosamente.');
                     setIsModalOpen(false);
                 }
             });
@@ -86,7 +86,7 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
         patch(`/admin/scheduled-courses/${scheduledCourse.id}/discounts/${discountId}/toggle`, {
             preserveScroll: true,
             onSuccess: () => {
-                toast.success(currentStatus === 'si' ? 'CupÃ³n desactivado' : 'CupÃ³n activado');
+                toast.success(currentStatus === 'si' ? 'Cupón desactivado' : 'Cupón activado');
             }
         });
     };
@@ -95,7 +95,7 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
         <>
             <Head title={`Descuentos - ${scheduledCourse.course.title}`} />
 
-            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
                 {/* Header */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
@@ -107,10 +107,10 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
                         <div>
                             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100 flex items-center gap-2">
                                 <Ticket className="w-5 h-5 text-blue-600 shrink-0" />
-                                CÃ³digos de Descuento
+                                Códigos de Descuento
                             </h1>
                             <p className="text-xs sm:text-sm text-neutral-500">
-                                {scheduledCourse.course.title} â€” {scheduledCourse.internal_id || `Cohorte #${scheduledCourse.id}`}
+                                {scheduledCourse.course.title} — {scheduledCourse.internal_id || `Cohorte #${scheduledCourse.id}`}
                             </p>
                         </div>
                     </div>
@@ -119,7 +119,7 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
                         onClick={openCreateModal}
                         className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white px-4 text-xs sm:text-sm font-semibold shadow-xs gap-2 self-start sm:self-auto"
                     >
-                        <Plus className="w-4 h-4" /> Nuevo CÃ³digo
+                        <Plus className="w-4 h-4" /> Nuevo Código
                     </Button>
                 </div>
 
@@ -139,7 +139,7 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
                                 <Ticket className="w-10 h-10 text-neutral-300 mx-auto mb-2.5" />
                                 <p className="text-sm font-medium">No hay descuentos registrados para esta cohorte.</p>
                                 <Button variant="link" onClick={openCreateModal} className="text-blue-600 text-xs">
-                                    Crear el primer cÃ³digo
+                                    Crear el primer código
                                 </Button>
                             </div>
                         ) : (
@@ -163,7 +163,7 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
                                                 </div>
                                                 <div className="flex items-center gap-4 text-xs text-neutral-500">
                                                     <span className="flex items-center gap-1"><Percent className="w-3.5 h-3.5" /> {discount.descuento}%</span>
-                                                    <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" /> LÃ­mite: {discount.limite}</span>
+                                                    <span className="flex items-center gap-1"><Users className="w-3.5 h-3.5" /> Límite: {discount.limite}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -199,16 +199,16 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
                 <DialogContent className="sm:max-w-[425px] rounded-xl">
                     <DialogHeader>
                         <DialogTitle className="text-lg font-bold text-[#101E33] dark:text-neutral-100">
-                            {editingId ? 'Editar Descuento' : 'Nuevo CÃ³digo de Descuento'}
+                            {editingId ? 'Editar Descuento' : 'Nuevo Código de Descuento'}
                         </DialogTitle>
                         <DialogDescription>
-                            Ingresa los detalles del cupÃ³n promocional.
+                            Ingresa los detalles del cupón promocional.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={submit} className="space-y-4 pt-2">
                         <div className="space-y-3">
                             <div className="space-y-1.5">
-                                <Label htmlFor="clave" className="text-xs font-semibold">CÃ³digo del CupÃ³n</Label>
+                                <Label htmlFor="clave" className="text-xs font-semibold">Código del Cupón</Label>
                                 <Input
                                     id="clave"
                                     value={data.clave}
@@ -234,7 +234,7 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
                                 {errors.descuento && <p className="text-xs text-red-500 font-medium">{errors.descuento}</p>}
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="limite" className="text-xs font-semibold">LÃ­mite de usos</Label>
+                                <Label htmlFor="limite" className="text-xs font-semibold">Límite de usos</Label>
                                 <Input
                                     id="limite"
                                     type="number"
@@ -245,7 +245,7 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
                                     className={`h-9 rounded-lg ${errors.limite ? 'border-red-500' : ''}`}
                                 />
                                 {errors.limite && <p className="text-xs text-red-500 font-medium">{errors.limite}</p>}
-                                <p className="text-[11px] text-neutral-400">Cantidad mÃ¡xima de veces que puede ser utilizado por diferentes alumnos.</p>
+                                <p className="text-[11px] text-neutral-400">Cantidad máxima de veces que puede ser utilizado por diferentes alumnos.</p>
                             </div>
                         </div>
                         <DialogFooter>
@@ -253,7 +253,7 @@ export default function DiscountsIndex({ scheduledCourse, discounts }: Props) {
                                 Cancelar
                             </Button>
                             <Button type="submit" disabled={processing} className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white font-semibold">
-                                Guardar CupÃ³n
+                                Guardar Cupón
                             </Button>
                         </DialogFooter>
                     </form>

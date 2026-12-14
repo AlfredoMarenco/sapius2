@@ -1,4 +1,4 @@
-﻿import { Head, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { 
     Layers, 
     Plus, 
@@ -132,7 +132,7 @@ return;
     };
 
     const handleDelete = (item: ManageableItem) => {
-        if (!confirm(`Â¿Eliminar la tarjeta "${item.titulo}"?`)) {
+        if (!confirm(`¿Eliminar la tarjeta "${item.titulo}"?`)) {
 return;
 }
 
@@ -157,7 +157,7 @@ return;
         <>
             <Head title="Contenido Administrable (Landing)" />
 
-            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
@@ -165,7 +165,7 @@ return;
                             <Layers className="w-6 h-6 text-blue-600 shrink-0" /> Secciones Administrables
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
-                            GestiÃ³n de tarjetas informativas para Simuladores y GuÃ­as de Estudio mostradas en la landing pÃºblica.
+                            Gestión de tarjetas informativas para Simuladores y Guías de Estudio mostradas en la landing pública.
                         </p>
                     </div>
 
@@ -206,7 +206,7 @@ return;
                             onClick={() => setSelectedType('guias')}
                             className={`h-8 rounded-md text-xs ${selectedType === 'guias' ? 'bg-[#101E33] text-white hover:bg-[#101E33]/90' : ''}`}
                         >
-                            <FileText className="w-3.5 h-3.5 mr-1.5" /> GuÃ­as de Estudio
+                            <FileText className="w-3.5 h-3.5 mr-1.5" /> Guías de Estudio
                         </Button>
                         <Button
                             variant={selectedType === 'criterios' ? 'default' : 'ghost'}
@@ -235,7 +235,7 @@ return;
                                 onClick={() => setSelectedCategory('nutricion')}
                                 className={`h-8 rounded-md text-xs ${selectedCategory === 'nutricion' ? 'bg-[#101E33] text-white hover:bg-[#101E33]/90' : ''}`}
                             >
-                                <Apple className="w-3.5 h-3.5 mr-1.5" /> NutriciÃ³n
+                                <Apple className="w-3.5 h-3.5 mr-1.5" /> Nutrición
                             </Button>
                         </div>
                     ) : (
@@ -276,7 +276,7 @@ return;
                                         const current = criteriaState[selectedExamType] || {
                                             title: `Criterios ${selectedExamType}`,
                                             subtitle: '',
-                                            columns: ['CategorÃ­a / Nivel', 'Puntaje'],
+                                            columns: ['Categoría / Nivel', 'Puntaje'],
                                             rows: [],
                                         };
                                         const newRow: CriteriaRow = selectedExamType === 'ENARM'
@@ -313,7 +313,7 @@ return;
                         <CardContent className="pt-6 space-y-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div className="space-y-1">
-                                    <Label className="text-xs">TÃ­tulo de la Tabla</Label>
+                                    <Label className="text-xs">Título de la Tabla</Label>
                                     <Input
                                         value={criteriaState[selectedExamType]?.title || ''}
                                         onChange={(e) => setCriteriaState({
@@ -326,7 +326,7 @@ return;
                                     />
                                 </div>
                                 <div className="space-y-1">
-                                    <Label className="text-xs">SubtÃ­tulo / Nota explicativa</Label>
+                                    <Label className="text-xs">Subtítulo / Nota explicativa</Label>
                                     <Input
                                         value={criteriaState[selectedExamType]?.subtitle || ''}
                                         onChange={(e) => setCriteriaState({
@@ -359,7 +359,7 @@ return;
                                         </div>
                                         {selectedExamType === 'ENARM' && (
                                             <div className="w-36">
-                                                <Label className="text-[10px] uppercase text-neutral-400">Puntaje MÃ¡ximo</Label>
+                                                <Label className="text-[10px] uppercase text-neutral-400">Puntaje Máximo</Label>
                                                 <Input
                                                     value={row.max || ''}
                                                     onChange={(e) => {
@@ -375,7 +375,7 @@ return;
                                         )}
                                         <div className="w-44">
                                             <Label className="text-[10px] uppercase text-neutral-400">
-                                                {selectedExamType === 'ENARM' ? 'Puntaje MÃ­nimo' : 'Rango / Puntaje'}
+                                                {selectedExamType === 'ENARM' ? 'Puntaje Mínimo' : 'Rango / Puntaje'}
                                             </Label>
                                             <Input
                                                 value={row.value}
@@ -417,7 +417,7 @@ return;
                                 No hay tarjetas registradas
                             </h3>
                             <p className="text-sm text-neutral-400 max-w-sm mx-auto">
-                                No existen tarjetas para {selectedType === 'simuladores' ? 'Simuladores' : 'GuÃ­as'} en el Ã¡rea de {selectedCategory}.
+                                No existen tarjetas para {selectedType === 'simuladores' ? 'Simuladores' : 'Guías'} en el área de {selectedCategory}.
                             </p>
                             <Button
                                 size="sm"
@@ -443,13 +443,13 @@ return;
                                         </Badge>
                                     </div>
                                     <MathHtml
-                                        html={item.descripcion || 'Sin descripciÃ³n detallada.'}
+                                        html={item.descripcion || 'Sin descripción detallada.'}
                                         className="prose prose-xs mt-1 line-clamp-4 max-w-none text-xs text-neutral-600 dark:text-neutral-400"
                                     />
                                 </CardHeader>
                                 <CardContent className="pt-0 border-t border-neutral-100 dark:border-neutral-800/60 mt-3 pt-3 flex items-center justify-between">
                                     <span className="text-[11px] text-neutral-400 font-mono">
-                                        Tipo: {item.type} â€¢ {item.category}
+                                        Tipo: {item.type} • {item.category}
                                     </span>
                                     <div className="flex items-center gap-1">
                                         <Button
@@ -500,7 +500,7 @@ return;
                             <form onSubmit={handleCreateSubmit} className="space-y-4">
                                 <div className="grid grid-cols-2 gap-3">
                                     <div className="space-y-1">
-                                        <Label className="text-xs">SecciÃ³n</Label>
+                                        <Label className="text-xs">Sección</Label>
                                         <Select
                                             value={createForm.type}
                                             onValueChange={(value) => setCreateForm({ ...createForm, type: value })}
@@ -510,12 +510,12 @@ return;
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="simuladores">Simuladores</SelectItem>
-                                                <SelectItem value="guias">GuÃ­as de Estudio</SelectItem>
+                                                <SelectItem value="guias">Guías de Estudio</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
                                     <div className="space-y-1">
-                                        <Label className="text-xs">CategorÃ­a</Label>
+                                        <Label className="text-xs">Categoría</Label>
                                         <Select
                                             value={createForm.category}
                                             onValueChange={(value) => setCreateForm({ ...createForm, category: value })}
@@ -525,14 +525,14 @@ return;
                                             </SelectTrigger>
                                             <SelectContent>
                                                 <SelectItem value="medicina">Medicina</SelectItem>
-                                                <SelectItem value="nutricion">NutriciÃ³n</SelectItem>
+                                                <SelectItem value="nutricion">Nutrición</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
                                 </div>
 
                                 <div className="space-y-1">
-                                    <Label className="text-xs">TÃ­tulo</Label>
+                                    <Label className="text-xs">Título</Label>
                                     <Input
                                         required
                                         placeholder="Ej: Simulador Completo ENARM 450 Reactivos"
@@ -542,11 +542,11 @@ return;
                                 </div>
 
                                 <div className="space-y-1">
-                                    <Label className="text-xs">DescripciÃ³n</Label>
+                                    <Label className="text-xs">Descripción</Label>
                                     <RichTextEditor
                                         variant="standard"
                                         minHeightClassName="min-h-[160px]"
-                                        placeholder="Breve descripciÃ³n del contenido o enlace..."
+                                        placeholder="Breve descripción del contenido o enlace..."
                                         content={createForm.descripcion}
                                         onChange={(val) =>
                                             setCreateForm({
@@ -583,7 +583,7 @@ return;
 
                             <form onSubmit={handleEditSubmit} className="space-y-4">
                                 <div className="space-y-1">
-                                    <Label className="text-xs">TÃ­tulo</Label>
+                                    <Label className="text-xs">Título</Label>
                                     <Input
                                         required
                                         value={editingItem.titulo}
@@ -592,11 +592,11 @@ return;
                                 </div>
 
                                 <div className="space-y-1">
-                                    <Label className="text-xs">DescripciÃ³n</Label>
+                                    <Label className="text-xs">Descripción</Label>
                                     <RichTextEditor
                                         variant="standard"
                                         minHeightClassName="min-h-[160px]"
-                                        placeholder="Breve descripciÃ³n del contenido o enlace..."
+                                        placeholder="Breve descripción del contenido o enlace..."
                                         content={editingItem.descripcion}
                                         onChange={(val) =>
                                             setEditingItem({

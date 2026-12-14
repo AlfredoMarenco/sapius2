@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
 import { Save, ArrowLeft, UserCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -84,7 +84,7 @@ export default function EditUser({ user, roles, yucatanUniversities = [] }: Prop
         <>
             <Head title={`Editar Usuario - ${user.nombre}`} />
 
-            <div className="w-full py-6 px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="py-8 px-4 sm:px-6 lg:px-8 w-full space-y-6">
                 <div className="flex items-center gap-4 mb-6">
                     <Button asChild variant="outline" size="icon" className="h-10 w-10 rounded-full">
                         <Link href="/admin/users">
@@ -109,7 +109,7 @@ export default function EditUser({ user, roles, yucatanUniversities = [] }: Prop
                                     <UserCircle className="h-5 w-5" />
                                 </div>
                                 <div>
-                                    <CardTitle className="text-lg">InformaciÃ³n de la Cuenta</CardTitle>
+                                    <CardTitle className="text-lg">Información de la Cuenta</CardTitle>
                                     <CardDescription>Actualiza el perfil y los roles de acceso.</CardDescription>
                                 </div>
                             </div>
@@ -150,7 +150,7 @@ export default function EditUser({ user, roles, yucatanUniversities = [] }: Prop
                                     {errors.username && <p className="text-sm text-red-500">{errors.username}</p>}
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="email" className="font-semibold">Correo ElectrÃ³nico</Label>
+                                    <Label htmlFor="email" className="font-semibold">Correo Electrónico</Label>
                                     <Input
                                         id="email"
                                         type="email"
@@ -162,12 +162,12 @@ export default function EditUser({ user, roles, yucatanUniversities = [] }: Prop
                                     {errors.email && <p className="text-sm text-red-500">{errors.email}</p>}
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="telefono" className="font-semibold">TelÃ©fono</Label>
+                                    <Label htmlFor="telefono" className="font-semibold">Teléfono</Label>
                                     <Input
                                         id="telefono"
                                         value={data.telefono}
                                         onChange={(e) => setData('telefono', e.target.value)}
-                                        placeholder="10 dÃ­gitos"
+                                        placeholder="10 dígitos"
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -205,7 +205,7 @@ export default function EditUser({ user, roles, yucatanUniversities = [] }: Prop
                                                         {u.name} ({u.city})
                                                     </option>
                                                 ))}
-                                                <option value="__other__">Otra universidad (fuera de YucatÃ¡n)</option>
+                                                <option value="__other__">Otra universidad (fuera de Yucatán)</option>
                                             </select>
                                             {uniOption === '__other__' && (
                                                 <Input
@@ -230,7 +230,7 @@ export default function EditUser({ user, roles, yucatanUniversities = [] }: Prop
                                         id="especialidad"
                                         value={data.especialidad}
                                         onChange={(e) => setData('especialidad', e.target.value)}
-                                        placeholder="Ej. NutriciÃ³n, Medicina..."
+                                        placeholder="Ej. Nutrición, Medicina..."
                                     />
                                 </div>
                                 <div className="space-y-2 md:col-span-2">

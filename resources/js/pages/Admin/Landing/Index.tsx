@@ -1,4 +1,4 @@
-﻿import { Head, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Image as ImageIcon, Award, GraduationCap, Plus, Trash2, Edit, BellRing, Sparkles, Tag, HelpCircle, Settings, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -147,7 +147,7 @@ return;
     };
 
     const handleDeleteSlide = (slide: Slide) => {
-        if (!confirm('Â¿EstÃ¡s seguro de eliminar este slide?')) {
+        if (!confirm('¿Estás seguro de eliminar este slide?')) {
 return;
 }
 
@@ -196,7 +196,7 @@ return;
     };
 
     const handleDeletePride = (pride: Pride) => {
-        if (!confirm(`Â¿Eliminar orgullo Sapius de ${pride.name}?`)) {
+        if (!confirm(`¿Eliminar orgullo Sapius de ${pride.name}?`)) {
 return;
 }
 
@@ -244,7 +244,7 @@ return;
     };
 
     const handleDeleteTeacher = (teacher: Teacher) => {
-        if (!confirm(`Â¿Eliminar docente ${teacher.name}?`)) {
+        if (!confirm(`¿Eliminar docente ${teacher.name}?`)) {
 return;
 }
 
@@ -267,14 +267,14 @@ return path;
         <>
             <Head title="Configuraciones de la Plataforma - Landing" />
 
-            <div className="w-full space-y-5 p-4 sm:p-6 lg:p-8">
+            <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#101E33] dark:text-neutral-100">
                             Configuraciones de Landing
                         </h1>
                         <p className="text-xs sm:text-sm text-neutral-500 mt-0.5">
-                            Personaliza los banners principales, la secciÃ³n de testimonios de Orgullo Sapius, los perfiles docentes y el Mini-Test vocacional.
+                            Personaliza los banners principales, la sección de testimonios de Orgullo Sapius, los perfiles docentes y el Mini-Test vocacional.
                         </p>
                     </div>
                     <Button
@@ -352,7 +352,7 @@ return path;
                                     Banners del Slider Principal
                                 </h3>
                                 <p className="text-xs sm:text-sm text-neutral-500">
-                                    ImÃ¡genes promocionales rotatorias mostradas en la cabecera del portal.
+                                    Imágenes promocionales rotatorias mostradas en la cabecera del portal.
                                 </p>
                             </div>
                             <Button
@@ -410,7 +410,7 @@ return path;
                                         Bandeja de Solicitudes "Quiero ser parte de Orgullo Sapius"
                                     </CardTitle>
                                     <CardDescription className="text-xs">
-                                        Revisa los testimonios enviados desde la landing pÃºblica y publÃ­calos con un clic.
+                                        Revisa los testimonios enviados desde la landing pública y publícalos con un clic.
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -421,7 +421,7 @@ return path;
                                                     <div className="font-bold text-sm">{sub.name}</div>
                                                     <div className="text-xs text-[#FF6B52] font-semibold">{sub.headline}</div>
                                                     {(sub.email || sub.phone) && (
-                                                        <div className="text-[11px] text-neutral-400">{[sub.email, sub.phone].filter(Boolean).join(' â€¢ ')}</div>
+                                                        <div className="text-[11px] text-neutral-400">{[sub.email, sub.phone].filter(Boolean).join(' • ')}</div>
                                                     )}
                                                 </div>
                                                 <Badge variant={sub.status === 'approved' ? 'default' : 'secondary'} className="text-[10px]">
@@ -453,7 +453,7 @@ return path;
                                                     variant="ghost"
                                                     className="h-8 text-red-600 hover:text-red-700 text-xs"
                                                     onClick={() => {
-                                                        if (confirm('Â¿Eliminar esta solicitud?')) {
+                                                        if (confirm('¿Eliminar esta solicitud?')) {
                                                             router.delete(`/admin/configuraciones/pride-submissions/${sub.id}`, { preserveScroll: true });
                                                         }
                                                     }}
@@ -473,7 +473,7 @@ return path;
                                     Testimonios Orgullo Sapius
                                 </h3>
                                 <p className="text-xs sm:text-sm text-neutral-500">
-                                    Alumnos admitidos y casos de Ã©xito compartidos con la comunidad.
+                                    Alumnos admitidos y casos de éxito compartidos con la comunidad.
                                 </p>
                             </div>
                             <Button
@@ -540,7 +540,7 @@ return path;
                                     Docentes y Profesores
                                 </h3>
                                 <p className="text-xs sm:text-sm text-neutral-500">
-                                    Especialistas mÃ©dicos y profesores destacados en la plataforma.
+                                    Especialistas médicos y profesores destacados en la plataforma.
                                 </p>
                             </div>
                             <Button
@@ -615,7 +615,7 @@ return path;
                     <DialogHeader>
                         <DialogTitle>Subir Banner Principal</DialogTitle>
                         <DialogDescription>
-                            Selecciona una imagen para agregar al slider de la pÃ¡gina de inicio.
+                            Selecciona una imagen para agregar al slider de la página de inicio.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleUploadSlide} className="space-y-4">
@@ -648,7 +648,7 @@ return path;
                     <DialogHeader>
                         <DialogTitle>{editingPride ? 'Editar Orgullo Sapius' : 'Agregar Orgullo Sapius'}</DialogTitle>
                         <DialogDescription>
-                            Registra un alumno destacado o testimonio de admisiÃ³n.
+                            Registra un alumno destacado o testimonio de admisión.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleSubmitPride} className="space-y-4">
@@ -659,7 +659,7 @@ return path;
                                 value={prideForm.name}
                                 onChange={(e) => setPrideForm({ ...prideForm, name: e.target.value })}
                                 required
-                                placeholder="Ej. Dra. MarÃ­a PÃ©rez"
+                                placeholder="Ej. Dra. María Pérez"
                                 className="mt-1"
                             />
                         </div>
@@ -715,7 +715,7 @@ return path;
                     <DialogHeader>
                         <DialogTitle>{editingTeacher ? 'Editar Docente' : 'Agregar Docente'}</DialogTitle>
                         <DialogDescription>
-                            Gestiona el perfil de los docentes mostrados pÃºblicamente.
+                            Gestiona el perfil de los docentes mostrados públicamente.
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleSubmitTeacher} className="space-y-4">
@@ -731,7 +731,7 @@ return path;
                             />
                         </div>
                         <div>
-                            <Label htmlFor="teacherDescription">DescripciÃ³n / BiografÃ­a</Label>
+                            <Label htmlFor="teacherDescription">Descripción / Biografía</Label>
                             <Textarea
                                 id="teacherDescription"
                                 value={teacherForm.description}

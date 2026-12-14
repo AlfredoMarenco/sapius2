@@ -1,4 +1,4 @@
-﻿import AppLayout from '@/layouts/app-layout';
+import AppLayout from '@/layouts/app-layout';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
 import {
@@ -109,7 +109,7 @@ export default function Detail({
             screen: 'Detalle de Curso',
             screenType: 'course_detail',
             course: scheduled?.title || null,
-            resource: is_guia ? 'GuÃ­a PDF' : null,
+            resource: is_guia ? 'Guía PDF' : null,
         },
     });
 
@@ -120,7 +120,7 @@ export default function Detail({
             <Watermark />
 
             <div
-                className={`w-full space-y-8 p-4 sm:p-6 lg:p-8 select-none ${isBlurred ? 'blur-xl pointer-events-none' : ''}`}
+                className={`space-y-8 p-6 w-full select-none ${isBlurred ? 'blur-xl pointer-events-none' : ''}`}
                 onContextMenu={(e) => e.preventDefault()}
             >
                 {/* Back button & Self-tracking links */}
@@ -168,11 +168,11 @@ export default function Detail({
                                     </Badge>
                                 )}
                                 <Badge variant="outline" className={scheduled.is_asynchronous ? 'border-amber-300/40 bg-amber-500/20 text-amber-100' : 'border-sky-300/40 bg-sky-500/20 text-sky-100'}>
-                                    {scheduled.is_asynchronous ? 'Modalidad AsincrÃ³nica' : 'AsesorÃ­as Zoom en vivo'}
+                                    {scheduled.is_asynchronous ? 'Modalidad Asincrónica' : 'Asesorías Zoom en vivo'}
                                 </Badge>
                                 {scheduled.includes_physical_material && (
                                     <Badge variant="outline" className="border-teal-300/40 bg-teal-500/20 text-teal-100">
-                                        Material fÃ­sico incluido
+                                        Material físico incluido
                                     </Badge>
                                 )}
                             </div>
@@ -188,14 +188,14 @@ export default function Detail({
                             <div className="flex items-center gap-4 text-xs text-blue-200/70 pt-2">
                                 <span>Instructor: <strong>{scheduled.instructor}</strong></span>
                                 {scheduled.start_date && (
-                                    <span>â€¢ Inicio: {scheduled.start_date}</span>
+                                    <span>• Inicio: {scheduled.start_date}</span>
                                 )}
                             </div>
                             {scheduled.includes_physical_material && (
                                 <div className="pt-2">
                                     <Button asChild size="sm" className="bg-teal-500 hover:bg-teal-600 text-white font-semibold">
                                         <Link href="/alumno/envios">
-                                            Programar o ver envÃ­o de material
+                                            Programar o ver envío de material
                                         </Link>
                                     </Button>
                                 </div>
@@ -221,19 +221,19 @@ export default function Detail({
                         ) : (
                             <div className="bg-white/10 backdrop-blur-md border border-white/10 rounded-xl p-6 text-white space-y-4">
                                 <div className="flex items-center gap-2 text-blue-200 text-xs font-semibold uppercase tracking-wider">
-                                    <BookOpen className="w-4 h-4" /> GuÃ­a Digital Sapius
+                                    <BookOpen className="w-4 h-4" /> Guía Digital Sapius
                                 </div>
                                 <p className="text-sm text-blue-100/90">
-                                    Accede a tu guÃ­a oficial protegida directamente desde el visor de la plataforma.
+                                    Accede a tu guía oficial protegida directamente desde el visor de la plataforma.
                                 </p>
                                 {guia ? (
                                     <Button asChild className="w-full bg-blue-600 hover:bg-blue-500 text-white">
                                         <Link href={guia.viewer_url}>
-                                            <FileText className="w-4 h-4 mr-2" /> Abrir GuÃ­a de Estudio
+                                            <FileText className="w-4 h-4 mr-2" /> Abrir Guía de Estudio
                                         </Link>
                                     </Button>
                                 ) : (
-                                    <p className="text-xs text-amber-300">Archivo de guÃ­a pendiente de publicaciÃ³n.</p>
+                                    <p className="text-xs text-amber-300">Archivo de guía pendiente de publicación.</p>
                                 )}
                             </div>
                         )}
@@ -267,7 +267,7 @@ export default function Detail({
                                             )}
                                         </div>
                                         <p className="mt-0.5 text-xs text-neutral-500">
-                                            {zc.scheduled_date_formatted} â€¢ {zc.scheduled_time_formatted} - {zc.ends_time_formatted}
+                                            {zc.scheduled_date_formatted} • {zc.scheduled_time_formatted} - {zc.ends_time_formatted}
                                         </p>
                                     </div>
                                     <Button asChild size="sm" className="shrink-0 bg-blue-600 text-xs text-white hover:bg-blue-700">
@@ -279,28 +279,28 @@ export default function Detail({
                     </Card>
                 )}
 
-                {/* GuÃ­a viewer callout when Guias category */}
+                {/* Guía viewer callout when Guias category */}
                 {is_guia ? (
                     <Card className="p-8 border-blue-200/80 bg-blue-50/30">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="space-y-1">
                                 <h2 className="text-xl font-bold text-neutral-900 flex items-center gap-2">
                                     <BookOpen className="w-5 h-5 text-blue-600" />
-                                    Material de Estudio (GuÃ­a)
+                                    Material de Estudio (Guía)
                                 </h2>
                                 <p className="text-sm text-neutral-600">
-                                    Visualiza tu guÃ­a en nuestro lector seguro en lÃ­nea.
+                                    Visualiza tu guía en nuestro lector seguro en línea.
                                 </p>
                             </div>
                             {guia ? (
                                 <Button asChild className="bg-blue-600 hover:bg-blue-700 text-white">
                                     <Link href={guia.viewer_url}>
-                                        Abrir GuÃ­a Digital
+                                        Abrir Guía Digital
                                     </Link>
                                 </Button>
                             ) : (
                                 <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">
-                                    GuÃ­a no cargada aÃºn
+                                    Guía no cargada aún
                                 </Badge>
                             )}
                         </div>
@@ -313,13 +313,13 @@ export default function Detail({
                                 Contenido del Curso
                             </h2>
                             <p className="text-sm text-neutral-500">
-                                Explora los mÃ³dulos y clases disponibles para tu preparaciÃ³n
+                                Explora los módulos y clases disponibles para tu preparación
                             </p>
                         </div>
 
                         {modules.length === 0 ? (
                             <Card className="p-8 text-center text-neutral-500">
-                                No hay mÃ³dulos programados para este curso por el momento.
+                                No hay módulos programados para este curso por el momento.
                             </Card>
                         ) : (
                             <div className="space-y-4">
@@ -352,7 +352,7 @@ export default function Detail({
                                                         </div>
                                                         <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-500 mt-0.5">
                                                             <span>{modulo.completed_lessons} de {modulo.total_lessons} completadas</span>
-                                                            <span>â€¢</span>
+                                                            <span>•</span>
                                                             <span className="text-blue-600 dark:text-blue-400 font-medium">{modulo.progress}% avance</span>
                                                             {modulo.opens_at && (
                                                                 <span className="text-neutral-400">({modulo.opens_at} - {modulo.closes_at || 'Abierto'})</span>
@@ -373,7 +373,7 @@ export default function Detail({
                                                                 <div className="flex items-center gap-3">
                                                                     <BookOpen className="w-5 h-5 text-indigo-600 shrink-0" />
                                                                     <span className="text-sm font-semibold text-indigo-950">
-                                                                        Abrir contenido y evaluaciones del mÃ³dulo
+                                                                        Abrir contenido y evaluaciones del módulo
                                                                     </span>
                                                                 </div>
                                                                 <ChevronRight className="w-4 h-4 text-indigo-600" />
@@ -383,7 +383,7 @@ export default function Detail({
                                                                 <div className="flex items-center gap-3">
                                                                     <Lock className="w-4 h-4 shrink-0" />
                                                                     <span className="text-sm font-medium">
-                                                                        Contenido del mÃ³dulo bloqueado {modulo.opens_at ? `(Abre: ${modulo.opens_at})` : ''}
+                                                                        Contenido del módulo bloqueado {modulo.opens_at ? `(Abre: ${modulo.opens_at})` : ''}
                                                                     </span>
                                                                 </div>
                                                             </div>
@@ -393,7 +393,7 @@ export default function Detail({
 
                                                 {modulo.lessons.length === 0 && !modulo.has_direct_content ? (
                                                     <p className="text-sm text-neutral-400 italic py-2">
-                                                        PrÃ³ximamente se publicarÃ¡n las clases de este mÃ³dulo.
+                                                        Próximamente se publicarán las clases de este módulo.
                                                     </p>
                                                 ) : (
                                                     <div className="space-y-2 mt-2">

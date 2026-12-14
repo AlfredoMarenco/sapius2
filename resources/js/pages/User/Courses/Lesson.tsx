@@ -1,4 +1,4 @@
-﻿import AppLayout from '@/layouts/app-layout';
+import AppLayout from '@/layouts/app-layout';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -105,12 +105,12 @@ export default function Lesson({
         enabled: true,
         watermarkText: userEmail,
         context: {
-            screen: 'LecciÃ³n de Curso',
+            screen: 'Lección de Curso',
             screenType: 'lesson',
             course: scheduled?.title || null,
             resource: lesson?.title || null,
             locationDetail: protectedViewer?.title
-                ? `${protectedViewer.title}${pdfNumPages > 0 ? ` (PÃ¡gina ${pdfPage}/${pdfNumPages})` : ''}`
+                ? `${protectedViewer.title}${pdfNumPages > 0 ? ` (Página ${pdfPage}/${pdfNumPages})` : ''}`
                 : null,
         },
     });
@@ -182,7 +182,7 @@ export default function Lesson({
             <Watermark />
 
             <div
-                className={`p-0 sm:p-4 lg:p-6 w-full select-none ${
+                className={`p-0 sm:p-4 lg:p-6 w-full max-w-[1600px] mx-auto select-none ${
                     isBlurred ? 'blur-xl pointer-events-none' : ''
                 }`}
                 onContextMenu={(e) => e.preventDefault()}
@@ -211,7 +211,7 @@ export default function Lesson({
                 </div>
 
                 <div className="flex flex-col lg:flex-row gap-6">
-                    {/* Panel Izquierdo: Contenido de la LecciÃ³n (70%) */}
+                    {/* Panel Izquierdo: Contenido de la Lección (70%) */}
                     <div className="flex-1 min-w-0 space-y-6">
                         {lesson.zoom_classes && lesson.zoom_classes.length > 0 && (
                             <Card className="border-blue-200 bg-blue-50/60 p-4 dark:border-blue-900/50 dark:bg-blue-950/20">
@@ -234,7 +234,7 @@ export default function Lesson({
                                                         )}
                                                     </div>
                                                     <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                                                        Clase en vivo Zoom: {zc.scheduled_date_formatted} â€¢ {zc.scheduled_time_formatted} - {zc.ends_time_formatted}
+                                                        Clase en vivo Zoom: {zc.scheduled_date_formatted} • {zc.scheduled_time_formatted} - {zc.ends_time_formatted}
                                                     </p>
                                                 </div>
                                             </div>
@@ -277,7 +277,7 @@ export default function Lesson({
                             <div className="aspect-video w-full rounded-xl overflow-hidden bg-gradient-to-br from-blue-900 to-indigo-900 shadow-md flex flex-col items-center justify-center text-white p-6 text-center">
                                 <BookOpen className="w-16 h-16 text-blue-300/50 mb-4" />
                                 <h2 className="text-2xl font-bold">{lesson.title}</h2>
-                                <p className="text-blue-200 mt-2">Esta lecciÃ³n no contiene contenido en video.</p>
+                                <p className="text-blue-200 mt-2">Esta lección no contiene contenido en video.</p>
                             </div>
                         )}
 
@@ -332,7 +332,7 @@ export default function Lesson({
                                 {lesson.quizzes?.length > 0 && (
                                     <TabsTrigger value="quizzes" className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-purple-600 data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-900 dark:data-[state=active]:text-purple-400">
                                         <BrainCircuit className="w-4 h-4 mr-2 hidden sm:block" />
-                                        ExÃ¡menes <Badge variant="secondary" className="ml-1 sm:ml-2 bg-slate-200 dark:bg-slate-700 text-xs px-1.5 py-0">{lesson.quizzes.length}</Badge>
+                                        Exámenes <Badge variant="secondary" className="ml-1 sm:ml-2 bg-slate-200 dark:bg-slate-700 text-xs px-1.5 py-0">{lesson.quizzes.length}</Badge>
                                     </TabsTrigger>
                                 )}
                                 {lesson.has_homework_feature && (
@@ -383,7 +383,7 @@ export default function Lesson({
                                                         </div>
                                                         <div className="min-w-0">
                                                             <span className="font-semibold text-sm text-neutral-800 block truncate">
-                                                                Documento PDF de la LecciÃ³n
+                                                                Documento PDF de la Lección
                                                             </span>
                                                             <span className="text-xs text-neutral-500">Visor protegido (solo lectura)</span>
                                                         </div>
@@ -395,7 +395,7 @@ export default function Lesson({
                                                         className="shrink-0 bg-white"
                                                         onClick={() =>
                                                             openProtectedPreview(
-                                                                'Documento PDF de la LecciÃ³n',
+                                                                'Documento PDF de la Lección',
                                                                 buildMediaStreamUrl(lesson.archivo_pdf!),
                                                                 lesson.archivo_pdf!,
                                                                 'archivo_pdf',
@@ -435,7 +435,7 @@ export default function Lesson({
                                                                     {fileTitle}
                                                                 </span>
                                                                 {!isLink && !isDownloadable && (
-                                                                    <span className="text-[11px] text-neutral-500">Solo visualizaciÃ³n protegida</span>
+                                                                    <span className="text-[11px] text-neutral-500">Solo visualización protegida</span>
                                                                 )}
                                                             </div>
                                                         </div>
@@ -506,9 +506,9 @@ export default function Lesson({
                                                     buttonLabel = 'Continuar Examen';
                                                 } else if (attemptsExhausted) {
                                                     if (feedbackInProgress) {
-                                                        buttonLabel = 'Continuar RetroalimentaciÃ³n';
+                                                        buttonLabel = 'Continuar Retroalimentación';
                                                     } else if (feedbackAvailable) {
-                                                        buttonLabel = 'Ver Resultados y RetroalimentaciÃ³n';
+                                                        buttonLabel = 'Ver Resultados y Retroalimentación';
                                                     } else {
                                                         buttonLabel = 'Ver Resultados';
                                                     }
@@ -527,7 +527,7 @@ export default function Lesson({
                                                             </h4>
                                                             <p className="text-xs text-neutral-500 mt-1">
                                                                 {quiz.questions_count ?? quiz.questions?.length ?? 0} preguntas preparadas
-                                                                {attemptsCount > 0 && ` Â· ${attemptsCount}/${attemptsAllowed} intentos`}
+                                                                {attemptsCount > 0 && ` · ${attemptsCount}/${attemptsAllowed} intentos`}
                                                             </p>
                                                             {(hasActiveAttempt || attemptsCount > 0 || feedbackAvailable || feedbackConsumed) && (
                                                                 <div className="flex flex-wrap gap-2 mt-2">
@@ -538,20 +538,20 @@ export default function Lesson({
                                                                     )}
                                                                     {attemptsCount > 0 && (
                                                                         <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-                                                                            Finalizado Â· {Number(quiz.latest_score ?? 0).toFixed(1)} pts
+                                                                            Finalizado · {Number(quiz.latest_score ?? 0).toFixed(1)} pts
                                                                         </Badge>
                                                                     )}
                                                                     {feedbackInProgress ? (
                                                                         <Badge className="bg-indigo-100 text-indigo-800 hover:bg-indigo-100 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800">
-                                                                            RetroalimentaciÃ³n en curso
+                                                                            Retroalimentación en curso
                                                                         </Badge>
                                                                     ) : feedbackAvailable ? (
                                                                         <Badge className="bg-purple-100 text-purple-800 hover:bg-purple-100 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800">
-                                                                            RetroalimentaciÃ³n disponible
+                                                                            Retroalimentación disponible
                                                                         </Badge>
                                                                     ) : feedbackConsumed ? (
                                                                         <Badge variant="outline" className="text-neutral-600 border-neutral-300 dark:text-neutral-400 dark:border-neutral-700">
-                                                                            RetroalimentaciÃ³n vista
+                                                                            Retroalimentación vista
                                                                         </Badge>
                                                                     ) : null}
                                                                 </div>
@@ -591,7 +591,7 @@ export default function Lesson({
                                                 <BookOpen className="w-5 h-5 text-amber-600" />
                                                 PDFs Interactivos
                                             </CardTitle>
-                                            <CardDescription>Resuelve los ejercicios directamente en lÃ­nea</CardDescription>
+                                            <CardDescription>Resuelve los ejercicios directamente en línea</CardDescription>
                                         </CardHeader>
                                         <CardContent className="space-y-4">
                                             {lesson.interactive_pdfs.map((pdf) => (
@@ -649,12 +649,12 @@ export default function Lesson({
                                                                 <FileCheck className="w-5 h-5" /> Tarea enviada correctamente.
                                                                 {Boolean(lesson.homework.is_late) && (
                                                                     <Badge variant="outline" className="text-amber-700 border-amber-300 bg-amber-50">
-                                                                        Entrega tardÃ­a
+                                                                        Entrega tardía
                                                                     </Badge>
                                                                 )}
                                                             </div>
                                                             <div className="text-sm text-neutral-500">
-                                                                Fecha de envÃ­o: {new Date(lesson.homework.created_at).toLocaleDateString()}
+                                                                Fecha de envío: {new Date(lesson.homework.created_at).toLocaleDateString()}
                                                             </div>
                                                         </div>
                                                     ) : (
@@ -706,7 +706,7 @@ export default function Lesson({
                                         <AccordionItem value={`module-${modulo.id}`} key={modulo.id} className="border-b-0">
                                             <AccordionTrigger className="px-4 py-3 hover:bg-neutral-50 dark:hover:bg-neutral-800/50 text-sm font-semibold text-left">
                                                 <div className="flex flex-col gap-0.5">
-                                                    <span className="text-xs text-neutral-500 font-medium">MÃ³dulo {i + 1}</span>
+                                                    <span className="text-xs text-neutral-500 font-medium">Módulo {i + 1}</span>
                                                     <span>{modulo.title}</span>
                                                 </div>
                                             </AccordionTrigger>
@@ -724,13 +724,13 @@ export default function Lesson({
                                                             >
                                                                 <BookOpen className="w-4 h-4 mt-0.5 text-indigo-600 shrink-0" />
                                                                 <span className="font-medium text-indigo-900 dark:text-indigo-200">
-                                                                    Contenido / EvaluaciÃ³n del MÃ³dulo
+                                                                    Contenido / Evaluación del Módulo
                                                                 </span>
                                                             </Link>
                                                         ) : (
                                                             <div className="flex items-start gap-3 p-3 text-sm text-neutral-400 cursor-not-allowed">
                                                                 <Lock className="w-4 h-4 mt-0.5 shrink-0" />
-                                                                <span>Contenido del mÃ³dulo (Bloqueado)</span>
+                                                                <span>Contenido del módulo (Bloqueado)</span>
                                                             </div>
                                                         )
                                                     )}
@@ -775,7 +775,7 @@ export default function Lesson({
                                                         );
                                                     })}
                                                     {(!modulo.lessons || modulo.lessons.length === 0) && !modulo.has_direct_content && (
-                                                        <div className="p-3 text-xs text-neutral-400 italic">No hay lecciones en este mÃ³dulo.</div>
+                                                        <div className="p-3 text-xs text-neutral-400 italic">No hay lecciones en este módulo.</div>
                                                     )}
                                                 </div>
                                             </AccordionContent>

@@ -1,4 +1,4 @@
-﻿import AppLayout from '@/layouts/app-layout';
+import AppLayout from '@/layouts/app-layout';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Star, MessageSquare, Send, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -46,19 +46,19 @@ export default function Opinion({ reviews = [] }: OpinionProps) {
         });
     };
 
-    const bannerMessage = flash?.success || (sentSuccess ? 'Â¡Gracias por tu opiniÃ³n! Tu testimonio ha sido enviado correctamente.' : null);
+    const bannerMessage = flash?.success || (sentSuccess ? '¡Gracias por tu opinión! Tu testimonio ha sido enviado correctamente.' : null);
 
     return (
         <>
-            <Head title="Tu OpiniÃ³n Nos Importa" />
+            <Head title="Tu Opinión Nos Importa" />
 
-            <div className="w-full py-6 px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="py-8 px-4 sm:px-6 lg:px-8 w-full space-y-8">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">
-                        Tu OpiniÃ³n es Muy Valiosa
+                        Tu Opinión es Muy Valiosa
                     </h1>
                     <p className="text-neutral-500 text-sm mt-1">
-                        Comparte tu experiencia de estudio en Sapius para ayudarnos a mejorar dÃ­a a dÃ­a.
+                        Comparte tu experiencia de estudio en Sapius para ayudarnos a mejorar día a día.
                     </p>
                 </div>
 
@@ -93,7 +93,7 @@ export default function Opinion({ reviews = [] }: OpinionProps) {
 
                                     {/* Star Rating */}
                                     <div className="space-y-1.5">
-                                        <Label>CalificaciÃ³n (Estrellas)</Label>
+                                        <Label>Calificación (Estrellas)</Label>
                                         <div className="flex items-center gap-1">
                                             {[1, 2, 3, 4, 5].map((star) => (
                                                 <button
@@ -116,13 +116,13 @@ export default function Opinion({ reviews = [] }: OpinionProps) {
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="comment">Tu Comentario o ReseÃ±a (MÃ­nimo 50 caracteres)</Label>
+                                        <Label htmlFor="comment">Tu Comentario o Reseña (Mínimo 50 caracteres)</Label>
                                         <Textarea
                                             id="comment"
                                             rows={5}
                                             value={data.comment}
                                             onChange={e => setData('comment', e.target.value)}
-                                            placeholder="Â¿QuÃ© te parecieron los simuladores, las clases y las explicaciones? CuÃ©ntanos..."
+                                            placeholder="¿Qué te parecieron los simuladores, las clases y las explicaciones? Cuéntanos..."
                                             required
                                         />
                                         {errors.comment && <p className="text-xs text-red-500">{errors.comment}</p>}
@@ -134,7 +134,7 @@ export default function Opinion({ reviews = [] }: OpinionProps) {
                                         className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium"
                                     >
                                         <Send className="w-4 h-4 mr-2" />
-                                        {processing ? 'Enviando...' : 'Publicar mi opiniÃ³n'}
+                                        {processing ? 'Enviando...' : 'Publicar mi opinión'}
                                     </Button>
                                 </CardContent>
                             </form>
@@ -144,12 +144,12 @@ export default function Opinion({ reviews = [] }: OpinionProps) {
                     {/* Previous reviews */}
                     <div className="md:col-span-6 space-y-4">
                         <h2 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
-                            Tus ReseÃ±as Enviadas
+                            Tus Reseñas Enviadas
                         </h2>
 
                         {reviews.length === 0 ? (
                             <Card className="p-8 text-center text-neutral-400">
-                                AÃºn no has enviado ninguna reseÃ±a. Â¡Nos encantarÃ­a conocer tu experiencia!
+                                Aún no has enviado ninguna reseña. ¡Nos encantaría conocer tu experiencia!
                             </Card>
                         ) : (
                             reviews.map((rev) => (
@@ -186,7 +186,7 @@ export default function Opinion({ reviews = [] }: OpinionProps) {
 Opinion.layout = (page: any) => (
     <AppLayout breadcrumbs={[
         { title: 'Panel de Alumno', href: '/alumno' },
-        { title: 'Tu OpiniÃ³n', href: '#' },
+        { title: 'Tu Opinión', href: '#' },
     ]}>
         {page}
     </AppLayout>
