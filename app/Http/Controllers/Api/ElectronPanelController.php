@@ -748,31 +748,41 @@ class ElectronPanelController extends Controller
             }
         }
 
-        $preguntas = Pregunta::with(['GrupoPreguntas' => function ($q) use ($prueba_id) {
-            $q->select('id', 'prueba_id', 'slug', 'pregunta', 'imagen', 'activo')
-                ->with(['Respuestas' => function ($q1) {
-                    $q1->select('id', 'pregunta_id', 'respuesta', 'activo')
-                        ->where('activo', 'si');
-                }])
-                ->where('prueba_id', $prueba_id);
-        }])
-            ->where('activo', 'si')
-            ->where('prueba_id', $prueba_id)
-            ->select('slug')
-            ->inRandomOrder($user->id)
-            ->groupBy('slug')
-            ->paginate(1);
+        $preventBacktrack = (bool) ($prueba->prevent_backtrack ?? false);
+        $minAllowedPage = $preventBacktrack ? max(1, (int) ($examen->current_group_index ?? 0) + 1) : 1;
+        $requestedPage = max(1, (int) $request->input('page', $minAllowedPage));
+        $effectivePage = $requestedPage;
 
-        $preguntas->getCollection()->each(function ($mainPreg) {
-            if ($mainPreg->GrupoPreguntas) {
-                $mainPreg->GrupoPreguntas->each(function ($gp) {
-                    $gp->makeHidden(['score', 'opciones']);
-                    if ($gp->Respuestas) {
-                        $gp->Respuestas->each->makeHidden(['correcto']);
-                    }
-                });
+        if ($preventBacktrack) {
+            if ($requestedPage < $minAllowedPage) {
+                $effectivePage = $minAllowedPage;
+            } elseif ($requestedPage > $minAllowedPage + 1) {
+                $effectivePage = $minAllowedPage + 1;
             }
-        });
+        }
+
+        // Obtener slugs ordenados determinísticamente para poder validar qué preguntas pertenecen a $minAllowedPage
+        $currentAllowedQuestionIds = null;
+        if ($preventBacktrack && $minAllowedPage > 1) {
+            $currentPageSlug = Pregunta::where('activo', 'si')
+                ->where('prueba_id', $prueba_id)
+                ->select('slug')
+                ->inRandomOrder($user->id)
+                ->groupBy('slug')
+                ->skip($minAllowedPage - 1)
+                ->take(1)
+                ->value('slug');
+
+            if ($currentPageSlug !== null) {
+                $currentAllowedQuestionIds = Pregunta::where('prueba_id', $prueba_id)
+                    ->where('activo', 'si')
+                    ->where('slug', $currentPageSlug)
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->flip()
+                    ->all();
+            }
+        }
 
         $respuestasMap = [];
         if ($examen->respuestas_json != null) {
@@ -796,6 +806,10 @@ class ElectronPanelController extends Controller
                 foreach ($decodedInput as $item1) {
                     $itemObj = is_array($item1) ? (object) $item1 : $item1;
                     if (is_object($itemObj) && isset($itemObj->name)) {
+                        $qId = (int) $itemObj->name;
+                        if ($currentAllowedQuestionIds !== null && ! isset($currentAllowedQuestionIds[$qId])) {
+                            continue;
+                        }
                         $respuestasMap[(string) $itemObj->name] = (object) [
                             'name' => $itemObj->name,
                             'value' => $itemObj->value ?? null,
@@ -806,6 +820,37 @@ class ElectronPanelController extends Controller
                 $examen->respuestas_json = $respuestas->toJson();
                 $examen->save();
             }
+        }
+
+        $preguntas = Pregunta::with(['GrupoPreguntas' => function ($q) use ($prueba_id) {
+            $q->select('id', 'prueba_id', 'slug', 'pregunta', 'imagen', 'activo')
+                ->with(['Respuestas' => function ($q1) {
+                    $q1->select('id', 'pregunta_id', 'respuesta', 'activo')
+                        ->where('activo', 'si');
+                }])
+                ->where('prueba_id', $prueba_id);
+        }])
+            ->where('activo', 'si')
+            ->where('prueba_id', $prueba_id)
+            ->select('slug')
+            ->inRandomOrder($user->id)
+            ->groupBy('slug')
+            ->paginate(1, ['*'], 'page', $effectivePage);
+
+        $preguntas->getCollection()->each(function ($mainPreg) {
+            if ($mainPreg->GrupoPreguntas) {
+                $mainPreg->GrupoPreguntas->each(function ($gp) {
+                    $gp->makeHidden(['score', 'opciones']);
+                    if ($gp->Respuestas) {
+                        $gp->Respuestas->each->makeHidden(['correcto']);
+                    }
+                });
+            }
+        });
+
+        if ($preventBacktrack && $effectivePage > $minAllowedPage && Schema::hasColumn('examenes', 'current_group_index')) {
+            $examen->current_group_index = min(max(0, $effectivePage - 1), max(0, $preguntas->lastPage() - 1));
+            $examen->save();
         }
 
         $respuestas = collect(array_values($respuestasMap));
@@ -836,6 +881,8 @@ class ElectronPanelController extends Controller
                 'respuestas_guardadas' => $respuestas,
                 'preguntasAll' => $preguntasAll,
                 'final' => $final,
+                'prevent_backtrack' => $preventBacktrack,
+                'current_locked_page' => $preventBacktrack ? max(1, (int) ($examen->current_group_index ?? 0) + 1) : 1,
             ],
         ]);
     }
@@ -1042,42 +1089,56 @@ class ElectronPanelController extends Controller
         $correctasPorPregunta = $respuestas_db->keyBy('pregunta_id');
         $usuarioPorPregunta = $respuestas->keyBy('name');
 
+        $rawScope = (string) ($examen->Prueba?->feedback_scope ?? 'incorrect_only');
+        $feedbackScope = in_array($rawScope, ['incorrect_only', 'all', 'correct_only', 'none'], true)
+            ? $rawScope
+            : 'incorrect_only';
+
         $feedback = [];
 
-        // Incluir tanto las respuestas correctas como incorrectas
-        $respuestas->each(function ($r) use ($correctasPorId, $correctasPorPregunta, &$feedback) {
-            $llave = $r->name.'-'.$r->value;
-            if ($correctasPorId->has($llave)) {
-                $feedback[] = [
-                    'user_answer' => $r,
-                    'correct_answer' => $correctasPorId->get($llave),
-                ];
-            } else {
-                if ($correctasPorPregunta->has($r->name)) {
-                    $feedback[] = [
-                        'user_answer' => $r,
-                        'correct_answer' => $correctasPorPregunta->get($r->name),
-                    ];
-                }
-            }
-        });
+        if ($feedbackScope !== 'none') {
+            $respuestas->each(function ($r) use ($correctasPorId, $correctasPorPregunta, $feedbackScope, &$feedback) {
+                $llave = $r->name.'-'.$r->value;
+                $isCorrect = $correctasPorId->has($llave);
 
-        // Incluir las no respondidas
-        $respuestas_db->each(function ($rdb) use ($usuarioPorPregunta, &$feedback) {
-            if (! $usuarioPorPregunta->has($rdb->pregunta_id)) {
-                $o = (object) ['name' => 0, 'value' => 0];
-                $feedback[] = [
-                    'user_answer' => $o,
-                    'correct_answer' => $rdb,
-                ];
+                if ($isCorrect) {
+                    if (in_array($feedbackScope, ['all', 'correct_only'], true)) {
+                        $feedback[] = [
+                            'user_answer' => $r,
+                            'correct_answer' => $correctasPorId->get($llave),
+                        ];
+                    }
+                } elseif (in_array($feedbackScope, ['all', 'incorrect_only'], true)) {
+                    if ($correctasPorPregunta->has($r->name)) {
+                        $feedback[] = [
+                            'user_answer' => $r,
+                            'correct_answer' => $correctasPorPregunta->get($r->name),
+                        ];
+                    }
+                }
+            });
+
+            if (in_array($feedbackScope, ['all', 'incorrect_only'], true)) {
+                $respuestas_db->each(function ($rdb) use ($usuarioPorPregunta, &$feedback) {
+                    if (! $usuarioPorPregunta->has($rdb->pregunta_id)) {
+                        $o = (object) ['name' => 0, 'value' => 0];
+                        $feedback[] = [
+                            'user_answer' => $o,
+                            'correct_answer' => $rdb,
+                        ];
+                    }
+                });
             }
-        });
+        }
 
         return response()->json([
             'success' => true,
             'data' => [
                 'examen' => $examen,
                 'feedback' => $feedback,
+                'feedback_scope' => $feedbackScope,
+                'total_preguntas' => (int) ($examen->total_preguntas ?: $respuestas_db->count()),
+                'total_correctas' => (int) ($examen->total_correctas ?? 0),
             ],
         ]);
     }

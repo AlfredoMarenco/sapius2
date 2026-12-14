@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 
 use App\Concerns\MapsLegacyAttributes;
 
-#[Fillable(['enrollment_id', 'quiz_id', 'score', 'started_at', 'finished_at', 'status', 'answers_snapshot'])]
+#[Fillable(['enrollment_id', 'quiz_id', 'score', 'started_at', 'finished_at', 'status', 'answers_snapshot', 'current_group_index'])]
 class Exam extends Model
 {
     use MapsLegacyAttributes;
@@ -30,6 +30,7 @@ class Exam extends Model
         'finished_at' => 'datetime',
         'answers_snapshot' => 'json',
         'eventos' => 'json',
+        'current_group_index' => 'integer',
     ];
 
     public function enrollment()

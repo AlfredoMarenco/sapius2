@@ -115,6 +115,7 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
             Route::get('/exams/{quiz_id}/preview', [ExamController::class, 'preview'])->name('alumno.exam.preview');
             Route::get('/exams/{quiz_id}/take/{enrollment_id}', [ExamController::class, 'take'])->name('alumno.exam.take');
             Route::post('/exams/{exam_id}/save-answer', [ExamController::class, 'saveAnswer'])->name('alumno.exam.save-answer');
+            Route::post('/exams/{exam_id}/advance', [ExamController::class, 'advanceGroup'])->name('alumno.exam.advance');
             Route::post('/exams/{exam_id}/events', [ExamController::class, 'registrarEvento'])->name('alumno.exam.events');
             Route::post('/exams/{exam_id}/finish', [ExamController::class, 'finish'])->name('alumno.exam.finish');
             Route::get('/exams/{exam_id}/feedback', [ExamController::class, 'feedback'])->name('alumno.exam.feedback');

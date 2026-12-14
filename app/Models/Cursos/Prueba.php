@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 
 class Prueba extends Model
 {
+    protected $casts = [
+        'prevent_backtrack' => 'boolean',
+    ];
+
     public function Preguntas(){
         return $this->hasMany('App\Models\Cursos\Pregunta');
     }

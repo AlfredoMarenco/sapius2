@@ -145,6 +145,8 @@ trait CreatesLegacySchema
                 $table->integer('orden')->default(1);
                 $table->string('programable')->default('no');
                 $table->string('activo')->default('si');
+                $table->string('feedback_scope', 32)->default('incorrect_only');
+                $table->boolean('prevent_backtrack')->default(false);
                 $table->timestamps();
             });
         }
@@ -189,6 +191,8 @@ trait CreatesLegacySchema
                 $table->integer('downloadable')->default(0);
                 $table->string('programable')->default('no');
                 $table->string('activo')->default('si');
+                $table->string('feedback_scope', 32)->default('incorrect_only');
+                $table->boolean('prevent_backtrack')->default(false);
                 $table->timestamps();
             });
         }
@@ -217,6 +221,8 @@ trait CreatesLegacySchema
                 $table->integer('posicion')->default(1);
                 $table->string('programable')->default('no');
                 $table->string('activo')->default('si');
+                $table->string('feedback_scope', 32)->default('incorrect_only');
+                $table->boolean('prevent_backtrack')->default(false);
                 $table->timestamps();
             });
         }
@@ -260,6 +266,7 @@ trait CreatesLegacySchema
                 $table->string('finalizado')->default('no');
                 $table->string('retro_visualizado')->default('no');
                 $table->boolean('is_late')->default(false);
+                $table->unsignedInteger('current_group_index')->default(0);
                 $table->longText('respuestas_json')->nullable();
                 $table->longText('eventos')->nullable();
                 $table->timestamps();

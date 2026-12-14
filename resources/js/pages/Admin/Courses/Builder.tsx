@@ -100,6 +100,8 @@ interface Quiz {
     passing_score: number;
     tiempo_caducidad?: string | null;
     tiempo_vigencia?: string | null;
+    feedback_scope?: 'incorrect_only' | 'all' | 'correct_only' | 'none' | null;
+    prevent_backtrack?: boolean;
     is_scheduled: boolean;
     available_at: string | null;
     expires_at: string | null;
@@ -392,6 +394,8 @@ export default function Builder({ course, routePrefix }: Props) {
         passing_score: 70,
         tiempo_caducidad: '',
         tiempo_vigencia: '',
+        feedback_scope: 'incorrect_only' as string,
+        prevent_backtrack: false as boolean,
     });
 
     const homeworkForm = useForm({
@@ -428,6 +432,8 @@ export default function Builder({ course, routePrefix }: Props) {
             passing_score: Number(qz?.passing_score ?? 70),
             tiempo_caducidad: qz?.tiempo_caducidad ? String(qz.tiempo_caducidad) : '',
             tiempo_vigencia: qz?.tiempo_vigencia ? String(qz.tiempo_vigencia) : '',
+            feedback_scope: qz?.feedback_scope || 'incorrect_only',
+            prevent_backtrack: Boolean(qz?.prevent_backtrack ?? false),
         });
 
         const hw =
@@ -1762,6 +1768,53 @@ return;
                                                                 className="h-11 rounded-xl border-orange-100 font-bold"
                                                             />
                                                         </div>
+                                                    </div>
+
+                                                    <div className="grid gap-1.5">
+                                                        <Label className="text-[10px] font-black tracking-widest text-orange-800/60 uppercase">
+                                                            Modo de Retroalimentación
+                                                        </Label>
+                                                        <Select
+                                                            value={quizForm.data.feedback_scope}
+                                                            onValueChange={(val) =>
+                                                                quizForm.setData('feedback_scope', val)
+                                                            }
+                                                        >
+                                                            <SelectTrigger className="h-11 rounded-xl border-orange-100 bg-white text-sm font-bold">
+                                                                <SelectValue placeholder="Seleccionar alcance" />
+                                                            </SelectTrigger>
+                                                            <SelectContent className="rounded-2xl border-2">
+                                                                <SelectItem value="incorrect_only" className="py-2.5 font-bold">
+                                                                    Solo incorrectas y sin responder (Clásico)
+                                                                </SelectItem>
+                                                                <SelectItem value="all" className="py-2.5 font-bold">
+                                                                    Todos los reactivos (Retroalimentación completa)
+                                                                </SelectItem>
+                                                                <SelectItem value="correct_only" className="py-2.5 font-bold">
+                                                                    Solo reactivos correctos
+                                                                </SelectItem>
+                                                                <SelectItem value="none" className="py-2.5 font-bold">
+                                                                    Sin detalle de reactivos (Solo calificación)
+                                                                </SelectItem>
+                                                            </SelectContent>
+                                                        </Select>
+                                                    </div>
+
+                                                    <div className="flex items-center justify-between gap-3 rounded-xl border border-orange-100 bg-orange-50/40 p-3.5">
+                                                        <div className="space-y-0.5">
+                                                            <Label className="text-xs font-black text-orange-950">
+                                                                Bloquear retroceso de reactivos (Modo CENEVAL)
+                                                            </Label>
+                                                            <p className="text-[11px] leading-snug text-orange-900/70">
+                                                                Una vez que el alumno avanza al siguiente reactivo, no podrá regresar ni cambiar respuestas anteriores.
+                                                            </p>
+                                                        </div>
+                                                        <Switch
+                                                            checked={Boolean(quizForm.data.prevent_backtrack)}
+                                                            onCheckedChange={(checked) =>
+                                                                quizForm.setData('prevent_backtrack', Boolean(checked))
+                                                            }
+                                                        />
                                                     </div>
 
                                                     <div className="grid gap-1.5">

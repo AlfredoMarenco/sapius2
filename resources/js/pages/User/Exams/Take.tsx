@@ -3,7 +3,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Clock, Eye, AlertTriangle, CheckCircle2, Layers } from 'lucide-react';
+import { Clock, Eye, AlertTriangle, CheckCircle2, Layers, Lock } from 'lucide-react';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
 import MathHtml from '@/components/MathHtml';
 
@@ -29,7 +29,10 @@ function resolveQuestionImageUrl(img?: string | null): string | null {
 export default function Take({ quiz, exam, questions = [], savedAnswers = [], timeLeft: initialTimeLeft }: TakeProps) {
     const { auth, course_title } = usePage<any>().props;
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
-    const [currentGroupIndex, setCurrentGroupIndex] = useState(0);
+    const preventBacktrack = Boolean(quiz?.prevent_backtrack);
+    const [currentGroupIndex, setCurrentGroupIndex] = useState(() =>
+        preventBacktrack ? Math.max(0, Number(exam?.current_group_index ?? 0)) : 0,
+    );
 
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
@@ -55,6 +58,8 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
     const [revealedQuestionIds, setRevealedQuestionIds] = useState<Record<number, boolean>>({});
     const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'answered'>('all');
     const [showConfirmModal, setShowConfirmModal] = useState(false);
+    const [showSkipWarningModal, setShowSkipWarningModal] = useState(false);
+    const [isAdvancing, setIsAdvancing] = useState(false);
 
     const answersRef = useRef<Record<number, number>>(answers);
     const isSubmittingRef = useRef(false);
@@ -249,6 +254,64 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
     const answeredCount = Object.keys(answers).length;
     const unansweredCount = Math.max(0, questions.length - answeredCount);
 
+    const advanceToNextGroup = async () => {
+        if (isAdvancing || !currentGroup) return;
+        const nextIndex = Math.min(questionGroups.length - 1, currentGroupIndex + 1);
+
+        if (!preventBacktrack) {
+            setCurrentGroupIndex(nextIndex);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+
+        setIsAdvancing(true);
+        setShowSkipWarningModal(false);
+        const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+        const currentGroupAnswers = currentGroup.questions
+            .filter((item) => answers[item.question.id] !== undefined)
+            .map((item) => ({
+                name: item.question.id,
+                value: answers[item.question.id],
+            }));
+
+        try {
+            const res = await fetch(`/alumno/exams/${exam.id}/advance`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    next_group_index: nextIndex,
+                    answers: currentGroupAnswers,
+                }),
+            });
+            const data = await res.json();
+            if (res.ok && data?.success) {
+                setCurrentGroupIndex(Number(data.current_group_index ?? nextIndex));
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        } catch (err) {
+            console.error('Error advancing group', err);
+        } finally {
+            setIsAdvancing(false);
+        }
+    };
+
+    const handleNextClick = () => {
+        if (!currentGroup) return;
+        if (preventBacktrack) {
+            const hasUnansweredInCurrent = currentGroup.questions.some(
+                (item) => answers[item.question.id] === undefined,
+            );
+            if (hasUnansweredInCurrent) {
+                setShowSkipWarningModal(true);
+                return;
+            }
+        }
+        advanceToNextGroup();
+    };
+
     if (!currentGroup) {
         return (
             <main className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600">
@@ -279,6 +342,11 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                                 <Badge variant="outline" className="text-[10px] uppercase tracking-wider border-indigo-200 text-indigo-700 bg-indigo-50">
                                     {quiz.type || 'Evaluación'}
                                 </Badge>
+                                {preventBacktrack && (
+                                    <Badge variant="outline" className="text-[10px] uppercase tracking-wider border-amber-200 text-amber-800 bg-amber-50 gap-1">
+                                        <Lock className="w-3 h-3" /> Sin retroceso
+                                    </Badge>
+                                )}
                                 <span className="text-xs text-slate-500 font-medium">
                                     {answeredCount} / {questions.length} respondidas
                                 </span>
@@ -483,26 +551,28 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                             })}
 
                             <div className="flex justify-between pt-2">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        setCurrentGroupIndex((prev) => Math.max(0, prev - 1));
-                                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                                    }}
-                                    disabled={currentGroupIndex === 0}
-                                >
-                                    Anterior
-                                </Button>
+                                {!preventBacktrack ? (
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => {
+                                            setCurrentGroupIndex((prev) => Math.max(0, prev - 1));
+                                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                                        }}
+                                        disabled={currentGroupIndex === 0}
+                                    >
+                                        Anterior
+                                    </Button>
+                                ) : (
+                                    <div />
+                                )}
                                 {currentGroupIndex < questionGroups.length - 1 ? (
                                     <Button
                                         variant="default"
+                                        disabled={isAdvancing}
                                         className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                                        onClick={() => {
-                                            setCurrentGroupIndex((prev) => Math.min(questionGroups.length - 1, prev + 1));
-                                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                                        }}
+                                        onClick={handleNextClick}
                                     >
-                                        Siguiente
+                                        {isAdvancing ? 'Avanzando...' : 'Siguiente'}
                                     </Button>
                                 ) : (
                                     <Button
@@ -587,12 +657,20 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                                                         <button
                                                             key={grp.slug}
                                                             type="button"
+                                                            disabled={preventBacktrack}
                                                             onClick={() => {
+                                                                if (preventBacktrack) return;
                                                                 setCurrentGroupIndex(gIdx);
                                                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                                                             }}
-                                                            className={`min-w-[40px] h-10 px-2.5 rounded-lg flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
+                                                            className={`min-w-[40px] h-10 px-2.5 rounded-lg flex items-center justify-center text-xs font-bold transition-all ${
+                                                                preventBacktrack ? 'cursor-default' : 'cursor-pointer'
+                                                            } ${
                                                                 isCurrent ? 'ring-2 ring-[#ed6a5a] ring-offset-1' : ''
+                                                            } ${
+                                                                preventBacktrack && gIdx < currentGroupIndex
+                                                                    ? 'opacity-60'
+                                                                    : ''
                                                             } ${
                                                                 isAnswered
                                                                     ? 'bg-[#002146] text-white hover:bg-[#002146]/90'
@@ -624,7 +702,9 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                                                                 <button
                                                                     key={item.question.id}
                                                                     type="button"
+                                                                    disabled={preventBacktrack}
                                                                     onClick={() => {
+                                                                        if (preventBacktrack) return;
                                                                         setCurrentGroupIndex(gIdx);
                                                                         setTimeout(() => {
                                                                             document
@@ -632,7 +712,9 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
                                                                                 ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                                                                         }, 60);
                                                                     }}
-                                                                    className={`min-w-[42px] h-8 px-2 rounded-md flex items-center justify-center text-xs font-bold transition-colors cursor-pointer ${
+                                                                    className={`min-w-[42px] h-8 px-2 rounded-md flex items-center justify-center text-xs font-bold transition-colors ${
+                                                                        preventBacktrack ? 'cursor-default' : 'cursor-pointer'
+                                                                    } ${
                                                                         isSubAnswered
                                                                             ? 'bg-[#002146] text-white hover:bg-[#002146]/90'
                                                                             : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
@@ -669,6 +751,32 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
             </main>
 
             {/* In-page confirmation modal (avoids window.confirm firing window.blur) */}
+            {showSkipWarningModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
+                    <div className="w-full max-w-md rounded-2xl border border-amber-200 bg-white p-6 shadow-2xl space-y-4">
+                        <div className="flex items-center gap-3 text-amber-600">
+                            <AlertTriangle className="w-6 h-6 shrink-0" />
+                            <h3 className="text-lg font-bold text-slate-900">Reactivos sin responder</h3>
+                        </div>
+                        <p className="text-sm text-slate-600 leading-relaxed">
+                            Tienes reactivos sin contestar en esta pantalla. En este examen <strong>no puedes regresar a reactivos anteriores</strong>; si avanzas ahora, quedarán sin responder definitivamente.
+                        </p>
+                        <div className="flex justify-end gap-2 pt-2">
+                            <Button type="button" variant="outline" onClick={() => setShowSkipWarningModal(false)}>
+                                Volver y contestar
+                            </Button>
+                            <Button
+                                type="button"
+                                className="bg-amber-600 hover:bg-amber-700 text-white"
+                                onClick={advanceToNextGroup}
+                            >
+                                Avanzar sin contestar
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {showConfirmModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4">
                     <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">

@@ -25,6 +25,7 @@ interface FeedbackProps {
     exam: any;
     feedback: any[];
     questions: any[];
+    feedbackScope?: 'incorrect_only' | 'all' | 'correct_only' | 'none';
     timeLeft?: number;
     scheduled_course_id?: number | null;
     examCriteria?: Record<string, CriteriaTable>;
@@ -45,6 +46,7 @@ export default function Feedback({
     exam,
     feedback,
     questions,
+    feedbackScope = 'incorrect_only',
     timeLeft: initialTimeLeft,
     scheduled_course_id,
     examCriteria = {},
@@ -275,7 +277,13 @@ export default function Feedback({
                     </div>
 
                     {/* Revisión Detallada con hover-to-reveal por tarjeta */}
-                    {feedback && feedback.length > 0 && (() => {
+                    {feedbackScope === 'none' ? (
+                        <Card className="shadow-md border-neutral-200/80">
+                            <CardContent className="py-8 text-center text-sm text-slate-600">
+                                Este examen está configurado para mostrar únicamente tu puntaje y tabla de referencia, sin detalle de reactivos.
+                            </CardContent>
+                        </Card>
+                    ) : feedback && (() => {
                         const slugCounts: Record<string, number> = {};
                         const slugSubIndex: Record<string, number> = {};
                         let currentGroupNum = 0;
@@ -283,6 +291,7 @@ export default function Feedback({
 
                         const indexedFeedback = feedback.map((item, idx) => {
                             const questionId =
+                                item.question_id ||
                                 item.correct_answer?.question_id ||
                                 item.correct_answer?.pregunta_id ||
                                 item.user_answer?.name;
@@ -295,7 +304,7 @@ export default function Feedback({
                             }
                             return { item, originalIndex: idx, question, slug };
                         }).map((entry) => {
-                            const { slug } = entry;
+                            const { slug, item } = entry;
                             const isGrouped = slug !== '' && (slugCounts[slug] || 0) > 1;
                             if (isGrouped) {
                                 if (slug !== lastSlug) {
@@ -308,7 +317,7 @@ export default function Feedback({
                                     isGrouped: true,
                                     groupCount: slugCounts[slug],
                                     subIndex: slugSubIndex[slug],
-                                    displayNumber: `${currentGroupNum}.${slugSubIndex[slug]}`,
+                                    displayNumber: item.display_number || `${currentGroupNum}.${slugSubIndex[slug]}`,
                                 };
                             }
                             currentGroupNum += 1;
@@ -318,12 +327,13 @@ export default function Feedback({
                                 isGrouped: false,
                                 groupCount: 1,
                                 subIndex: 1,
-                                displayNumber: `${currentGroupNum}`,
+                                displayNumber: item.display_number || `${currentGroupNum}`,
                             };
                         });
 
                         const errorItems = indexedFeedback.filter(({ item }) => item.status !== 'correct');
-                        const displayedItems = filterMode === 'errors' ? errorItems : indexedFeedback;
+                        const displayedItems =
+                            feedbackScope === 'all' && filterMode === 'errors' ? errorItems : indexedFeedback;
 
                         return (
                         <Card className="shadow-md border-neutral-200/80">
@@ -337,31 +347,41 @@ export default function Feedback({
                                         Pasa el cursor sobre cada tarjeta para visualizar el detalle
                                     </span>
                                 </div>
-                                <div className="flex items-center gap-2 shrink-0">
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={filterMode === 'all' ? 'default' : 'outline'}
-                                        onClick={() => setFilterMode('all')}
-                                        className={filterMode === 'all' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : ''}
-                                    >
-                                        Todos ({indexedFeedback.length})
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        size="sm"
-                                        variant={filterMode === 'errors' ? 'default' : 'outline'}
-                                        onClick={() => setFilterMode('errors')}
-                                        className={filterMode === 'errors' ? 'bg-rose-600 hover:bg-rose-700 text-white' : ''}
-                                    >
-                                        Solo errores ({errorItems.length})
-                                    </Button>
-                                </div>
+                                {feedbackScope === 'all' ? (
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant={filterMode === 'all' ? 'default' : 'outline'}
+                                            onClick={() => setFilterMode('all')}
+                                            className={filterMode === 'all' ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : ''}
+                                        >
+                                            Todos ({indexedFeedback.length})
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant={filterMode === 'errors' ? 'default' : 'outline'}
+                                            onClick={() => setFilterMode('errors')}
+                                            className={filterMode === 'errors' ? 'bg-rose-600 hover:bg-rose-700 text-white' : ''}
+                                        >
+                                            Solo errores ({errorItems.length})
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <Badge variant="outline" className="text-xs font-semibold shrink-0">
+                                        {feedbackScope === 'correct_only'
+                                            ? `Solo reactivos correctos (${indexedFeedback.length})`
+                                            : `Solo incorrectas y sin responder (${indexedFeedback.length})`}
+                                    </Badge>
+                                )}
                             </CardHeader>
                             <CardContent className="space-y-5 pt-6">
                                 {displayedItems.length === 0 ? (
                                     <div className="text-center py-8 text-emerald-700 font-semibold">
-                                        ¡Excelente! No tienes errores ni preguntas sin responder en este examen.
+                                        {feedbackScope === 'correct_only'
+                                            ? 'No hubo reactivos respondidos correctamente en este intento.'
+                                            : '¡Excelente! No tienes errores ni preguntas sin responder en este examen.'}
                                     </div>
                                 ) : displayedItems.map(({ item, originalIndex, question, isGrouped, groupCount, subIndex, displayNumber }) => {
                                     const index = originalIndex;

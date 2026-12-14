@@ -7,10 +7,18 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 
 use App\Concerns\MapsLegacyAttributes;
 
-#[Fillable(['course_id', 'lesson_id', 'title', 'description', 'type', 'time_limit', 'attempts_allowed', 'is_active'])]
+#[Fillable(['course_id', 'lesson_id', 'title', 'description', 'type', 'time_limit', 'attempts_allowed', 'is_active', 'feedback_scope', 'prevent_backtrack'])]
 class Quiz extends Model
 {
     use MapsLegacyAttributes;
+
+    public const FEEDBACK_SCOPE_INCORRECT_ONLY = 'incorrect_only';
+
+    public const FEEDBACK_SCOPE_ALL = 'all';
+
+    public const FEEDBACK_SCOPE_CORRECT_ONLY = 'correct_only';
+
+    public const FEEDBACK_SCOPE_NONE = 'none';
 
     protected $table = 'pruebas';
 
@@ -42,6 +50,9 @@ class Quiz extends Model
             if (empty($quiz->tipo)) {
                 $quiz->tipo = 'EXANI';
             }
+            if (empty($quiz->feedback_scope)) {
+                $quiz->feedback_scope = self::FEEDBACK_SCOPE_INCORRECT_ONLY;
+            }
         });
     }
 
@@ -49,7 +60,20 @@ class Quiz extends Model
     {
         return [
             'is_active' => 'boolean',
+            'prevent_backtrack' => 'boolean',
         ];
+    }
+
+    public function resolvedFeedbackScope(): string
+    {
+        $scope = (string) ($this->feedback_scope ?? self::FEEDBACK_SCOPE_INCORRECT_ONLY);
+
+        return in_array($scope, [
+            self::FEEDBACK_SCOPE_INCORRECT_ONLY,
+            self::FEEDBACK_SCOPE_ALL,
+            self::FEEDBACK_SCOPE_CORRECT_ONLY,
+            self::FEEDBACK_SCOPE_NONE,
+        ], true) ? $scope : self::FEEDBACK_SCOPE_INCORRECT_ONLY;
     }
 
     public function getIsScheduledAttribute(): bool

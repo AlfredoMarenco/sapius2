@@ -356,6 +356,13 @@ class CourseBuilderController extends Controller
             'passing_score' => 'nullable|numeric|min:0|max:100',
             'tiempo_caducidad' => 'nullable|string|max:50',
             'tiempo_vigencia' => 'nullable|string|max:50',
+            'feedback_scope' => ['nullable', 'string', Rule::in([
+                Quiz::FEEDBACK_SCOPE_INCORRECT_ONLY,
+                Quiz::FEEDBACK_SCOPE_ALL,
+                Quiz::FEEDBACK_SCOPE_CORRECT_ONLY,
+                Quiz::FEEDBACK_SCOPE_NONE,
+            ])],
+            'prevent_backtrack' => ['nullable', 'boolean'],
             'is_scheduled' => 'boolean',
             'available_at' => 'nullable|date',
             'expires_at' => 'nullable|date|after_or_equal:available_at',
@@ -413,6 +420,22 @@ class CourseBuilderController extends Controller
 
             if ($request->has('tiempo_vigencia') && Schema::hasColumn('pruebas', 'tiempo_vigencia')) {
                 $quiz->tiempo_vigencia = $validated['tiempo_vigencia'];
+            }
+
+            if (Schema::hasColumn('pruebas', 'feedback_scope')) {
+                if ($request->has('feedback_scope')) {
+                    $quiz->feedback_scope = $validated['feedback_scope'] ?: Quiz::FEEDBACK_SCOPE_INCORRECT_ONLY;
+                } elseif (! $quiz->exists) {
+                    $quiz->feedback_scope = Quiz::FEEDBACK_SCOPE_INCORRECT_ONLY;
+                }
+            }
+
+            if (Schema::hasColumn('pruebas', 'prevent_backtrack')) {
+                if ($request->has('prevent_backtrack')) {
+                    $quiz->prevent_backtrack = $request->boolean('prevent_backtrack');
+                } elseif (! $quiz->exists) {
+                    $quiz->prevent_backtrack = false;
+                }
             }
 
             $quiz->save();

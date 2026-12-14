@@ -166,6 +166,15 @@ export default function Preview({
                                 </div>
                             </div>
 
+                            {quiz.prevent_backtrack && (
+                                <div className="rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
+                                    <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong>Modo secuencial (estilo CENEVAL):</strong> Una vez que avances al siguiente reactivo no podrás regresar a preguntas anteriores.
+                                    </span>
+                                </div>
+                            )}
+
                             {exams.length > 0 && (() => {
                                 const latestExam = exams[0];
                                 const totalQuestions = Number(latestExam.total_preguntas || quiz.questions_count || 0);
@@ -234,7 +243,12 @@ export default function Preview({
                                                 </div>
 
                                                 <div className="pt-2 border-t flex flex-col items-center gap-2 text-center">
-                                                    {latestExam.feedback_available ? (
+                                                    {quiz.feedback_scope === 'none' ? (
+                                                        <div className="inline-flex items-center gap-1.5 text-xs text-gray-600 bg-gray-100 px-3 py-1.5 rounded-full">
+                                                            <Lock className="w-3.5 h-3.5" />
+                                                            Solo calificación (sin revisión de reactivos)
+                                                        </div>
+                                                    ) : latestExam.feedback_available ? (
                                                         <>
                                                             <Link href={`/alumno/exams/${latestExam.id}/feedback`}>
                                                                 <Button className="bg-purple-600 hover:bg-purple-700 text-white">
@@ -345,7 +359,12 @@ export default function Preview({
                                                                 {scoreVal} pts
                                                             </td>
                                                             <td className="p-3 text-sm">
-                                                                {canViewFeedback ? (
+                                                                {quiz.feedback_scope === 'none' ? (
+                                                                    <span className="inline-flex items-center gap-1 text-xs text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
+                                                                        <Lock className="w-3 h-3" />
+                                                                        Solo calificación
+                                                                    </span>
+                                                                ) : canViewFeedback ? (
                                                                     <Link
                                                                         href={`/alumno/exams/${exam.id}/feedback`}
                                                                         className="inline-flex items-center text-indigo-600 hover:text-indigo-800 font-semibold underline"

@@ -12,6 +12,7 @@ use App\Services\ExamCriteriaService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
 class ExamController extends Controller
@@ -106,6 +107,8 @@ class ExamController extends Controller
                 'time_limit_formatted' => $timeLimitSeconds > 0 ? $this->formatSecondsToHms($timeLimitSeconds) : null,
                 'attempts_allowed' => (int) ($quiz->oportunidades ?? $quiz->attempts_allowed ?? 1),
                 'questions_count' => (int) ($quiz->questions_count ?? 0),
+                'feedback_scope' => $quiz->resolvedFeedbackScope(),
+                'prevent_backtrack' => (bool) ($quiz->prevent_backtrack ?? false),
             ],
             'enrollment_id' => $enrollment->id,
             'scheduled_course_id' => $enrollment->curso_programado_id,
@@ -192,31 +195,11 @@ class ExamController extends Controller
             $exam->save();
         }
 
-        // Agrupar preguntas seriadas por slug (GrupoPreguntas), mezclar grupos determinísticamente por Auth::id()
-        // y mantener el orden interno de viñetas (id asc).
-        $allQuestions = Question::with(['answers' => function ($q) {
-            $q->where('activo', 'si')
-                ->orderBy('posicion', 'asc')
-                ->orderBy('id', 'asc');
-        }])
-            ->where('prueba_id', $quiz->id)
-            ->where('activo', 'si')
-            ->orderBy('id', 'asc')
-            ->get();
-
-        $groups = $allQuestions->groupBy(function (Question $q) {
-            $slug = trim((string) ($q->slug ?? ''));
-
-            return $slug !== '' ? $slug : '__single_'.$q->id;
-        });
-
-        $sortedGroupKeys = $groups->keys()
-            ->sortBy(fn (string $groupKey) => md5($user->id.'|'.$quiz->id.'|'.$groupKey))
-            ->values();
+        $orderedGroups = $this->buildOrderedQuestionGroups((int) $user->id, (int) $quiz->id);
 
         $projectedQuestions = collect();
-        foreach ($sortedGroupKeys as $groupKey) {
-            foreach ($groups->get($groupKey, collect()) as $question) {
+        foreach ($orderedGroups as $group) {
+            foreach ($group as $question) {
                 $projectedQuestions->push([
                     'id' => $question->id,
                     'slug' => $question->slug,
@@ -236,6 +219,11 @@ class ExamController extends Controller
         }
 
         $savedAnswers = $this->decodeAnswersSnapshot($exam);
+        $preventBacktrack = (bool) ($quiz->prevent_backtrack ?? false);
+        $groupsCount = $orderedGroups->count();
+        $currentGroupIndex = $preventBacktrack
+            ? min(max(0, (int) ($exam->current_group_index ?? 0)), max(0, $groupsCount - 1))
+            : 0;
 
         if ($timeLimitSeconds > 0) {
             $elapsedSeconds = max(0, (int) Carbon::parse($exam->created_at)->diffInSeconds(now(), false));
@@ -256,6 +244,8 @@ class ExamController extends Controller
                 'type' => $quiz->tipo ?? $quiz->type,
                 'time_limit' => $quiz->tiempo ?? $quiz->time_limit,
                 'attempts_allowed' => (int) ($quiz->oportunidades ?? $quiz->attempts_allowed ?? 1),
+                'feedback_scope' => $quiz->resolvedFeedbackScope(),
+                'prevent_backtrack' => $preventBacktrack,
             ],
             'exam' => [
                 'id' => $exam->id,
@@ -263,6 +253,7 @@ class ExamController extends Controller
                 'enrollment_id' => $exam->inscripcion_id,
                 'total_preguntas' => (int) ($exam->total_preguntas ?? $projectedQuestions->count()),
                 'finalizado' => $exam->finalizado,
+                'current_group_index' => $currentGroupIndex,
                 'started_at' => $exam->created_at?->toIso8601String(),
             ],
             'questions' => $projectedQuestions->values()->all(),
@@ -301,6 +292,63 @@ class ExamController extends Controller
         $exam->save();
 
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Avanza al siguiente grupo de reactivos en modo sin retroceso, guardando respuestas actuales antes de bloquear.
+     */
+    public function advanceGroup(Request $request, $exam_id)
+    {
+        $exam = $this->accessService->requireExamOwnership($request->user(), (int) $exam_id);
+        $exam->loadMissing(['quiz', 'enrollment']);
+
+        if ($exam->finalizado === 'si') {
+            return response()->json(['success' => false, 'message' => 'Examen finalizado.'], 409);
+        }
+
+        if ($this->isTimeExpired($exam, 15)) {
+            return response()->json([
+                'success' => false,
+                'expired' => true,
+                'message' => 'El tiempo límite del examen ha expirado; no se aceptan nuevas respuestas.',
+            ], 422);
+        }
+
+        if ($request->has('answers')) {
+            $newAnswers = $request->input('answers', []);
+            if (is_string($newAnswers)) {
+                $newAnswers = json_decode($newAnswers, true) ?: [];
+            }
+            if (is_array($newAnswers)) {
+                $mergedAnswers = $this->mergeAndDeduplicateAnswers($exam, $newAnswers);
+                $exam->respuestas_json = json_encode($mergedAnswers);
+            }
+        }
+
+        $orderedGroups = $this->buildOrderedQuestionGroups((int) $request->user()->id, (int) $exam->prueba_id);
+        $maxGroupIndex = max(0, $orderedGroups->count() - 1);
+        $currentIndex = max(0, (int) ($exam->current_group_index ?? 0));
+        $requestedNext = (int) $request->input('next_group_index', $currentIndex + 1);
+
+        if ($requestedNext < $currentIndex) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No está permitido retroceder a reactivos anteriores.',
+                'current_group_index' => $currentIndex,
+            ], 422);
+        }
+
+        $nextIndex = min($maxGroupIndex, max($currentIndex, min($currentIndex + 1, $requestedNext)));
+
+        if (Schema::hasColumn('examenes', 'current_group_index')) {
+            $exam->current_group_index = $nextIndex;
+        }
+        $exam->save();
+
+        return response()->json([
+            'success' => true,
+            'current_group_index' => $nextIndex,
+        ]);
     }
 
     /**
@@ -383,6 +431,9 @@ class ExamController extends Controller
             $exam->save();
         }
 
+        $exam->loadMissing('quiz');
+        $feedbackScope = $exam->quiz ? $exam->quiz->resolvedFeedbackScope() : 'incorrect_only';
+
         $answers = collect($this->decodeAnswersSnapshot($exam));
 
         $correctAnswersDb = Answer::with('question')
@@ -408,6 +459,35 @@ class ExamController extends Controller
             $question->answers->each(fn (Answer $ans) => $ans->makeVisible(['correcto', 'is_correct']));
         });
 
+        // Calcular numeración real de cada reactivo (respetando agrupados por slug) antes de filtrar
+        $slugCounts = [];
+        foreach ($questions as $q) {
+            $slug = trim((string) ($q->slug ?? ''));
+            if ($slug !== '') {
+                $slugCounts[$slug] = ($slugCounts[$slug] ?? 0) + 1;
+            }
+        }
+        $slugSubIndex = [];
+        $currentGroupNum = 0;
+        $lastSlug = '';
+        $displayNumbersByQuestion = [];
+        foreach ($questions as $q) {
+            $slug = trim((string) ($q->slug ?? ''));
+            $isGrouped = $slug !== '' && ($slugCounts[$slug] ?? 0) > 1;
+            if ($isGrouped) {
+                if ($slug !== $lastSlug) {
+                    $currentGroupNum++;
+                    $lastSlug = $slug;
+                }
+                $slugSubIndex[$slug] = ($slugSubIndex[$slug] ?? 0) + 1;
+                $displayNumbersByQuestion[$q->id] = $currentGroupNum.'.'.$slugSubIndex[$slug];
+            } else {
+                $currentGroupNum++;
+                $lastSlug = '';
+                $displayNumbersByQuestion[$q->id] = (string) $currentGroupNum;
+            }
+        }
+
         $feedback = [];
 
         foreach ($questions as $question) {
@@ -416,6 +496,8 @@ class ExamController extends Controller
 
             if (! $userAnswerData) {
                 $feedback[] = [
+                    'question_id' => $question->id,
+                    'display_number' => $displayNumbersByQuestion[$question->id] ?? null,
                     'status' => 'unanswered',
                     'user_answer' => ['name' => $question->id, 'value' => null],
                     'correct_answer' => $correctAnswer,
@@ -424,12 +506,16 @@ class ExamController extends Controller
                 $key = $userAnswerData['name'].'-'.$userAnswerData['value'];
                 if ($correctAnswersById->has($key)) {
                     $feedback[] = [
+                        'question_id' => $question->id,
+                        'display_number' => $displayNumbersByQuestion[$question->id] ?? null,
                         'status' => 'correct',
                         'user_answer' => $userAnswerData,
                         'correct_answer' => $correctAnswer,
                     ];
                 } else {
                     $feedback[] = [
+                        'question_id' => $question->id,
+                        'display_number' => $displayNumbersByQuestion[$question->id] ?? null,
                         'status' => 'incorrect',
                         'user_answer' => $userAnswerData,
                         'correct_answer' => $correctAnswer,
@@ -438,11 +524,22 @@ class ExamController extends Controller
             }
         }
 
+        $filteredFeedback = match ($feedbackScope) {
+            'all' => $feedback,
+            'correct_only' => array_values(array_filter($feedback, fn ($item) => $item['status'] === 'correct')),
+            'none' => [],
+            default => array_values(array_filter($feedback, fn ($item) => $item['status'] !== 'correct')),
+        };
+
+        $allowedQuestionIds = collect($filteredFeedback)->pluck('question_id')->flip();
+        $filteredQuestions = $questions->filter(fn (Question $q) => $allowedQuestionIds->has($q->id))->values();
+
         return Inertia::render('User/Exams/Feedback', [
             'course_title' => $exam->quiz?->lesson?->course?->titulo ?? $exam->quiz?->lesson?->course?->title ?? null,
             'exam' => $exam,
-            'feedback' => $feedback,
-            'questions' => $questions,
+            'feedback' => $filteredFeedback,
+            'questions' => $filteredQuestions,
+            'feedbackScope' => $feedbackScope,
             'timeLeft' => $availability['time_left'] ?? 0,
             'scheduled_course_id' => $scheduledCourseId,
             'examCriteria' => ExamCriteriaService::getAll(),
@@ -659,21 +756,66 @@ class ExamController extends Controller
             ->all();
     }
 
+    protected function buildOrderedQuestionGroups(int $userId, int $quizId)
+    {
+        $allQuestions = Question::with(['answers' => function ($q) {
+            $q->where('activo', 'si')
+                ->orderBy('posicion', 'asc')
+                ->orderBy('id', 'asc');
+        }])
+            ->where('prueba_id', $quizId)
+            ->where('activo', 'si')
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $groups = $allQuestions->groupBy(function (Question $q) {
+            $slug = trim((string) ($q->slug ?? ''));
+
+            return $slug !== '' ? $slug : '__single_'.$q->id;
+        });
+
+        $sortedGroupKeys = $groups->keys()
+            ->sortBy(fn (string $groupKey) => md5($userId.'|'.$quizId.'|'.$groupKey))
+            ->values();
+
+        return $sortedGroupKeys->map(fn (string $groupKey) => $groups->get($groupKey, collect()))->values();
+    }
+
     protected function mergeAndDeduplicateAnswers(Exam $exam, array $newAnswers): array
     {
+        $exam->loadMissing(['quiz', 'enrollment']);
+
         $validAnswersById = Answer::whereHas('question', fn ($q) => $q->where('prueba_id', $exam->prueba_id)->where('activo', 'si'))
             ->where('activo', 'si')
             ->get(['id', 'pregunta_id'])
             ->keyBy('id');
 
+        $lockedQuestionIds = [];
+        if ((bool) ($exam->quiz?->prevent_backtrack ?? false) && $exam->enrollment) {
+            $lockedBeforeIndex = max(0, (int) ($exam->current_group_index ?? 0));
+            if ($lockedBeforeIndex > 0) {
+                $orderedGroups = $this->buildOrderedQuestionGroups((int) $exam->enrollment->user_id, (int) $exam->prueba_id);
+                foreach ($orderedGroups as $groupIdx => $groupQuestions) {
+                    if ($groupIdx < $lockedBeforeIndex) {
+                        foreach ($groupQuestions as $q) {
+                            $lockedQuestionIds[(int) $q->id] = true;
+                        }
+                    }
+                }
+            }
+        }
+
         $existingMap = collect($this->decodeAnswersSnapshot($exam))->keyBy('name');
 
         $incomingMap = collect($newAnswers)
-            ->filter(function ($item) use ($validAnswersById) {
+            ->filter(function ($item) use ($validAnswersById, $lockedQuestionIds) {
                 if (! is_array($item) || ! isset($item['name'], $item['value'])) {
                     return false;
                 }
                 $qId = (int) $item['name'];
+                if (isset($lockedQuestionIds[$qId])) {
+                    return false;
+                }
                 $ansId = (int) $item['value'];
                 $answerRow = $validAnswersById->get($ansId);
 
