@@ -187,7 +187,9 @@ class ShippingManagerService
         $hadTracking = ! empty($shipment->tracking_number);
 
         $data = ! empty($shipment->tracking_number)
-            ? $provider->getTracking((string) $shipment->tracking_number, $shipment->external_shipment_id)
+            ? ($provider instanceof SoloEnviosProvider
+                ? $provider->getTracking((string) $shipment->tracking_number, $shipment->external_shipment_id, $shipment->carrier)
+                : $provider->getTracking((string) $shipment->tracking_number, $shipment->external_shipment_id))
             : ($shipment->external_shipment_id
                 ? $provider->getShipment((string) $shipment->external_shipment_id)
                 : []);
@@ -343,7 +345,7 @@ class ShippingManagerService
             try {
                 $this->emitLabel(
                     $shipment,
-                    (string) ($sel['provider'] ?? 'skydropx'),
+                    (string) ($sel['provider'] ?? config('shipping.default_provider', 'skydropx')),
                     (string) ($sel['rate_id'] ?? ''),
                     $sel['quotation_id'] ?? null,
                     isset($sel['total']) ? (float) $sel['total'] : null,
@@ -502,7 +504,7 @@ class ShippingManagerService
     {
         return match ($name) {
             'skydropx' => $this->skydropx,
-            'solo_envios' => $this->soloEnvios,
+            'solo_envios', 'soloenvios' => $this->soloEnvios,
             default => throw new RuntimeException("Proveedor de envío no soportado: {$name}"),
         };
     }
@@ -593,9 +595,10 @@ class ShippingManagerService
             str_contains($normalized, 'deliver') || str_contains($normalized, 'entregado') => MaterialShipment::STATUS_DELIVERED,
             str_contains($normalized, 'transit')
                 || str_contains($normalized, 'picked')
+                || str_contains($normalized, 'last_mile')
                 || str_contains($normalized, 'in_transit')
                 || str_contains($normalized, 'camino') => MaterialShipment::STATUS_IN_TRANSIT,
-            str_contains($normalized, 'label') || str_contains($normalized, 'created') => MaterialShipment::STATUS_LABEL_CREATED,
+            str_contains($normalized, 'label') || str_contains($normalized, 'created') || str_contains($normalized, 'success') => MaterialShipment::STATUS_LABEL_CREATED,
             default => $fallback,
         };
     }

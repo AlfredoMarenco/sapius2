@@ -16,11 +16,20 @@ class ShippingWebhookController extends Controller
         $expectedSecret = (string) config('shipping.webhook_secret', env('SHIPPING_WEBHOOK_SECRET', ''));
         if ($expectedSecret !== '') {
             $providedSecret = (string) ($request->header('X-Shipping-Webhook-Secret') ?? $request->header('X-Webhook-Secret') ?? '');
-            if (! hash_equals($expectedSecret, $providedSecret)) {
+            $providedHmac = (string) ($request->header('X-Soloenvios-Hmac-Sha256') ?? $request->header('X-Skydropx-Hmac-Sha256') ?? '');
+            $hmacValid = false;
+            if ($providedHmac !== '') {
+                $computed = base64_encode(hash_hmac('sha256', $request->getContent(), $expectedSecret, true));
+                $computedHex = hash_hmac('sha256', $request->getContent(), $expectedSecret);
+                $hmacValid = hash_equals($computed, $providedHmac) || hash_equals($computedHex, $providedHmac);
+            }
+
+            if (! $hmacValid && ! hash_equals($expectedSecret, $providedSecret)) {
                 return response()->json(['message' => 'Invalid webhook secret.'], 403);
             }
         }
 
+        $normalizedProvider = $provider === 'soloenvios' ? 'solo_envios' : $provider;
         $payload = $request->all();
 
         $externalShipmentId = (string) (
@@ -32,12 +41,13 @@ class ShippingWebhookController extends Controller
 
         $trackingNumber = (string) (
             data_get($payload, 'data.attributes.tracking_number')
+            ?? data_get($payload, 'data.attributes.master_tracking_number')
             ?? data_get($payload, 'tracking_number')
             ?? ''
         );
 
         $shipment = MaterialShipment::query()
-            ->where('provider', $provider)
+            ->where('provider', $normalizedProvider)
             ->when($externalShipmentId !== '', fn ($q) => $q->where('external_shipment_id', $externalShipmentId))
             ->when($externalShipmentId === '' && $trackingNumber !== '', fn ($q) => $q->where('tracking_number', $trackingNumber))
             ->first();

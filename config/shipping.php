@@ -38,8 +38,10 @@ return [
     ],
 
     'soloenvios' => [
-        'api_key' => env('SOLOENVIOS_API_KEY', ''),
-        'api_secret' => env('SOLOENVIOS_API_SECRET', ''),
+        'client_id' => env('SOLOENVIOS_CLIENT_ID', env('SOLOENVIOS_API_KEY', '')),
+        'client_secret' => env('SOLOENVIOS_CLIENT_SECRET', env('SOLOENVIOS_API_SECRET', '')),
         'sandbox' => (bool) env('SOLOENVIOS_SANDBOX', true),
+        'base_url' => env('SOLOENVIOS_BASE_URL', ''),
+        'printing_format' => env('SOLOENVIOS_PRINTING_FORMAT', 'standard'),
     ],
 ];
