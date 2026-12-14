@@ -35,6 +35,8 @@ return [
         'client_id' => env('SKYDROPX_CLIENT_ID', ''),
         'client_secret' => env('SKYDROPX_CLIENT_SECRET', ''),
         'sandbox' => (bool) env('SKYDROPX_SANDBOX', true),
+        'base_url' => env('SKYDROPX_BASE_URL', ''),
+        'printing_format' => env('SKYDROPX_PRINTING_FORMAT', 'standard'),
     ],
 
     'soloenvios' => [

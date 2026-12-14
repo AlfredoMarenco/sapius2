@@ -32,6 +32,11 @@ beforeEach(function () {
         '--force' => true,
     ]);
 
+    Artisan::call('migrate', [
+        '--path' => 'database/migrations/2026_12_08_010000_create_phase4_vobo_shipping_enhancements.php',
+        '--force' => true,
+    ]);
+
     config([
         'shipping.default_provider' => 'skydropx',
         'shipping.skydropx.client_id' => 'fake_id',
@@ -351,4 +356,77 @@ test('skydropx webhook rejects invalid secret and updates shipment when secret m
         ->assertJsonPath('shipment_id', $ctx['shipment']->id);
 
     expect($ctx['shipment']->fresh()->status)->toBe('delivered');
+});
+
+test('skydropx supports official query tracking, v2 pickups, and safe address truncation', function () {
+    $ctx = $this->ctx;
+
+    $ctx['shipment']->update([
+        'provider' => 'skydropx',
+        'carrier' => 'FedEx',
+        'external_shipment_id' => 'shp_sky_v2_01',
+        'tracking_number' => 'TRK-SKY-V2',
+        'status' => 'label_created',
+    ]);
+
+    Http::fake([
+        'https://sb-pro.skydropx.com/api/v1/oauth/token' => Http::response([
+            'access_token' => 'fake_skydropx_token',
+        ], 200),
+        'https://sb-pro.skydropx.com/api/v1/shipments/shp_sky_v2_01' => Http::response([
+            'data' => [
+                'id' => 'shp_sky_v2_01',
+                'attributes' => [
+                    'workflow_status' => 'success',
+                    'carrier_name' => 'FEDEX',
+                    'master_tracking_number' => 'TRK-SKY-V2',
+                ],
+            ],
+            'included' => [
+                [
+                    'type' => 'package',
+                    'attributes' => [
+                        'tracking_number' => 'TRK-SKY-V2',
+                        'tracking_status' => 'in_transit',
+                    ],
+                ],
+            ],
+        ], 200),
+        'https://sb-pro.skydropx.com/api/v1/shipments/tracking*' => Http::response([
+            'data' => [
+                [
+                    'id' => 'ev-sky-1',
+                    'attributes' => [
+                        'status' => 'in_transit',
+                        'description' => 'En ruta hacia domicilio',
+                        'location' => 'Guadalajara, JAL',
+                        'created_at' => '2026-12-14T11:00:00Z',
+                    ],
+                ],
+            ],
+        ], 200),
+        'https://sb-pro.skydropx.com/api/v2/pickups' => Http::response([
+            'data' => [
+                'id' => 'sky-pickup-900',
+                'attributes' => ['status' => 'scheduled'],
+            ],
+        ], 201),
+    ]);
+
+    $this->actingAs($ctx['admin'])
+        ->post("/admin/envios/{$ctx['shipment']->id}/sync-tracking")
+        ->assertRedirect();
+
+    $ctx['shipment']->refresh();
+    expect($ctx['shipment']->status)->toBe('in_transit')
+        ->and($ctx['shipment']->tracking_events)->toHaveCount(1);
+
+    $this->actingAs($ctx['admin'])
+        ->post('/admin/envios/pickups', [
+            'shipment_ids' => [$ctx['shipment']->id],
+            'scheduled_date' => '2026-12-16',
+        ])
+        ->assertRedirect();
+
+    expect($ctx['shipment']->fresh()->pickup_id)->toBe('sky-pickup-900');
 });

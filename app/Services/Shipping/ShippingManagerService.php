@@ -187,7 +187,7 @@ class ShippingManagerService
         $hadTracking = ! empty($shipment->tracking_number);
 
         $data = ! empty($shipment->tracking_number)
-            ? ($provider instanceof SoloEnviosProvider
+            ? (($provider instanceof SoloEnviosProvider || $provider instanceof SkydropxProvider)
                 ? $provider->getTracking((string) $shipment->tracking_number, $shipment->external_shipment_id, $shipment->carrier)
                 : $provider->getTracking((string) $shipment->tracking_number, $shipment->external_shipment_id))
             : ($shipment->external_shipment_id
