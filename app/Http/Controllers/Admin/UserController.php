@@ -6,11 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Mail\AccountUnlockedEmail;
 use App\Mail\RegistroEmail;
 use App\Models\Enrollment;
+use App\Models\SatInvoice;
 use App\Models\User;
+use App\Models\UserFiscalProfile;
 use App\Models\UserStrikeHistory;
 use App\Models\YucatanDeliveryUniversity;
+use App\Services\Invoicing\BillablePurchasesService;
 use App\Services\MaterialDeliveryProvisionService;
 use App\Services\UserPermanentDeletionService;
+use App\Support\SatCatalogs;
 use App\Support\StrikeDetails;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +23,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class UserController extends Controller
@@ -101,6 +107,29 @@ class UserController extends Controller
                 ->values()
             : [];
 
+        $fiscalProfile = Schema::hasTable('user_fiscal_profiles')
+            ? UserFiscalProfile::where('user_id', $user->id)->first()
+            : null;
+
+        $satInvoices = Schema::hasTable('sat_invoices')
+            ? SatInvoice::where('user_id', $user->id)
+                ->orderByDesc('id')
+                ->limit(25)
+                ->get()
+                ->map(fn (SatInvoice $inv) => [
+                    'id' => $inv->id,
+                    'uuid' => $inv->uuid,
+                    'status' => $inv->status,
+                    'total' => $inv->total,
+                    'concept_description' => $inv->concept_description,
+                    'stamped_at' => $inv->stamped_at?->format('d/m/Y H:i'),
+                ])
+                ->values()
+                ->all()
+            : [];
+
+        $billablePurchases = app(BillablePurchasesService::class)->getStudentPurchases($user);
+
         return Inertia::render('Admin/Users/Show', [
             'user' => [
                 'id' => $user->id,
@@ -123,7 +152,79 @@ class UserController extends Controller
             'enrollments' => $enrollments,
             'strikeHistory' => $strikeHistory,
             'deletionSummary' => app(UserPermanentDeletionService::class)->inspect($user, request()->user()),
+            'fiscalProfile' => $fiscalProfile ? [
+                'person_type' => $fiscalProfile->person_type,
+                'rfc' => $fiscalProfile->rfc,
+                'legal_name' => $fiscalProfile->legal_name,
+                'tax_regime' => $fiscalProfile->tax_regime,
+                'postal_code' => $fiscalProfile->postal_code,
+                'default_cfdi_use' => $fiscalProfile->default_cfdi_use,
+                'default_payment_form' => $fiscalProfile->default_payment_form,
+                'billing_email' => $fiscalProfile->billing_email ?: $user->email,
+                'has_constancia' => ! empty($fiscalProfile->constancia_pdf_path),
+            ] : null,
+            'satInvoices' => $satInvoices,
+            'billablePurchases' => $billablePurchases,
+            'satCatalogs' => [
+                'regimenes' => SatCatalogs::regimenesForFrontend(),
+                'usos' => SatCatalogs::usosForFrontend(),
+                'formas_pago' => SatCatalogs::formasPagoForFrontend(),
+            ],
         ]);
+    }
+
+    public function updateFiscalProfile(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+
+        $validated = $request->validate([
+            'rfc' => ['required', 'string', 'max:15'],
+            'legal_name' => ['required', 'string', 'max:255'],
+            'tax_regime' => ['required', 'string', Rule::in(array_keys(SatCatalogs::REGIMENES_FISCALES))],
+            'postal_code' => ['required', 'regex:/^\d{5}$/'],
+            'default_cfdi_use' => ['required', 'string', Rule::in(array_keys(SatCatalogs::USOS_CFDI))],
+            'default_payment_form' => ['required', 'string', Rule::in(array_keys(SatCatalogs::FORMAS_PAGO))],
+            'billing_email' => ['nullable', 'email', 'max:180'],
+        ]);
+
+        $rfc = SatCatalogs::normalizeRfc($validated['rfc']);
+        if (! SatCatalogs::isValidRfc($rfc)) {
+            return back()->withErrors(['rfc' => 'El RFC no tiene un formato válido ante el SAT.']);
+        }
+
+        if (! SatCatalogs::isValidUsoCfdiForRegimen($validated['default_cfdi_use'], $validated['tax_regime'])) {
+            return back()->withErrors(['default_cfdi_use' => 'El Uso de CFDI no es compatible con el Régimen Fiscal.']);
+        }
+
+        UserFiscalProfile::updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'person_type' => SatCatalogs::detectPersonTypeFromRfc($rfc),
+                'rfc' => $rfc,
+                'legal_name' => SatCatalogs::normalizeLegalName($validated['legal_name'], $rfc),
+                'tax_regime' => $validated['tax_regime'],
+                'postal_code' => $validated['postal_code'],
+                'default_cfdi_use' => $validated['default_cfdi_use'],
+                'default_payment_form' => $validated['default_payment_form'],
+                'billing_email' => $validated['billing_email'] ?: $user->email,
+            ]
+        );
+
+        return back()->with('success', 'Perfil fiscal del alumno actualizado correctamente.');
+    }
+
+    public function downloadFiscalConstancia($id)
+    {
+        $profile = UserFiscalProfile::where('user_id', $id)->firstOrFail();
+
+        if (! $profile->constancia_pdf_path || ! Storage::disk('local')->exists($profile->constancia_pdf_path)) {
+            abort(404, 'El alumno no ha subido su Constancia de Situación Fiscal.');
+        }
+
+        return Storage::disk('local')->download(
+            $profile->constancia_pdf_path,
+            'Constancia_'.$profile->rfc.'.pdf'
+        );
     }
 
     public function verify($id)

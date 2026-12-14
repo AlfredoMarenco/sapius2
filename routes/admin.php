@@ -21,6 +21,7 @@ use App\Http\Controllers\Admin\MiniTestConfigController;
 use App\Http\Controllers\Admin\QaFeedbackBotController;
 use App\Http\Controllers\Admin\QuizImportController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\SatInvoiceController;
 use App\Http\Controllers\Admin\ScheduledCourseController;
 use App\Http\Controllers\Admin\TrackingExamController;
 use App\Http\Controllers\Admin\UserController;
@@ -244,7 +245,19 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::match(['put', 'post'], '/users/{id}', [UserController::class, 'update'])->name('users.update');
     Route::get('/users/{id}/deletion-summary', [UserController::class, 'deletionSummary'])->whereNumber('id')->name('users.deletion-summary');
     Route::delete('/users/{id}/force-delete', [UserController::class, 'forceDestroy'])->whereNumber('id')->name('users.force-destroy');
+    Route::put('/users/{id}/fiscal-profile', [UserController::class, 'updateFiscalProfile'])->whereNumber('id')->name('users.fiscal.update');
+    Route::get('/users/{id}/fiscal-constancia', [UserController::class, 'downloadFiscalConstancia'])->whereNumber('id')->name('users.fiscal.constancia');
     Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    // Facturación SAT (CFDI 4.0)
+    Route::get('/facturacion', [SatInvoiceController::class, 'index'])->name('facturacion.index');
+    Route::post('/facturacion/emitir-compra', [SatInvoiceController::class, 'stampPurchase'])->name('facturacion.stamp-purchase');
+    Route::post('/facturacion/emitir-manual', [SatInvoiceController::class, 'stampManual'])->name('facturacion.stamp-manual');
+    Route::post('/facturacion/emitir-global', [SatInvoiceController::class, 'stampGlobal'])->name('facturacion.stamp-global');
+    Route::post('/facturacion/{invoice}/cancelar', [SatInvoiceController::class, 'cancel'])->name('facturacion.cancel');
+    Route::post('/facturacion/{invoice}/email', [SatInvoiceController::class, 'sendEmail'])->name('facturacion.email');
+    Route::get('/facturacion/{invoice}/pdf', [SatInvoiceController::class, 'downloadPdf'])->name('facturacion.pdf');
+    Route::get('/facturacion/{invoice}/xml', [SatInvoiceController::class, 'downloadXml'])->name('facturacion.xml');
 
     // Reports (Legacy URL: /admin/reports)
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');

@@ -262,10 +262,15 @@ class UserPermanentDeletionService
                 'lesson_unlocks',
                 'user_strike_histories',
                 'social_facebook_accounts',
+                'user_fiscal_profiles',
             ] as $table) {
                 if (Schema::hasTable($table)) {
                     DB::table($table)->where('user_id', $userId)->delete();
                 }
+            }
+
+            if (Schema::hasTable('sat_invoices')) {
+                DB::table('sat_invoices')->where('user_id', $userId)->update(['user_id' => null]);
             }
 
             if (Schema::hasTable('reviews') && Schema::hasColumn('reviews', 'user_id')) {

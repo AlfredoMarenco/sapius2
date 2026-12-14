@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\FiscalProfileController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Support\Facades\Route;
@@ -24,4 +25,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+
+    Route::get('settings/fiscal', [FiscalProfileController::class, 'edit'])->name('fiscal.edit');
+    Route::put('settings/fiscal', [FiscalProfileController::class, 'update'])->name('fiscal.update');
+    Route::post('settings/fiscal/parse-constancia', [FiscalProfileController::class, 'parseConstancia'])->name('fiscal.parse-constancia');
+    Route::get('settings/fiscal/constancia', [FiscalProfileController::class, 'downloadConstancia'])->name('fiscal.constancia.download');
 });

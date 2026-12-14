@@ -14,6 +14,7 @@ import {
     Package,
     PieChart,
     Plus,
+    ReceiptText,
     Settings,
     Tag,
     Tv,
@@ -134,6 +135,11 @@ export function AppSidebar() {
                     href: '/admin/reports',
                     icon: PieChart,
                 },
+                {
+                    title: 'Facturación SAT',
+                    href: '/admin/facturacion',
+                    icon: ReceiptText,
+                },
             ],
         },
     ];
@@ -192,6 +198,11 @@ export function AppSidebar() {
                     title: 'Mis Envíos',
                     href: '/alumno/envios',
                     icon: Package,
+                },
+                {
+                    title: 'Facturación (SAT)',
+                    href: '/alumno/facturacion',
+                    icon: ReceiptText,
                 },
                 {
                     title: 'Cursos disponibles',

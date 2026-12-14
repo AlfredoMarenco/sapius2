@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\User\BillingController;
 use App\Http\Controllers\User\CalendarController;
 use App\Http\Controllers\User\CatalogController;
 use App\Http\Controllers\User\CertificateController;
@@ -78,6 +79,13 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
         // Certificates
         Route::get('/certificados', [CertificateController::class, 'index'])->name('alumno.certificados');
         Route::get('/certificados/{id}/descargar', [CertificateController::class, 'download'])->name('alumno.certificados.download');
+
+        // Facturación SAT (CFDI 4.0)
+        Route::get('/facturacion', [BillingController::class, 'index'])->name('alumno.facturacion.index');
+        Route::post('/facturacion/emitir', [BillingController::class, 'stamp'])->name('alumno.facturacion.stamp');
+        Route::get('/facturacion/{invoice}/pdf', [BillingController::class, 'downloadPdf'])->name('alumno.facturacion.pdf');
+        Route::get('/facturacion/{invoice}/xml', [BillingController::class, 'downloadXml'])->name('alumno.facturacion.xml');
+        Route::post('/facturacion/{invoice}/email', [BillingController::class, 'sendEmail'])->name('alumno.facturacion.email');
 
         // Support
         Route::get('/soporte', [SupportController::class, 'index'])->name('alumno.soporte');

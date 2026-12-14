@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { ArrowLeft, Shield, AlertTriangle, Keyboard, MapPin, History, Trash2 } from 'lucide-react';
+import { ArrowLeft, Shield, AlertTriangle, Keyboard, MapPin, History, Trash2, ReceiptText, Download } from 'lucide-react';
 import { useState } from 'react';
 import PermanentDeleteUserDialog, { type UserDeletionSummary } from '@/components/admin/PermanentDeleteUserDialog';
 import { Badge } from '@/components/ui/badge';
@@ -35,9 +35,28 @@ interface UserDetailProps {
     }>;
     strikeHistory?: AdminStrikeItem[];
     deletionSummary?: UserDeletionSummary | null;
+    fiscalProfile?: {
+        person_type: string;
+        rfc: string;
+        legal_name: string;
+        tax_regime: string;
+        postal_code: string;
+        default_cfdi_use: string;
+        default_payment_form: string;
+        billing_email: string;
+        has_constancia: boolean;
+    } | null;
+    satInvoices?: Array<{
+        id: number;
+        uuid: string | null;
+        status: string;
+        total: number;
+        concept_description: string;
+        stamped_at: string | null;
+    }>;
 }
 
-export default function UserShow({ user, enrollments = [], strikeHistory = [], deletionSummary = null }: UserDetailProps) {
+export default function UserShow({ user, enrollments = [], strikeHistory = [], deletionSummary = null, fiscalProfile = null, satInvoices = [] }: UserDetailProps) {
     const [strikeFilter, setStrikeFilter] = useState<'all' | 'retro' | 'capture' | 'keys'>('all');
     const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
@@ -385,6 +404,76 @@ export default function UserShow({ user, enrollments = [], strikeHistory = [], d
                                                 </p>
                                             </div>
                                         ))}
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+
+                        {/* Perfil Fiscal SAT y Facturación */}
+                        <Card className="border-neutral-200/80 dark:border-neutral-800 shadow-sm">
+                            <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
+                                <div>
+                                    <CardTitle className="text-base font-bold flex items-center gap-2 text-[#101E33] dark:text-neutral-100">
+                                        <ReceiptText className="w-4 h-4 text-[#FF6B52]" />
+                                        Perfil Fiscal SAT y Facturación
+                                    </CardTitle>
+                                    <CardDescription className="text-xs">
+                                        Datos fiscales guardados por el alumno para emitir CFDIs 4.0.
+                                    </CardDescription>
+                                </div>
+                                <Button asChild size="sm" variant="outline" className="text-xs">
+                                    <Link href="/admin/facturacion">Ir a Facturación SAT</Link>
+                                </Button>
+                            </CardHeader>
+                            <CardContent className="space-y-3 text-xs">
+                                {!fiscalProfile ? (
+                                    <p className="text-neutral-500">El alumno aún no ha registrado su Perfil Fiscal SAT.</p>
+                                ) : (
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50 dark:bg-neutral-900 border">
+                                        <div>
+                                            <span className="text-slate-400 block">RFC</span>
+                                            <span className="font-mono font-bold text-sm">{fiscalProfile.rfc}</span>
+                                        </div>
+                                        <div className="sm:col-span-2">
+                                            <span className="text-slate-400 block">Razón Social</span>
+                                            <span className="font-bold">{fiscalProfile.legal_name}</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-slate-400 block">Régimen / C.P.</span>
+                                            <span className="font-semibold">{fiscalProfile.tax_regime} · CP {fiscalProfile.postal_code}</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-slate-400 block">Uso CFDI / Forma</span>
+                                            <span className="font-semibold">{fiscalProfile.default_cfdi_use} · {fiscalProfile.default_payment_form}</span>
+                                        </div>
+                                        {fiscalProfile.has_constancia && (
+                                            <div className="flex items-end">
+                                                <a
+                                                    href={`/admin/users/${user.id}/fiscal-constancia`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold"
+                                                >
+                                                    <Download className="w-3.5 h-3.5" /> Descargar Constancia PDF
+                                                </a>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {satInvoices.length > 0 && (
+                                    <div className="space-y-1.5 pt-2">
+                                        <span className="font-semibold text-neutral-700 block">Facturas emitidas ({satInvoices.length}):</span>
+                                        <div className="space-y-1">
+                                            {satInvoices.map((inv) => (
+                                                <div key={inv.id} className="flex items-center justify-between p-2 rounded-lg border text-xs">
+                                                    <span className="font-mono">{inv.uuid || `ID #${inv.id}`} — ${inv.total.toFixed(2)}</span>
+                                                    <a href={`/admin/facturacion/${inv.id}/pdf`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline font-semibold">
+                                                        Ver PDF
+                                                    </a>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 )}
                             </CardContent>
