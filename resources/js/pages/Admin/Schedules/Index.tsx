@@ -143,6 +143,9 @@ export default function SchedulesIndex({
     );
     const [modalityFilter, setModalityFilter] = useState<string>(filters.modality ?? '');
 
+    const initialCourseId = Number(selectedCourseId || (courses[0]?.id ?? 0));
+    const initialDefaults = initialCourseId ? courseDefaults[initialCourseId] : undefined;
+
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [createForm, setCreateForm] = useState({
         course_id: selectedCourseId || (courses[0]?.id ?? ''),
@@ -155,13 +158,16 @@ export default function SchedulesIndex({
         msi_enabled: false,
         msi_months: [3, 6] as number[],
         msi_allow_with_coupons: true,
-        modality: 'synchronous' as 'synchronous' | 'asynchronous',
-        includes_physical_material: false,
-        default_package_preset_id: '' as string | number,
-        allowed_delivery_modes: 'both' as 'both' | 'home_only' | 'classroom_only',
-        shipping_payment_mode: 'included' as 'included' | 'student_pays' | 'capped',
-        shipping_max_covered_amount: '',
-        physical_material_notes: '',
+        modality: (initialDefaults?.default_modality ?? 'synchronous') as 'synchronous' | 'asynchronous',
+        includes_physical_material: Boolean(initialDefaults?.default_includes_physical_material ?? false),
+        default_package_preset_id: (initialDefaults?.default_package_preset_id ?? '') as string | number,
+        allowed_delivery_modes: (initialDefaults?.allowed_delivery_modes ?? 'both') as 'both' | 'home_only' | 'classroom_only',
+        shipping_payment_mode: (initialDefaults?.default_shipping_payment_mode ?? 'included') as 'included' | 'student_pays' | 'capped',
+        shipping_max_covered_amount:
+            initialDefaults?.default_shipping_max_covered_amount != null
+                ? String(initialDefaults.default_shipping_max_covered_amount)
+                : '',
+        physical_material_notes: initialDefaults?.default_physical_material_notes ?? '',
     });
     const [editingSettingsItem, setEditingSettingsItem] = useState<Schedule | null>(null);
     const [settingsForm, setSettingsForm] = useState({

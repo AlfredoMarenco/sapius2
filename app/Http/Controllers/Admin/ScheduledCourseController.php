@@ -451,16 +451,31 @@ class ScheduledCourseController extends Controller
             return;
         }
 
-        $modality = (string) $request->input('modality', ScheduledCourseSetting::MODALITY_SYNCHRONOUS);
+        $courseDefault = (! $schedule->setting()->exists() && Schema::hasTable('course_default_settings'))
+            ? CourseDefaultSetting::where('curso_id', $schedule->curso_id)->first()
+            : null;
+
+        $modality = (string) ($request->has('modality')
+            ? $request->input('modality')
+            : ($courseDefault?->default_modality ?: ScheduledCourseSetting::MODALITY_SYNCHRONOUS));
         $hasZoom = $modality === ScheduledCourseSetting::MODALITY_ASYNCHRONOUS
             ? false
             : ($request->has('has_zoom_advisories') ? $request->boolean('has_zoom_advisories') : true);
 
-        $includesPhysical = $request->boolean('includes_physical_material');
-        $shippingMode = (string) $request->input('shipping_payment_mode', ScheduledCourseSetting::SHIPPING_INCLUDED);
+        $includesPhysical = $request->has('includes_physical_material')
+            ? $request->boolean('includes_physical_material')
+            : (bool) ($courseDefault?->default_includes_physical_material ?? false);
+        $shippingMode = (string) ($request->has('shipping_payment_mode')
+            ? $request->input('shipping_payment_mode')
+            : ($courseDefault?->default_shipping_payment_mode ?: ScheduledCourseSetting::SHIPPING_INCLUDED));
         $maxCovered = $shippingMode === ScheduledCourseSetting::SHIPPING_CAPPED
-            ? $request->input('shipping_max_covered_amount')
+            ? ($request->has('shipping_max_covered_amount')
+                ? $request->input('shipping_max_covered_amount')
+                : $courseDefault?->default_shipping_max_covered_amount)
             : null;
+        $notes = $request->has('physical_material_notes')
+            ? $request->input('physical_material_notes')
+            : $courseDefault?->default_physical_material_notes;
 
         $payload = [
             'modality' => $modality,
@@ -469,7 +484,7 @@ class ScheduledCourseController extends Controller
             'shipping_payment_mode' => $shippingMode,
             'shipping_max_covered_amount' => $maxCovered !== null && $maxCovered !== '' ? (float) $maxCovered : null,
             'physical_material_notes' => $includesPhysical
-                ? ($request->filled('physical_material_notes') ? trim((string) $request->input('physical_material_notes')) : null)
+                ? (filled($notes) ? trim((string) $notes) : null)
                 : null,
         ];
 
@@ -477,15 +492,19 @@ class ScheduledCourseController extends Controller
             if ($request->has('is_in_review')) {
                 $payload['is_in_review'] = $request->boolean('is_in_review');
             } elseif (! $schedule->setting()->exists()) {
-                $payload['is_in_review'] = (bool) ($schedule->course?->isInReview() ?? false);
+                $payload['is_in_review'] = (bool) ($courseDefault?->is_in_review ?? $schedule->course?->isInReview() ?? false);
             }
         }
 
         if (Schema::hasColumn('scheduled_course_settings', 'default_package_preset_id')) {
-            $payload['default_package_preset_id'] = $request->input('default_package_preset_id') ?: null;
+            $payload['default_package_preset_id'] = $request->has('default_package_preset_id')
+                ? ($request->input('default_package_preset_id') ?: null)
+                : ($courseDefault?->default_package_preset_id ?: null);
         }
         if (Schema::hasColumn('scheduled_course_settings', 'allowed_delivery_modes')) {
-            $payload['allowed_delivery_modes'] = (string) $request->input('allowed_delivery_modes', 'both');
+            $payload['allowed_delivery_modes'] = (string) ($request->has('allowed_delivery_modes')
+                ? $request->input('allowed_delivery_modes')
+                : ($courseDefault?->allowed_delivery_modes ?: 'both'));
         }
 
         ScheduledCourseSetting::updateOrCreate(

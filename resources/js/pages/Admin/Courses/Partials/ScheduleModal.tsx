@@ -75,6 +75,16 @@ interface Props {
         id: number;
         title: string;
         category?: { name: string } | null;
+        default_setting?: {
+            default_modality?: 'synchronous' | 'asynchronous' | null;
+            is_in_review?: boolean;
+            default_includes_physical_material?: boolean;
+            default_package_preset_id?: number | null;
+            allowed_delivery_modes?: 'both' | 'home_only' | 'classroom_only' | null;
+            default_shipping_payment_mode?: 'included' | 'student_pays' | 'capped' | null;
+            default_shipping_max_covered_amount?: number | null;
+            default_physical_material_notes?: string | null;
+        } | null;
     };
     instructors: Instructor[];
     initialData?: ScheduledCourse | null;
@@ -131,13 +141,23 @@ function ScheduleModalForm({
     );
     const [guiaFile, setGuiaFile] = useState<File | null>(null);
     const [modality, setModality] = useState<'synchronous' | 'asynchronous'>(
-        initialData?.setting?.modality === 'asynchronous' ? 'asynchronous' : 'synchronous',
+        initialData?.setting
+            ? initialData.setting.modality === 'asynchronous'
+                ? 'asynchronous'
+                : 'synchronous'
+            : course.default_setting?.default_modality === 'asynchronous'
+              ? 'asynchronous'
+              : 'synchronous',
     );
     const [isInReview, setIsInReview] = useState<boolean>(
-        Boolean(initialData?.setting?.is_in_review),
+        initialData?.setting
+            ? Boolean(initialData.setting.is_in_review)
+            : Boolean(course.default_setting?.is_in_review),
     );
     const [includesPhysicalMaterial, setIncludesPhysicalMaterial] = useState<boolean>(
-        Boolean(initialData?.setting?.includes_physical_material),
+        initialData?.setting
+            ? Boolean(initialData.setting.includes_physical_material)
+            : Boolean(course.default_setting?.default_includes_physical_material),
     );
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});

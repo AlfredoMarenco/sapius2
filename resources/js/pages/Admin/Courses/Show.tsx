@@ -61,6 +61,11 @@ interface ScheduledCourse {
         allowed_months?: number[] | null;
         allow_with_coupons: boolean;
     } | null;
+    setting?: {
+        modality?: 'synchronous' | 'asynchronous';
+        is_in_review?: boolean;
+        includes_physical_material?: boolean;
+    } | null;
 }
 
 interface Course {
@@ -72,6 +77,11 @@ interface Course {
         name: string;
     } | null;
     modules_count: number;
+    default_setting?: {
+        default_modality?: 'synchronous' | 'asynchronous' | null;
+        is_in_review?: boolean;
+        default_includes_physical_material?: boolean;
+    } | null;
     scheduled_courses: ScheduledCourse[];
 }
 
@@ -213,6 +223,11 @@ export default function Show({ course, instructors }: Props) {
                                                             ) : (
                                                                 <Badge variant="outline" className="text-neutral-500 text-[11px]">
                                                                     Borrador
+                                                                </Badge>
+                                                            )}
+                                                            {(schedule.setting?.is_in_review || course.default_setting?.is_in_review) && (
+                                                                <Badge className="bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-50 text-[11px]">
+                                                                    En revisión
                                                                 </Badge>
                                                             )}
                                                             {schedule.msi_config?.enabled && schedule.msi_config.allowed_months && schedule.msi_config.allowed_months.length > 0 && (
