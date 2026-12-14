@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Head, useForm, router, Link, usePage } from '@inertiajs/react';
 import AppLayout from '@/layouts/app-layout';
-import { Award, Search, Trash2, Eye, PlusCircle, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Award, Search, Trash2, Eye, PlusCircle, CheckCircle2, AlertCircle, ExternalLink, RefreshCw, FileCheck2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ interface Certificate {
 interface Cohort {
     id: number;
     title: string;
+    instructor_name?: string | null;
 }
 
 interface Props {
@@ -53,6 +54,42 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
     const flash = (props as any).flash as { success?: string | null; error?: string | null } | undefined;
     const [searchTerm, setSearchTerm] = useState(filters.search || '');
     const [isEmitModalOpen, setIsEmitModalOpen] = useState(false);
+
+    // Vista previa en vivo
+    const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
+    const [previewCertificateId, setPreviewCertificateId] = useState<number | null>(null);
+    const [previewCohortId, setPreviewCohortId] = useState<string>('');
+    const [previewStudentName, setPreviewStudentName] = useState<string>('Dra. María Fernanda López Hernández');
+    const [activePreviewUrl, setActivePreviewUrl] = useState<string>('/admin/certificates/preview');
+
+    const buildTemplatePreviewUrl = (cohortId: string, studentName: string) => {
+        const params = new URLSearchParams();
+        if (cohortId) {
+            params.set('curso_programado_id', cohortId);
+        }
+        if (studentName.trim()) {
+            params.set('student_name', studentName.trim());
+        }
+        const query = params.toString();
+        return query ? `/admin/certificates/preview?${query}` : '/admin/certificates/preview';
+    };
+
+    const openTemplatePreview = (cohortId = '') => {
+        setPreviewCertificateId(null);
+        setPreviewCohortId(cohortId);
+        setActivePreviewUrl(buildTemplatePreviewUrl(cohortId, previewStudentName));
+        setIsPreviewModalOpen(true);
+    };
+
+    const openCertificatePreview = (certId: number) => {
+        setPreviewCertificateId(certId);
+        setActivePreviewUrl(`/admin/certificates/preview?certificate_id=${certId}`);
+        setIsPreviewModalOpen(true);
+    };
+
+    const refreshTemplatePreview = () => {
+        setActivePreviewUrl(buildTemplatePreviewUrl(previewCohortId, previewStudentName));
+    };
 
     const { data, setData, post, processing, reset, errors } = useForm({
         curso_programado_id: '',
@@ -95,14 +132,25 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                             Gestión, consulta y emisión de certificados ({certificates?.total || 0} en total).
                         </p>
                     </div>
-                    <Button
-                        size="sm"
-                        onClick={() => setIsEmitModalOpen(true)}
-                        className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white px-4 text-xs sm:text-sm font-semibold shadow-xs gap-2 self-start sm:self-auto"
-                    >
-                        <PlusCircle className="w-4 h-4" />
-                        Emitir Certificados
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openTemplatePreview('')}
+                            className="h-9 rounded-lg border-[#101E33]/25 text-[#101E33] hover:bg-[#101E33]/5 px-4 text-xs sm:text-sm font-semibold gap-2"
+                        >
+                            <FileCheck2 className="w-4 h-4 text-[#FF6B52]" />
+                            Vista Previa del Certificado
+                        </Button>
+                        <Button
+                            size="sm"
+                            onClick={() => setIsEmitModalOpen(true)}
+                            className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white px-4 text-xs sm:text-sm font-semibold shadow-xs gap-2"
+                        >
+                            <PlusCircle className="w-4 h-4" />
+                            Emitir Certificados
+                        </Button>
+                    </div>
                 </div>
 
                 {flash?.success && (
@@ -169,10 +217,18 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                                     <div className="font-medium">{cert.course_title}</div>
                                     <div className="text-neutral-400">Cohorte: {cert.cohort_id} · Folio: <span className="font-mono font-semibold">{cert.validation_code}</span> ({cert.issue_date})</div>
                                 </div>
-                                <div className="flex items-center gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className="h-8 rounded-lg px-2.5 gap-1.5 text-xs text-[#101E33] border-[#101E33]/25"
+                                        onClick={() => openCertificatePreview(cert.id)}
+                                    >
+                                        <Eye className="w-3.5 h-3.5" /> Vista Previa
+                                    </Button>
                                     <Button asChild size="sm" variant="outline" className="h-8 rounded-lg px-2.5 gap-1.5 text-xs text-blue-600 border-blue-200">
-                                        <a href={`/admin/certificates/${cert.id}/download`} target="_blank">
-                                            <Eye className="w-3.5 h-3.5" /> Ver PDF
+                                        <a href={`/admin/certificates/${cert.id}/download`} target="_blank" rel="noopener noreferrer">
+                                            <ExternalLink className="w-3.5 h-3.5" /> PDF
                                         </a>
                                     </Button>
                                     <Button
@@ -224,14 +280,23 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                                         <TableCell className="text-right">
                                             <div className="flex items-center justify-end gap-2">
                                                 <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    className="h-8 px-2.5 gap-1.5 text-[#101E33] hover:bg-[#101E33]/5 border-[#101E33]/25"
+                                                    onClick={() => openCertificatePreview(cert.id)}
+                                                >
+                                                    <Eye className="w-4 h-4" />
+                                                    <span className="hidden xl:inline text-[10px] font-bold uppercase tracking-widest">Vista Previa</span>
+                                                </Button>
+                                                <Button
                                                     asChild
                                                     size="sm"
                                                     variant="outline"
                                                     className="h-8 px-2.5 gap-1.5 text-blue-600 hover:text-blue-700 border-blue-200 hover:bg-blue-50"
                                                 >
-                                                    <a href={`/admin/certificates/${cert.id}/download`} target="_blank">
-                                                        <Eye className="w-4 h-4" />
-                                                        <span className="hidden xl:inline text-[10px] font-bold uppercase tracking-widest">Ver PDF</span>
+                                                    <a href={`/admin/certificates/${cert.id}/download`} target="_blank" rel="noopener noreferrer">
+                                                        <ExternalLink className="w-4 h-4" />
+                                                        <span className="hidden xl:inline text-[10px] font-bold uppercase tracking-widest">PDF</span>
                                                     </a>
                                                 </Button>
                                                 <Button
@@ -360,7 +425,22 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                             </div>
                         </div>
 
-                        <DialogFooter>
+                        <DialogFooter className="flex-wrap gap-2">
+                            {data.curso_programado_id && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="gap-1.5 text-[#101E33] border-[#101E33]/25 mr-auto"
+                                    onClick={() => {
+                                        const selected = data.curso_programado_id;
+                                        setIsEmitModalOpen(false);
+                                        openTemplatePreview(selected);
+                                    }}
+                                >
+                                    <Eye className="w-4 h-4" />
+                                    Previsualizar diseño
+                                </Button>
+                            )}
                             <Button
                                 type="button"
                                 variant="outline"
@@ -377,6 +457,103 @@ export default function CertificatesIndex({ certificates, filters, cohorts }: Pr
                             </Button>
                         </DialogFooter>
                     </form>
+                </DialogContent>
+            </Dialog>
+
+            {/* Modal de Vista Previa del Certificado PDF */}
+            <Dialog open={isPreviewModalOpen} onOpenChange={setIsPreviewModalOpen}>
+                <DialogContent className="sm:max-w-5xl w-[95vw]">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2 text-[#101E33]">
+                            <FileCheck2 className="w-5 h-5 text-[#FF6B52]" />
+                            {previewCertificateId
+                                ? 'Vista Previa de Certificado Emitido'
+                                : 'Vista Previa del Diseño Oficial de Certificado'}
+                        </DialogTitle>
+                        <DialogDescription>
+                            {previewCertificateId
+                                ? 'Previsualización exacta del documento PDF oficial emitido para el alumno.'
+                                : 'Visualiza cómo lucirá el certificado oficial Sapius antes de emitirlo. Puedes probar con cualquier cohorte o nombre de muestra.'}
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {!previewCertificateId && (
+                        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 bg-neutral-50 border border-neutral-200/80 rounded-xl p-3">
+                            <div className="md:col-span-5">
+                                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                                    Cohorte / Curso a simular
+                                </label>
+                                <select
+                                    value={previewCohortId}
+                                    onChange={(e) => {
+                                        const nextCohortId = e.target.value;
+                                        setPreviewCohortId(nextCohortId);
+                                        setActivePreviewUrl(buildTemplatePreviewUrl(nextCohortId, previewStudentName));
+                                    }}
+                                    className="h-9 w-full rounded-lg border border-neutral-300 bg-white px-2.5 text-xs text-neutral-900 focus:outline-none focus:ring-2 focus:ring-[#101E33]/20"
+                                >
+                                    <option value="">Ejemplo institucional Sapius (EGEL Plus Medicina)</option>
+                                    {cohorts.map((c) => (
+                                        <option key={c.id} value={String(c.id)}>
+                                            {c.title}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="md:col-span-5">
+                                <label className="block text-xs font-semibold text-neutral-700 mb-1">
+                                    Nombre de alumno de muestra
+                                </label>
+                                <Input
+                                    value={previewStudentName}
+                                    onChange={(e) => setPreviewStudentName(e.target.value)}
+                                    placeholder="Nombre completo del alumno..."
+                                    className="h-9 text-xs rounded-lg bg-white"
+                                />
+                            </div>
+                            <div className="md:col-span-2 flex items-end">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={refreshTemplatePreview}
+                                    className="w-full h-9 rounded-lg bg-[#101E33] hover:bg-[#192B47] text-white text-xs font-semibold gap-1.5"
+                                >
+                                    <RefreshCw className="w-3.5 h-3.5" />
+                                    Actualizar
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="w-full">
+                        <iframe
+                            key={activePreviewUrl}
+                            src={activePreviewUrl}
+                            title="Vista previa del certificado Sapius"
+                            className="w-full h-[62vh] min-h-[420px] rounded-xl border border-neutral-200 bg-neutral-100"
+                        />
+                    </div>
+
+                    <DialogFooter className="flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            asChild
+                            className="gap-1.5"
+                        >
+                            <a href={activePreviewUrl} target="_blank" rel="noopener noreferrer">
+                                <ExternalLink className="w-4 h-4" />
+                                Abrir PDF en pestaña nueva
+                            </a>
+                        </Button>
+                        <Button
+                            type="button"
+                            onClick={() => setIsPreviewModalOpen(false)}
+                            className="bg-[#FF6B52] hover:bg-[#F0563C] text-white"
+                        >
+                            Cerrar
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
         </>

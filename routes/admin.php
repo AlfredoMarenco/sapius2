@@ -37,6 +37,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 
     // Certificates
     Route::get('/certificates', [CertificateController::class, 'index'])->name('certificates.index');
+    Route::get('/certificates/preview', [CertificateController::class, 'preview'])->name('certificates.preview');
     Route::get('/certificates/{id}/download', [CertificateController::class, 'download'])->name('certificates.download');
     Route::post('/certificates/emit', [CertificateController::class, 'emit'])->name('certificates.emit');
     Route::delete('/certificates/{id}', [CertificateController::class, 'destroy'])->name('certificates.destroy');

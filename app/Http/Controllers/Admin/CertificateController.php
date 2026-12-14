@@ -8,8 +8,7 @@ use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\ScheduledCourse;
 use App\Models\User;
-use Barryvdh\DomPDF\Facade\Pdf;
-use Carbon\Carbon;
+use App\Services\CertificatePdfService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -17,43 +16,6 @@ use Inertia\Inertia;
 
 class CertificateController extends Controller
 {
-    protected function formatSpanishDate($date): string
-    {
-        if (! $date) {
-            $date = now();
-        }
-        $c = Carbon::parse($date);
-        $meses = [
-            1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril',
-            5 => 'mayo', 6 => 'junio', 7 => 'julio', 8 => 'agosto',
-            9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre',
-        ];
-        $mes = $meses[(int) $c->format('n')] ?? 'enero';
-
-        return $c->format('d').' de '.$mes.' de '.$c->format('Y');
-    }
-
-    protected function getLogoBase64(): ?string
-    {
-        $candidates = [
-            public_path('img/brand2026/logo-sapius-dark.png'),
-            public_path('img/brand/logo.png'),
-            public_path('img/logo-sapius.png'),
-            public_path('img/logo.png'),
-        ];
-
-        foreach ($candidates as $path) {
-            if (file_exists($path)) {
-                $data = @file_get_contents($path);
-                if ($data !== false) {
-                    return 'data:image/png;base64,'.base64_encode($data);
-                }
-            }
-        }
-
-        return null;
-    }
-
     protected function hasStudentApprovedCohort(Enrollment $enrollment, ScheduledCourse $cohort): bool
     {
         $course = $cohort->course;
@@ -186,11 +148,12 @@ class CertificateController extends Controller
             ];
         });
 
-        // Obtener cohortes activas para el modal de emisión manual
-        $cohorts = ScheduledCourse::with('course')->orderBy('fecha_inicio', 'desc')->get()->map(function ($c) {
+        // Obtener cohortes activas para el modal de emisión manual y vista previa
+        $cohorts = ScheduledCourse::with(['course', 'instructor'])->orderBy('fecha_inicio', 'desc')->get()->map(function ($c) {
             return [
                 'id' => $c->id,
                 'title' => ($c->course ? $c->course->title : 'Curso').' - '.$c->identificador,
+                'instructor_name' => $c->instructor ? $c->instructor->name : null,
             ];
         });
 
@@ -202,30 +165,53 @@ class CertificateController extends Controller
     }
 
     /**
+     * Stream an inline PDF preview of the certificate design or an existing certificate.
+     */
+    public function preview(Request $request, CertificatePdfService $pdfService)
+    {
+        Certificate::ensureStorageReady();
+
+        $validated = $request->validate([
+            'certificate_id' => 'nullable|integer',
+            'curso_programado_id' => 'nullable|integer|exists:cursos_programados,id',
+            'student_name' => 'nullable|string|max:120',
+            'instructor_name' => 'nullable|string|max:120',
+        ]);
+
+        if (! empty($validated['certificate_id'])) {
+            $certificate = Certificate::with(['user', 'scheduledCourse.course', 'scheduledCourse.instructor'])
+                ->findOrFail($validated['certificate_id']);
+            $data = $pdfService->buildDataForCertificate($certificate);
+            $filename = 'Vista_Previa_'.$data['validation_code'].'.pdf';
+
+            return $pdfService->makePdf($data)->stream($filename);
+        }
+
+        $cohort = ! empty($validated['curso_programado_id'])
+            ? ScheduledCourse::with(['course', 'instructor'])->find($validated['curso_programado_id'])
+            : null;
+
+        $data = $pdfService->buildPreviewData(
+            $cohort,
+            $validated['student_name'] ?? null,
+            $validated['instructor_name'] ?? null,
+        );
+
+        return $pdfService->makePdf($data)->stream('Vista_Previa_Certificado_Sapius.pdf');
+    }
+
+    /**
      * Generate a specific certificate as PDF stream.
      */
-    public function download($id)
+    public function download($id, CertificatePdfService $pdfService)
     {
         Certificate::ensureStorageReady();
 
         $certificate = Certificate::with(['user', 'scheduledCourse.course', 'scheduledCourse.instructor'])->findOrFail($id);
-
-        $data = [
-            'student_name' => $certificate->user ? $certificate->user->name : 'N/A',
-            'course_name' => $certificate->scheduledCourse && $certificate->scheduledCourse->course ? $certificate->scheduledCourse->course->title : 'N/A',
-            'instructor_name' => $certificate->scheduledCourse && $certificate->scheduledCourse->instructor ? $certificate->scheduledCourse->instructor->name : 'Instructor',
-            'issue_date' => $this->formatSpanishDate($certificate->fecha_emision),
-            'validation_code' => $certificate->codigo_validacion,
-            'logo_base64' => $this->getLogoBase64(),
-        ];
-
-        // Se usa view de pdf/certificate
-        $pdf = Pdf::loadView('pdf.certificate', $data)
-            ->setPaper('letter', 'landscape'); // Formato horizontal
-
+        $data = $pdfService->buildDataForCertificate($certificate);
         $filename = 'Certificado_'.str_replace(' ', '_', $data['student_name']).'_'.$data['validation_code'].'.pdf';
 
-        return $pdf->stream($filename);
+        return $pdfService->makePdf($data)->stream($filename);
     }
 
     /**
