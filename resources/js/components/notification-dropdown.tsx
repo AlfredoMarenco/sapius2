@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { Bell, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
@@ -15,8 +15,13 @@ import type { Auth } from '@/types';
 
 interface NotificationData {
     title?: string;
+    titulo?: string;
     message?: string;
+    mensaje?: string;
     description?: string;
+    modulo?: string;
+    fecha_final?: string;
+    url?: string;
     [key: string]: unknown;
 }
 
@@ -249,13 +254,17 @@ export function NotificationDropdown() {
                                     if (!notification.read_at) {
                                         markAsRead(notification.id);
                                     }
+                                    if (typeof notification.data?.url === 'string' && notification.data.url.startsWith('/')) {
+                                        setIsOpen(false);
+                                        router.visit(notification.data.url);
+                                    }
                                 }}
                             >
                                 <div className="flex w-full items-start justify-between gap-2">
                                     <span
                                         className={`text-sm font-medium ${!notification.read_at ? 'text-indigo-900 dark:text-indigo-100' : 'text-neutral-700 dark:text-neutral-300'}`}
                                     >
-                                        {notification.data?.title || 'Nueva notificación'}
+                                        {notification.data?.title || notification.data?.titulo || 'Aviso de Sapius'}
                                     </span>
                                     <div className="flex shrink-0 items-center gap-2">
                                         {!notification.read_at && (
@@ -276,7 +285,9 @@ export function NotificationDropdown() {
                                     className={`text-sm ${!notification.read_at ? 'text-indigo-700 dark:text-indigo-300' : 'text-neutral-500 dark:text-neutral-400'}`}
                                 >
                                     {notification.data?.message ||
+                                        notification.data?.mensaje ||
                                         notification.data?.description ||
+                                        notification.data?.titulo ||
                                         'Tienes un nuevo aviso'}
                                 </span>
                                 <span className="mt-1 text-xs text-neutral-400">

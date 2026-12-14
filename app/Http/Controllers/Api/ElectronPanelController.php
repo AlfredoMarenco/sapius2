@@ -22,6 +22,7 @@ use App\Models\Registro\LessonUnlock;
 use App\Models\Review;
 use App\Models\User;
 use App\Services\EnrollmentAccessService;
+use App\Support\NotificationFormatter;
 use Carbon\Carbon;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -1438,18 +1439,13 @@ class ElectronPanelController extends Controller
         $user = $request->user();
 
         $notifications = $user->notifications()->take(50)->get()->map(function ($notif) {
-            return [
-                'id' => $notif->id,
-                'type' => $notif->type,
-                'data' => $notif->data,
-                'read_at' => $notif->read_at,
-                'created_at' => $notif->created_at?->toIso8601String(),
-            ];
+            return NotificationFormatter::format($notif);
         });
 
         return response()->json([
             'success' => true,
             'data' => $notifications,
+            'unread_count' => $user->unreadNotifications->count(),
         ]);
     }
 
@@ -1477,6 +1473,32 @@ class ElectronPanelController extends Controller
         $user->unreadNotifications->markAsRead();
 
         return response()->json(['success' => true, 'message' => 'Todas las notificaciones marcadas como leídas.']);
+    }
+
+    public function deleteNotification(Request $request, $id)
+    {
+        $this->validateMacAddress($request);
+
+        $user = $request->user();
+        $notification = $user->notifications()->find($id);
+
+        if ($notification) {
+            $notification->delete();
+
+            return response()->json(['success' => true, 'message' => 'Notificación eliminada.']);
+        }
+
+        return response()->json(['success' => false, 'message' => 'Notificación no encontrada.'], 404);
+    }
+
+    public function deleteAllNotifications(Request $request)
+    {
+        $this->validateMacAddress($request);
+
+        $user = $request->user();
+        $user->notifications()->delete();
+
+        return response()->json(['success' => true, 'message' => 'Todas las notificaciones han sido eliminadas.']);
     }
 
     public function checkOpinionPending(Request $request, $curso_programado_id)
@@ -1810,17 +1832,23 @@ class ElectronPanelController extends Controller
         $this->validateMacAddress($request);
 
         $user = $request->user();
-        $material = MaterialPdf::with('leccion')->find((int) $id);
+        $material = MaterialPdf::find((int) $id);
         if (! $material) {
             return response()->json(['success' => false, 'message' => 'PDF interactivo no encontrado.'], 404);
         }
 
-        if (! $material->leccion) {
+        $leccion = Leccion::withoutGlobalScopes()->find($material->leccion_id);
+        if (! $leccion) {
             return response()->json(['success' => false, 'message' => 'Lección asociada no encontrada.'], 404);
         }
 
-        $this->accessService()->requireCourseEnrollment($user, (int) $material->leccion->curso_id);
+        $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id);
+        $material->setRelation('leccion', $leccion);
         $material->setAttribute('allow_download', $this->isMaterialDownloadAllowed($material));
+        if (is_string($material->fields_config)) {
+            $decodedFields = json_decode($material->fields_config, true);
+            $material->fields_config = is_array($decodedFields) ? $decodedFields : [];
+        }
 
         $respuesta = AlumnoPdfRespuesta::where('user_id', $user->id)
             ->where('material_pdf_id', $material->id)
@@ -1840,16 +1868,22 @@ class ElectronPanelController extends Controller
         $this->validateMacAddress($request);
 
         $user = $request->user();
-        $material = MaterialPdf::with('leccion')->find((int) $id);
+        $material = MaterialPdf::find((int) $id);
         if (! $material) {
             return response()->json(['success' => false, 'message' => 'PDF interactivo no encontrado.'], 404);
         }
 
-        if (! $material->leccion) {
+        $leccion = Leccion::withoutGlobalScopes()->find($material->leccion_id);
+        if (! $leccion) {
             return response()->json(['success' => false, 'message' => 'Lección asociada no encontrada.'], 404);
         }
 
-        $this->accessService()->requireCourseEnrollment($user, (int) $material->leccion->curso_id);
+        $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id);
+
+        $respuestas = $request->input('respuestas', []);
+        if (! is_array($respuestas)) {
+            $respuestas = [];
+        }
 
         AlumnoPdfRespuesta::updateOrCreate(
             [
@@ -1857,7 +1891,7 @@ class ElectronPanelController extends Controller
                 'material_pdf_id' => $material->id,
             ],
             [
-                'respuestas' => $request->input('respuestas', []),
+                'respuestas' => $respuestas,
             ]
         );
 
@@ -1872,16 +1906,17 @@ class ElectronPanelController extends Controller
         $this->validateMacAddress($request);
 
         $user = $request->user();
-        $material = MaterialPdf::with('leccion')->find((int) $id);
+        $material = MaterialPdf::find((int) $id);
         if (! $material) {
             return response()->json(['success' => false, 'message' => 'PDF interactivo no encontrado.'], 404);
         }
 
-        if (! $material->leccion) {
+        $leccion = Leccion::withoutGlobalScopes()->find($material->leccion_id);
+        if (! $leccion) {
             return response()->json(['success' => false, 'message' => 'Lección asociada no encontrada.'], 404);
         }
 
-        $this->accessService()->requireCourseEnrollment($user, (int) $material->leccion->curso_id);
+        $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id);
 
         $isStream = $request->boolean('stream') || $request->query('stream') === '1';
         $allowDownload = $this->isMaterialDownloadAllowed($material);

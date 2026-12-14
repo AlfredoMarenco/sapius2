@@ -73,9 +73,22 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
         typeof existingAnswers === 'object' &&
         ('inputs' in existingAnswers || 'highlights' in existingAnswers);
 
-    const [inputs, setInputs] = useState<Record<string, string>>(
-        isStructured ? existingAnswers.inputs || {} : existingAnswers || {},
-    );
+    const [inputs, setInputs] = useState<Record<string, string>>(() => {
+        const raw = isStructured ? existingAnswers.inputs || {} : existingAnswers || {};
+        const normalized: Record<string, string> = {};
+        if (raw && typeof raw === 'object') {
+            for (const [key, entry] of Object.entries(raw)) {
+                if (typeof entry === 'object' && entry !== null) {
+                    normalized[key] = String((entry as { value?: unknown }).value ?? '');
+                } else if (typeof entry === 'string') {
+                    normalized[key] = entry;
+                } else if (entry !== null && entry !== undefined) {
+                    normalized[key] = String(entry);
+                }
+            }
+        }
+        return normalized;
+    });
     const [highlights, setHighlights] = useState<HighlightRect[]>(
         isStructured && Array.isArray(existingAnswers.highlights) ? existingAnswers.highlights : [],
     );
@@ -86,6 +99,7 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
     );
     const [toolMode, setToolMode] = useState<'text' | 'highlight'>('text');
     const [processing, setProcessing] = useState(false);
+    const [savedToast, setSavedToast] = useState(false);
 
     // Highlight drawing state (in PDF points scale=1.0)
     const [isDrawingHighlight, setIsDrawingHighlight] = useState(false);
@@ -222,6 +236,10 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
             },
             {
                 preserveScroll: true,
+                onSuccess: () => {
+                    setSavedToast(true);
+                    setTimeout(() => setSavedToast(false), 3000);
+                },
                 onFinish: () => setProcessing(false),
             },
         );
@@ -270,6 +288,11 @@ export default function Solve({ material, curso_programado_id, existingAnswers }
                         <Button onClick={saveAnswers} disabled={processing} size="sm" className="bg-brand-blue hover:bg-brand-blue/90">
                             <Save className="w-4 h-4 mr-1.5" /> {processing ? 'Guardando...' : 'Guardar Respuestas'}
                         </Button>
+                        {savedToast && (
+                            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-md">
+                                ✓ Respuestas guardadas
+                            </span>
+                        )}
                     </div>
                 </div>
 

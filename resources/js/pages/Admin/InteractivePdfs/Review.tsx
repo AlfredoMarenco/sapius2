@@ -185,14 +185,22 @@ export default function Review({ material, student, answers }: any) {
                                 {fields
                                     .filter((f) => f.page === currentPage)
                                     .map((field) => {
-                                        const val = studentInputs[field.id] ?? (field.name ? studentInputs[field.name] : '') ?? '';
+                                        const rawVal = studentInputs[field.id] ?? (field.name ? studentInputs[field.name] : '') ?? '';
+                                        const val =
+                                            typeof rawVal === 'object' && rawVal !== null
+                                                ? String((rawVal as { value?: unknown }).value ?? '')
+                                                : String(rawVal ?? '');
+                                        const fieldColor =
+                                            typeof rawVal === 'object' && rawVal !== null && (rawVal as { color?: string }).color
+                                                ? (rawVal as { color: string }).color
+                                                : inkColor;
                                         return (
                                             <div
                                                 key={field.id}
                                                 className="absolute bg-white/90 border border-brand-blue/30 p-1 overflow-y-auto"
                                                 style={{
                                                     ...getPercentStyle(field),
-                                                    color: inkColor,
+                                                    color: fieldColor,
                                                 }}
                                             >
                                                 <span className="text-sm font-medium pointer-events-auto whitespace-pre-wrap">

@@ -71,6 +71,8 @@ Route::namespace('App\Http\Controllers\Api')->group(function () {
         Route::get('/electron/notifications', 'ElectronPanelController@getNotifications');
         Route::post('/electron/notifications/{id}/read', 'ElectronPanelController@markNotificationRead');
         Route::post('/electron/notifications/clear-all', 'ElectronPanelController@clearAllNotifications');
+        Route::delete('/electron/notifications/{id}', 'ElectronPanelController@deleteNotification');
+        Route::delete('/electron/notifications', 'ElectronPanelController@deleteAllNotifications');
 
         // Opiniones (Fase 3)
         Route::get('/electron/opinion/check/{curso_programado_id}', 'ElectronPanelController@checkOpinionPending');

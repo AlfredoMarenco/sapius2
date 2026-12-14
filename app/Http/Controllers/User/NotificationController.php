@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Support\NotificationFormatter;
 use Illuminate\Http\Request;
 
 class NotificationController extends Controller
@@ -12,13 +13,7 @@ class NotificationController extends Controller
         $user = $request->user();
 
         $notifications = $user->notifications()->take(50)->get()->map(function ($notif) {
-            return [
-                'id' => $notif->id,
-                'type' => $notif->type,
-                'data' => $notif->data,
-                'read_at' => $notif->read_at,
-                'created_at' => $notif->created_at?->toIso8601String(),
-            ];
+            return NotificationFormatter::format($notif);
         });
 
         return response()->json([
