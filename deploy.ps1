@@ -31,31 +31,42 @@ deploy_app() {
     echo "--- Desplegando en $APP_DIR ---"
     cd "$APP_DIR"
     git config core.filemode false
+    if [ "$IS_V2" = "true" ]; then
+        git update-index --assume-unchanged storage/app/public/.gitignore 2>/dev/null || true
+    fi
     git pull origin master
     COMPOSER_ALLOW_SUPERUSER=1 /usr/local/bin/ea-php83 /opt/cpanel/composer/bin/composer dump-autoload -o --no-interaction
 
     if [ "$IS_V2" = "true" ]; then
-        ln -sfn /home/wwsapi/SapiusProduction/storage/app/public "$APP_DIR/storage/app/public"
-        ln -sfn /home/wwsapi/SapiusProduction/storage/app/files "$APP_DIR/storage/app/files"
-        ln -sfn /home/wwsapi/SapiusProduction/storage/app/images "$APP_DIR/storage/app/images"
-        ln -sfn /home/wwsapi/SapiusProduction/storage/app/documentos "$APP_DIR/storage/app/documentos"
-        ln -sfn /home/wwsapi/SapiusProduction/storage/app/uploads "$APP_DIR/storage/app/uploads"
-        ln -sfn /home/wwsapi/SapiusProduction/storage/app/tareas "$APP_DIR/storage/app/tareas"
-        ln -sfn /home/wwsapi/SapiusProduction/storage/app/config "$APP_DIR/storage/app/config"
+        for dir in public files images documentos uploads tareas config prides slider-index teachers; do
+            if [ -d "/home/wwsapi/SapiusProduction/storage/app/$dir" ]; then
+                rm -rf "$APP_DIR/storage/app/$dir"
+                ln -sfn "/home/wwsapi/SapiusProduction/storage/app/$dir" "$APP_DIR/storage/app/$dir"
+            fi
+        done
         ln -sfn /home/wwsapi/SapiusProduction/storage/app/public "$APP_DIR/public/storage"
         mkdir -p "$APP_DIR/public/updates"
         ln -sfn /home/wwsapi/public_html/updates/detector "$APP_DIR/public/updates/detector"
+        for item in politica-sapius.pdf tyc.pdf CONTAJESS.pdf books docs; do
+            if [ -e "/home/wwsapi/public_html/$item" ] && [ ! -e "$APP_DIR/public/$item" ]; then
+                ln -sfn "/home/wwsapi/public_html/$item" "$APP_DIR/public/$item"
+            fi
+        done
     else
         /usr/local/bin/ea-php83 artisan storage:link --force || true
         mkdir -p public/updates
     fi
 
+    /usr/local/bin/ea-php83 artisan migrate --force
     /usr/local/bin/ea-php83 artisan optimize:clear
     /usr/local/bin/ea-php83 artisan config:cache
     /usr/local/bin/ea-php83 artisan route:cache
     /usr/local/bin/ea-php83 artisan view:cache
     chown -R wwsapi:wwsapi storage bootstrap/cache public/build public/updates
+    chown wwsapi:nobody "$APP_DIR" "$APP_DIR/public"
+    chmod 750 "$APP_DIR" "$APP_DIR/public"
     chmod -R 775 storage bootstrap/cache public/updates
+    chmod 600 .env* 2>/dev/null || true
 }
 
 deploy_app "/home/wwsapi/sapius2" "false"
@@ -73,7 +84,7 @@ if ($LASTEXITCODE -ne 0) {
 
 # 3. Comprobación de salud HTTP
 Write-Host "[3/3] Verificando salud de los servidores..." -ForegroundColor Yellow
-foreach ($url in @("https://test.sapius.com.mx", "https://v2.sapius.com.mx")) {
+foreach ($url in @("https://sapius.com.mx", "https://test.sapius.com.mx")) {
     $response = curl.exe -sI $url | Select-String "HTTP/"
     Write-Host "$url -> $response" -ForegroundColor Green
     if (-not ($response -match "\b(200|302)\b")) {

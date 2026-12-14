@@ -1,9 +1,9 @@
 # Reglas de Trabajo con Subagentes en Sapius 2
 
-## ⚠️ REGLA DE ORO: CONGELAMIENTO DE BASE DE DATOS (DATABASE SCHEMA FREEZE)
-1. **La base de datos de producción NO se modifica ni se altera** hasta que la plataforma esté completamente terminada, probada y se realice la migración en producción.
-2. **Prohibido ejecutar migraciones que alteren tablas o columnas existentes**.
-3. Todo modelo de Eloquent en `sapius2` debe adaptarse al esquema existente de `../Sapius` usando casts, accessors, mutators o relaciones personalizadas en código PHP.
+## ⚠️ REGLA DE ORO: OPERACIÓN SEGURA EN PRODUCCIÓN (`wwsapi_sapius` / MySQL 8.0)
+1. **Sapius v2 ya opera en producción (`https://sapius.com.mx`)** sobre `MySQL 8.0.46`. Toda migración nueva debe ser **estrictamente aditiva y retrocompatible** en vivo.
+2. **Prohibido ejecutar comandos destructivos** (`migrate:fresh`, `migrate:reset`, `drop`, o renombrados/eliminaciones de columnas activas) sobre la base de datos de producción.
+3. Todo modelo de Eloquent en `sapius2` debe respetar el esquema existente de tablas legacy (`cursos`, `cursos_programados`, `inscripciones`, `examenes`, `users`, etc.).
 
 ---
 
@@ -27,7 +27,7 @@
   - Invocar `app-security-auditor`.
 - **Validación de Calidad, Tests Pest y Linters**:
   - Invocar `qa-lint-test-guardian`.
-- **Despliegue, Sincronización y Mantenimiento en VPS (`sapius-vps` / `test.sapius.com.mx`)**:
+- **Despliegue, Sincronización y Mantenimiento en VPS (`sapius-vps`: `sapius.com.mx` y `test.sapius.com.mx`)**:
   - Invocar `devops-release-engineer`.
 
 ---
