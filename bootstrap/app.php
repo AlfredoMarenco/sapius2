@@ -31,7 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'appearance_user_set', 'sidebar_state', 'is_touch_device', 'qa_admin_active']);
+        $middleware->encryptCookies(except: ['appearance', 'appearance_user_set_v2', 'sidebar_state', 'is_touch_device', 'qa_admin_active']);
 
         $middleware->throttleApi('60,1');
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'dark') == 'dark'])>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @class(['dark' => ($appearance ?? 'light') == 'dark'])>
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,9 +8,9 @@
         {{-- Inline script to detect system dark mode preference and apply it immediately --}}
         <script>
             (function() {
-                const userSet = localStorage.getItem('appearance_user_set') === '1';
+                const userSet = localStorage.getItem('appearance_user_set_v2') === '1';
                 const stored = userSet ? localStorage.getItem('appearance') : null;
-                const appearance = stored || '{{ $appearance ?? "dark" }}';
+                const appearance = stored || '{{ $appearance ?? "light" }}';
 
                 if (appearance === 'dark') {
                     document.documentElement.classList.add('dark');
