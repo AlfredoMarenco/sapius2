@@ -47,8 +47,8 @@ function createExamTestFixture(array $quizOverrides = []): array
     ]);
     $lesson = Lesson::withoutGlobalScopes()->create([
         'course_id' => $course->id,
-        'leccion_id' => 0,
-        'title' => 'Módulo 1',
+        'leccion_id' => 1,
+        'title' => 'Lección 1',
         'is_active' => true,
     ]);
 
@@ -132,8 +132,9 @@ test('web feedback filters questions and feedback items on server according to f
 
     // 2. correct_only (solo q1)
     $f['quiz']->update(['feedback_scope' => 'correct_only']);
-    $exam->update(['retro_visualizado' => 'no']);
+    DB::table('examenes')->where('id', $exam->id)->update(['retro_visualizado' => 'no']);
     $res2 = $this->actingAs($f['student'])->get("/alumno/exams/{$exam->id}/feedback");
+    $res2->assertOk();
     $props2 = $res2->original->getData()['page']['props'];
     expect($props2['feedbackScope'])->toBe('correct_only');
     expect(collect($props2['feedback'])->pluck('question_id')->all())->toBe([$f['q1']->id]);
@@ -141,8 +142,9 @@ test('web feedback filters questions and feedback items on server according to f
 
     // 3. none (sin detalle de reactivos)
     $f['quiz']->update(['feedback_scope' => 'none']);
-    $exam->update(['retro_visualizado' => 'no']);
+    DB::table('examenes')->where('id', $exam->id)->update(['retro_visualizado' => 'no']);
     $res3 = $this->actingAs($f['student'])->get("/alumno/exams/{$exam->id}/feedback");
+    $res3->assertOk();
     $props3 = $res3->original->getData()['page']['props'];
     expect($props3['feedbackScope'])->toBe('none');
     expect($props3['feedback'])->toBe([]);
@@ -150,8 +152,9 @@ test('web feedback filters questions and feedback items on server according to f
 
     // 4. all (completa)
     $f['quiz']->update(['feedback_scope' => 'all']);
-    $exam->update(['retro_visualizado' => 'no']);
+    DB::table('examenes')->where('id', $exam->id)->update(['retro_visualizado' => 'no']);
     $res4 = $this->actingAs($f['student'])->get("/alumno/exams/{$exam->id}/feedback");
+    $res4->assertOk();
     $props4 = $res4->original->getData()['page']['props'];
     expect($props4['feedbackScope'])->toBe('all');
     expect(count($props4['feedback']))->toBe(2);
