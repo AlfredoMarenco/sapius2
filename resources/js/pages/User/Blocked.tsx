@@ -27,6 +27,7 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { type StudentStrikeItem, splitComboKeys } from '@/lib/strike-details';
+import { StudentSupportChatWidget } from '@/components/support/StudentSupportChatWidget';
 
 interface BlockedProps {
     strikesHistory: StudentStrikeItem[];
@@ -557,6 +558,7 @@ avgSeverity = 100;
                     </div>
                 </div>
             </div>
+            <StudentSupportChatWidget isBlockedScreen />
         </>
     );
 }

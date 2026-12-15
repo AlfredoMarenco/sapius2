@@ -4,21 +4,36 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Mail\SoporteTecnicoEmail;
+use App\Models\SupportTicket;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class SupportController extends Controller
 {
     public function index()
     {
+        $user = Auth::user();
+        $tickets = [];
+
+        if (Schema::hasTable('support_tickets')) {
+            $tickets = SupportTicket::query()
+                ->with(['replies.user:id,nombre,apellido'])
+                ->where('user_id', $user->id)
+                ->latest('id')
+                ->get();
+        }
+
         return Inertia::render('User/Support/Index', [
             'user' => [
-                'name' => Auth::user()->name,
-                'email' => Auth::user()->email,
+                'name' => $user->nombre_completo ?: $user->name,
+                'email' => $user->email,
             ],
+            'tickets' => $tickets,
         ]);
     }
 
@@ -30,9 +45,24 @@ class SupportController extends Controller
         ]);
 
         $user = Auth::user();
+        $folio = 'SAP-'.now()->format('Ymd').'-'.strtoupper(Str::random(4));
+
+        if (Schema::hasTable('support_tickets')) {
+            SupportTicket::query()->create([
+                'folio' => $folio,
+                'user_id' => $user->id,
+                'category' => 'general',
+                'subject' => $validated['asunto'],
+                'description' => $validated['comentario'],
+                'status' => 'open',
+                'priority' => $user->is_blocked ? 'high' : 'normal',
+                'last_reply_at' => now(),
+            ]);
+        }
+
         $datos = [
-            'asunto' => $validated['asunto'],
-            'mensaje' => "Alumno: {$user->nombre_completo} ({$user->email})\n\n".$validated['comentario'],
+            'asunto' => "[{$folio}] {$validated['asunto']}",
+            'mensaje' => "Alumno: {$user->nombre_completo} ({$user->email})\nFolio: {$folio}\n\n".$validated['comentario'],
             'comentario' => $validated['comentario'],
             'user_id' => $user->id,
             'user_email' => $user->email,
@@ -48,6 +78,6 @@ class SupportController extends Controller
             ]);
         }
 
-        return redirect()->back()->with('success', '¡Gracias! Tu mensaje ha sido enviado a nuestro equipo de soporte.');
+        return redirect()->back()->with('success', "¡Gracias! Tu ticket {$folio} ha sido registrado y enviado a nuestro equipo de soporte.");
     }
 }

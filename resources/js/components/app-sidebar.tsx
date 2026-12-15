@@ -125,6 +125,11 @@ export function AppSidebar() {
                     href: '/admin/electron/updater',
                     icon: UploadCloud,
                 },
+                {
+                    title: 'Soporte y Bot IA',
+                    href: '/admin/soporte',
+                    icon: MessageSquare,
+                },
             ],
         },
         {

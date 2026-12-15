@@ -14,6 +14,7 @@ use App\Http\Controllers\User\MaterialDeliveryController;
 use App\Http\Controllers\User\NotificationController;
 use App\Http\Controllers\User\OpinionController;
 use App\Http\Controllers\User\ProfileCompletionController;
+use App\Http\Controllers\User\SupportChatbotController;
 use App\Http\Controllers\User\SupportController;
 use App\Http\Controllers\User\ZoomRoomController;
 use App\Http\Middleware\CheckStrikes;
@@ -36,6 +37,23 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
     Route::post('/register-strike', [DashboardController::class, 'registerStrike'])->name('alumno.register-strike');
     Route::get('/check-status', [DashboardController::class, 'checkStatus'])->name('alumno.check-status');
     Route::post('/exams/{exam_id}/finish-imprevisto', [ExamController::class, 'finalizarImprevisto'])->name('alumno.exam.finish-imprevisto');
+
+    // Chatbot de Soporte y Tickets (disponible incluso en cuenta bloqueada)
+    Route::get('/soporte/bot/state', [SupportChatbotController::class, 'state'])
+        ->middleware('throttle:60,1')
+        ->name('alumno.support-bot.state');
+    Route::post('/soporte/bot/message', [SupportChatbotController::class, 'sendMessage'])
+        ->middleware('throttle:20,1')
+        ->name('alumno.support-bot.message');
+    Route::post('/soporte/bot/new', [SupportChatbotController::class, 'newConversation'])
+        ->middleware('throttle:15,1')
+        ->name('alumno.support-bot.new');
+    Route::post('/soporte/tickets', [SupportChatbotController::class, 'storeTicket'])
+        ->middleware('throttle:10,1')
+        ->name('alumno.support-tickets.store');
+    Route::post('/soporte/tickets/{ticket}/reply', [SupportChatbotController::class, 'replyTicket'])
+        ->middleware('throttle:10,1')
+        ->name('alumno.support-tickets.reply');
 
     // Rutas protegidas por strikes
     Route::middleware([CheckStrikes::class])->group(function () {

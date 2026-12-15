@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\QuizImportController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SatInvoiceController;
 use App\Http\Controllers\Admin\ScheduledCourseController;
+use App\Http\Controllers\Admin\SupportCenterController;
 use App\Http\Controllers\Admin\TrackingExamController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ZoomClassController;
@@ -307,6 +308,15 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/envios/presets', [MaterialDeliveryController::class, 'storePreset'])->name('envios.presets.store');
     Route::put('/envios/presets/{preset}', [MaterialDeliveryController::class, 'updatePreset'])->name('envios.presets.update');
     Route::delete('/envios/presets/{preset}', [MaterialDeliveryController::class, 'destroyPreset'])->name('envios.presets.destroy');
+
+    // Centro de Soporte y Base de Conocimiento del Chatbot
+    Route::get('/soporte', [SupportCenterController::class, 'index'])->name('soporte.index');
+    Route::post('/soporte/tickets/{ticket}/reply', [SupportCenterController::class, 'replyTicket'])->name('soporte.tickets.reply');
+    Route::patch('/soporte/tickets/{ticket}/status', [SupportCenterController::class, 'updateTicketStatus'])->name('soporte.tickets.status');
+    Route::post('/soporte/kb', [SupportCenterController::class, 'storeKb'])->name('soporte.kb.store');
+    Route::put('/soporte/kb/{article}', [SupportCenterController::class, 'updateKb'])->name('soporte.kb.update');
+    Route::delete('/soporte/kb/{article}', [SupportCenterController::class, 'destroyKb'])->name('soporte.kb.destroy');
+    Route::post('/soporte/kb/seed', [SupportCenterController::class, 'seedKb'])->name('soporte.kb.seed');
 });
 
 // QA Feedback Bot (Administradores activos o revisores con pase HMAC-SHA256 vigente)

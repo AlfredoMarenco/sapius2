@@ -5,6 +5,7 @@ import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
+import { StudentSupportChatWidget } from '@/components/support/StudentSupportChatWidget';
 import { enforceDesktopDevicePolicy } from '@/hooks/useAntiCheat';
 import type { AppLayoutProps, Auth } from '@/types';
 
@@ -65,6 +66,7 @@ export default function AppSidebarLayout({
                     </div>
                 )}
                 {children}
+                {isStudent && <StudentSupportChatWidget />}
             </AppContent>
         </AppShell>
     );
