@@ -1,6 +1,8 @@
 import { Head, router } from '@inertiajs/react';
 import { BookOpen, Edit, Plus, Send, Ticket, Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
+import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -449,9 +451,13 @@ export default function AdminSupportIndex({
     );
 }
 
-AdminSupportIndex.layout = {
-    breadcrumbs: [
-        { title: 'Admin', href: '/admin' },
-        { title: 'Soporte y Bot IA', href: '/admin/soporte' },
-    ],
-};
+AdminSupportIndex.layout = (page: ReactNode) => (
+    <AppLayout
+        breadcrumbs={[
+            { title: 'Panel de Control', href: '/admin' },
+            { title: 'Soporte y Bot IA', href: '/admin/soporte' },
+        ]}
+    >
+        {page}
+    </AppLayout>
+);

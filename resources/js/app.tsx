@@ -20,7 +20,19 @@ createInertiaApp({
         const pages = import.meta.glob('./pages/**/*.tsx', { eager: true });
         const page = (pages[`./pages/${name}.tsx`] as any).default;
 
-        if (page.layout === undefined) {
+        if (
+            page.layout &&
+            typeof page.layout === 'object' &&
+            !Array.isArray(page.layout) &&
+            'breadcrumbs' in page.layout
+        ) {
+            const layoutConfig = page.layout as { breadcrumbs?: any[] };
+            page.layout = (p: any) => (
+                <AppLayout breadcrumbs={layoutConfig.breadcrumbs}>
+                    {p}
+                </AppLayout>
+            );
+        } else if (page.layout === undefined) {
             if (name === 'Welcome' || name.startsWith('Public/')) {
                 page.layout = null;
             } else if (name.startsWith('auth/')) {
