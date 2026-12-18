@@ -7,6 +7,7 @@ use App\Http\Controllers\User\CertificateController;
 use App\Http\Controllers\User\CheckoutController;
 use App\Http\Controllers\User\CourseLearningController;
 use App\Http\Controllers\User\DashboardController;
+use App\Http\Controllers\User\DeviceLicenseController;
 use App\Http\Controllers\User\ExamController;
 use App\Http\Controllers\User\HomeworkController;
 use App\Http\Controllers\User\InteractivePdfController;
@@ -161,5 +162,13 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
         Route::post('/envios/{shipment}/request-local-exception', [MaterialDeliveryController::class, 'requestLocalException'])->name('alumno.envios.request-local-exception');
         Route::post('/envios/{shipment}/pay-shipping', [MaterialDeliveryController::class, 'payShipping'])->name('alumno.envios.pay-shipping');
         Route::get('/envios/payment/callback', [MaterialDeliveryController::class, 'paymentCallback'])->name('alumno.envios.payment.callback');
+
+        // Apps Oficiales y Licencias de Dispositivos (permitido en móvil)
+        Route::get('/dispositivos', [DeviceLicenseController::class, 'index'])->name('alumno.dispositivos.index');
+        Route::post('/dispositivos/{device}/reemplazar', [DeviceLicenseController::class, 'replace'])->whereNumber('device')->name('alumno.dispositivos.replace');
+        Route::post('/dispositivos/comprar-cupo', [DeviceLicenseController::class, 'purchaseSlot'])
+            ->middleware('throttle:10,1')
+            ->name('alumno.dispositivos.purchase');
+        Route::get('/dispositivos/pago/callback', [DeviceLicenseController::class, 'paymentCallback'])->name('alumno.dispositivos.payment.callback');
     });
 });

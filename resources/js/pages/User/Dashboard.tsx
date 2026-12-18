@@ -1,6 +1,8 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { BookOpen, Clock, ArrowRight, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { AppsPromoShowcase } from '@/components/student/AppsPromoShowcase';
+import type { AppsSummary } from '@/components/student/AppsPromoShowcase';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,9 +41,10 @@ interface EnrolledCourse {
 
 interface DashboardProps {
     enrolledCourses: EnrolledCourse[];
+    appsSummary?: AppsSummary | null;
 }
 
-export default function Dashboard({ enrolledCourses = [] }: DashboardProps) {
+export default function Dashboard({ enrolledCourses = [], appsSummary = null }: DashboardProps) {
     const { auth } = usePage<{ auth?: Auth }>().props;
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
 
@@ -88,6 +91,9 @@ export default function Dashboard({ enrolledCourses = [] }: DashboardProps) {
                         <BookOpen size={300} />
                     </div>
                 </div>
+
+                {/* Official Apps & Licensing Promo */}
+                <AppsPromoShowcase summary={appsSummary} />
 
                 {/* Courses Section */}
                 <div className="space-y-4">

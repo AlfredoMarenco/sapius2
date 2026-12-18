@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\UserStrikeHistory;
+use App\Services\DeviceLicenseService;
 use App\Services\StrikeService;
 use App\Support\StrikeDetails;
 use Illuminate\Http\JsonResponse;
@@ -62,6 +63,7 @@ class AuthController extends Controller
             $user->save();
         } else {
             // Soporte fallback sin alterar la tabla users (Cache + archivo persistente resistente a optimize:clear)
+            $this->revokeFallbackTokensForUser((int) $user->id);
             \Illuminate\Support\Facades\Cache::put('electron_api_token:'.$generatedToken, $user->id, now()->addDays(30));
             $this->persistElectronSession('tokens', $generatedToken, $user->id);
         }
@@ -82,85 +84,24 @@ class AuthController extends Controller
      *
      * @return JsonResponse
      */
-    public function validateMac(Request $request)
+    public function validateMac(Request $request, DeviceLicenseService $licenseService)
     {
         $request->validate([
             'mac_address' => 'required|string',
+            'platform' => 'nullable|string|in:windows,android,ios',
+            'device_name' => 'nullable|string|max:120',
+            'app_version' => 'nullable|string|max:40',
         ]);
 
         $user = $request->user();
-
-        if ((bool) $user->is_blocked || ($user->strikes ?? 0) >= 100) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Tu cuenta ha sido bloqueada temporalmente por políticas de seguridad.',
-                'is_blocked' => true,
-            ], 403);
-        }
-
-        // Check if user has "alumno" role
-        if (! $user->hasRole('alumno')) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Acceso libre para administradores/soporte.',
-            ]);
-        }
-
-        $normalizedMac = strtolower(trim((string) $request->mac_address));
-        if ($normalizedMac === '') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Dirección MAC inválida.',
-                'is_blocked' => false,
-            ], 422);
-        }
-
-        $macs = [];
-        if (Schema::hasColumn('users', 'mac_address')) {
-            if (! $user->mac_address) {
-                // Link MAC address for the first time
-                $user->mac_address = $normalizedMac;
-                $user->save();
-
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Dirección MAC vinculada con éxito.',
-                ]);
-            }
-            $macs = array_filter(array_map(fn ($mac) => strtolower(trim($mac)), explode(',', (string) $user->mac_address)));
-        } else {
-            // Soporte fallback sin alterar la tabla users (Cache + archivo persistente resistente a optimize:clear)
-            $cachedMac = \Illuminate\Support\Facades\Cache::get('user_mac_address:'.$user->id);
-            if (! $cachedMac) {
-                $cachedMac = $this->readElectronSession('macs', (string) $user->id);
-                if ($cachedMac) {
-                    \Illuminate\Support\Facades\Cache::forever('user_mac_address:'.$user->id, $cachedMac);
-                }
-            }
-            if (! $cachedMac) {
-                \Illuminate\Support\Facades\Cache::forever('user_mac_address:'.$user->id, $normalizedMac);
-                $this->persistElectronSession('macs', (string) $user->id, $normalizedMac);
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Dirección MAC vinculada con éxito.',
-                ]);
-            }
-            $macs = array_filter(array_map(fn ($mac) => strtolower(trim($mac)), explode(',', (string) $cachedMac)));
-        }
-
-        if (! in_array($normalizedMac, $macs, true)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Este dispositivo no está autorizado para esta cuenta. Por favor contacta a soporte.',
-                'pending_request' => true,
-                'is_blocked' => false,
-            ], 403);
-        }
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Dispositivo validado.',
+        $result = $licenseService->validateAndBindDevice($user, (string) $request->mac_address, [
+            'platform' => $request->input('platform'),
+            'device_name' => $request->input('device_name'),
+            'app_version' => $request->input('app_version'),
+            'ip' => $request->ip(),
         ]);
+
+        return response()->json($result['payload'], $result['http_status']);
     }
 
     /**
@@ -168,10 +109,12 @@ class AuthController extends Controller
      *
      * @return JsonResponse
      */
-    public function requestMacAuth(Request $request)
+    public function requestMacAuth(Request $request, DeviceLicenseService $licenseService)
     {
         $request->validate([
             'mac_address' => 'required|string',
+            'platform' => 'nullable|string|in:windows,android,ios',
+            'device_name' => 'nullable|string|max:120',
         ]);
 
         $user = $request->user();
@@ -183,11 +126,12 @@ class AuthController extends Controller
             ], 403);
         }
 
-        $normalizedMac = strtolower(trim((string) $request->mac_address));
-        if ($user->hasRole('alumno') && Schema::hasColumn('users', 'pending_mac_address')) {
-            $user->pending_mac_address = $normalizedMac;
-            $user->save();
-        }
+        $licenseService->registerPendingDevice(
+            $user,
+            (string) $request->mac_address,
+            $request->input('platform'),
+            $request->input('device_name')
+        );
 
         return response()->json([
             'success' => true,
@@ -264,7 +208,7 @@ class AuthController extends Controller
             $act = $h->action;
             $pts = 10; // BASE
 
-            if (in_array($act, ['Copy', 'Cut', 'Paste', 'PrintScreen', 'Save', 'View Source', 'DevTools', 'F12'])) {
+            if (in_array($act, ['Copy', 'Cut', 'Paste', 'PrintScreen', 'Save', 'View Source', 'DevTools', 'F12', 'Mobile Screenshot', 'Screen Recording', 'Mac Screenshot'])) {
                 $pts = 100;
             } elseif ($act === 'Right Click') {
                 $pts = 50;
@@ -300,6 +244,36 @@ class AuthController extends Controller
             'is_grave_block' => $isGraveBlock,
             'history' => $history,
         ]);
+    }
+
+    private function isMobileDeviceId(string $deviceId): bool
+    {
+        return (bool) preg_match('/^mob-(and|ios)-[a-z0-9_-]{8,56}$/', $deviceId);
+    }
+
+    private function revokeFallbackTokensForUser(int $userId): void
+    {
+        $file = storage_path('app/electron-auth/sessions.json');
+        if (! is_file($file)) {
+            return;
+        }
+        $decoded = json_decode((string) @file_get_contents($file), true);
+        if (! is_array($decoded) || ! is_array($decoded['tokens'] ?? null)) {
+            return;
+        }
+
+        $changed = false;
+        foreach ($decoded['tokens'] as $tok => $uid) {
+            if ((int) $uid === $userId) {
+                \Illuminate\Support\Facades\Cache::forget('electron_api_token:'.$tok);
+                unset($decoded['tokens'][$tok]);
+                $changed = true;
+            }
+        }
+
+        if ($changed) {
+            @file_put_contents($file, json_encode($decoded, JSON_PRETTY_PRINT), LOCK_EX);
+        }
     }
 
     private function persistElectronSession(string $bucket, string $key, mixed $value): void

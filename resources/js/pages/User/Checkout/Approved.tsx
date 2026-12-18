@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
-import { CheckCircle2, ArrowRight, Clock } from 'lucide-react';
+import { CheckCircle2, ArrowRight, Clock, Laptop, Smartphone } from 'lucide-react';
+import type { AppsSummary } from '@/components/student/AppsPromoShowcase';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter } from '@/components/ui/card';
@@ -17,9 +18,10 @@ interface ApprovedProps {
         is_msi?: boolean;
         date: string;
     };
+    appsSummary?: AppsSummary | null;
 }
 
-export default function Approved({ enrollment }: ApprovedProps) {
+export default function Approved({ enrollment, appsSummary }: ApprovedProps) {
     const isApproved = enrollment.status === 'si';
 
     return (
@@ -78,6 +80,31 @@ export default function Approved({ enrollment }: ApprovedProps) {
                                     )}
                                 </div>
                             )}
+                        </div>
+
+                        <div className="rounded-xl border border-blue-200/80 bg-blue-50/70 p-4 text-left dark:border-blue-900/50 dark:bg-blue-950/20">
+                            <div className="flex items-start gap-3">
+                                <div className="flex shrink-0 items-center gap-1 rounded-lg bg-[#101E33] px-2 py-1.5 text-white">
+                                    <Laptop className="h-3.5 w-3.5" />
+                                    <Smartphone className="h-3.5 w-3.5" />
+                                </div>
+                                <div className="space-y-1">
+                                    <p className="text-xs font-bold text-[#101E33] dark:text-blue-100">
+                                        {isApproved
+                                            ? '¡Tu licencia multiplataforma ya está lista!'
+                                            : 'Tu licencia multiplataforma se activará al aprobar tu inscripción'}
+                                    </p>
+                                    <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+                                        Incluye 1 equipo Windows{appsSummary?.downloads.windows.version ? ` (v${appsSummary.downloads.windows.version})` : ''} y 1 dispositivo Android para estudiar desde cualquier lugar (1 sesión activa a la vez).
+                                    </p>
+                                    <Link
+                                        href="/alumno/dispositivos"
+                                        className="inline-flex items-center text-[11px] font-semibold text-blue-700 hover:underline dark:text-blue-300"
+                                    >
+                                        Descargar apps y administrar dispositivos <ArrowRight className="ml-1 h-3 w-3" />
+                                    </Link>
+                                </div>
+                            </div>
                         </div>
                     </CardContent>
 

@@ -156,6 +156,23 @@ class PublicSiteSettingsService
                     ],
                 ],
             ],
+            'apps_licenses' => [
+                'windows_store_url' => '',
+                'windows_direct_download_url' => 'https://sapius.com.mx/updates/detector/Sapius%20Desktop%20Setup%202.3.12.exe',
+                'windows_version' => '2.3.12',
+                'windows_store_ready' => false,
+                'android_play_store_url' => 'https://play.google.com/store/apps/details?id=mx.com.sapius.mobile',
+                'android_version' => '1.0.0',
+                'android_store_ready' => false,
+                'require_approved_enrollment' => true,
+                'base_slots_per_platform' => 1,
+                'max_slots_per_platform' => 2,
+                'extra_windows_slot_price' => null,
+                'extra_android_slot_price' => null,
+                'extra_bundle_price' => null,
+                'self_replace_cooldown_days' => 30,
+                'show_dashboard_promo' => true,
+            ],
         ];
     }
 

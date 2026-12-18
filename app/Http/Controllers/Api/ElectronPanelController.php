@@ -161,41 +161,7 @@ class ElectronPanelController extends Controller
         }
         if ($user->hasRole('alumno')) {
             $mac = strtolower(trim((string) $request->header('X-Sapius-MAC', '')));
-            if ($mac === '') {
-                throw new HttpResponseException(
-                    response()->json([
-                        'success' => false,
-                        'message' => 'Dispositivo no autorizado.',
-                        'is_blocked' => false,
-                    ], 403)
-                );
-            }
-            $macs = [];
-            if (Schema::hasColumn('users', 'mac_address')) {
-                $macs = array_filter(array_map(fn ($m) => strtolower(trim($m)), explode(',', (string) $user->mac_address)));
-            } else {
-                $cachedMac = \Illuminate\Support\Facades\Cache::get('user_mac_address:'.$user->id);
-                if (! $cachedMac) {
-                    $sessionsFile = storage_path('app/electron-auth/sessions.json');
-                    if (is_file($sessionsFile)) {
-                        $decoded = json_decode((string) @file_get_contents($sessionsFile), true);
-                        $cachedMac = $decoded['macs'][(string) $user->id] ?? null;
-                    }
-                    if (! $cachedMac && $mac !== '') {
-                        $cachedMac = $mac;
-                        $sessions = is_file($sessionsFile) ? (json_decode((string) @file_get_contents($sessionsFile), true) ?: []) : [];
-                        $sessions['macs'][(string) $user->id] = $mac;
-                        @mkdir(dirname($sessionsFile), 0775, true);
-                        @file_put_contents($sessionsFile, json_encode($sessions, JSON_PRETTY_PRINT), LOCK_EX);
-                    }
-                    if ($cachedMac) {
-                        \Illuminate\Support\Facades\Cache::forever('user_mac_address:'.$user->id, $cachedMac);
-                    }
-                }
-                $macs = array_filter(array_map(fn ($m) => strtolower(trim($m)), explode(',', (string) $cachedMac)));
-            }
-
-            if (! in_array($mac, $macs, true)) {
+            if ($mac === '' || ! app(\App\Services\DeviceLicenseService::class)->isDeviceAuthorized($user, $mac)) {
                 throw new HttpResponseException(
                     response()->json([
                         'success' => false,

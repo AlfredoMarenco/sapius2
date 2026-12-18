@@ -7,6 +7,7 @@ use App\Models\Discount;
 use App\Models\Enrollment;
 use App\Models\ScheduledCourse;
 use App\Models\User;
+use App\Services\DeviceLicenseService;
 use App\Services\EnrollmentFulfillmentService;
 use App\Services\OpenPayInstallmentService;
 use Carbon\Carbon;
@@ -459,7 +460,7 @@ class CheckoutController extends Controller
      */
     public function chargeApproved($id)
     {
-        $enrollment = Enrollment::with('scheduledCourse.course')
+        $enrollment = Enrollment::with(['scheduledCourse.course', 'user'])
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 
@@ -477,6 +478,9 @@ class CheckoutController extends Controller
                 'is_msi' => $parsedPayment['is_msi'],
                 'date' => $enrollment->created_at ? $enrollment->created_at->format('d/m/Y H:i') : '',
             ],
+            'appsSummary' => $enrollment->user
+                ? app(DeviceLicenseService::class)->getStudentSummary($enrollment->user)
+                : null,
         ]);
     }
 

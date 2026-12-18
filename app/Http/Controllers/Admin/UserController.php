@@ -494,34 +494,26 @@ class UserController extends Controller
 
     public function clearMac($id)
     {
-        if (! Schema::hasColumn('users', 'mac_address')) {
+        $user = User::findOrFail($id);
+        $service = app(\App\Services\DeviceLicenseService::class);
+        if (! $service->hasTables() && ! Schema::hasColumn('users', 'mac_address')) {
             return redirect()->back()->with('error', 'La base de datos actual no cuenta con las columnas de control MAC.');
         }
 
-        $user = User::findOrFail($id);
-        $user->mac_address = null;
-        $user->save();
+        $service->clearAllDevicesByAdmin($user);
 
-        return redirect()->back()->with('success', 'La dirección MAC ha sido desvinculada exitosamente.');
+        return redirect()->back()->with('success', 'Los dispositivos vinculados han sido desvinculados exitosamente.');
     }
 
     public function approveMac($id)
     {
-        if (! Schema::hasColumn('users', 'mac_address') || ! Schema::hasColumn('users', 'pending_mac_address')) {
+        $user = User::findOrFail($id);
+        $service = app(\App\Services\DeviceLicenseService::class);
+        if (! $service->hasTables() && (! Schema::hasColumn('users', 'mac_address') || ! Schema::hasColumn('users', 'pending_mac_address'))) {
             return redirect()->back()->with('error', 'La base de datos actual no cuenta con las columnas de control MAC.');
         }
 
-        $user = User::findOrFail($id);
-
-        if ($user->pending_mac_address) {
-            if ($user->mac_address) {
-                $user->mac_address = $user->mac_address.', '.$user->pending_mac_address;
-            } else {
-                $user->mac_address = $user->pending_mac_address;
-            }
-            $user->pending_mac_address = null;
-            $user->save();
-
+        if ($service->approvePendingDeviceByAdmin($user)) {
             return redirect()->back()->with('success', 'Nueva dirección MAC aprobada exitosamente.');
         }
 
@@ -530,15 +522,66 @@ class UserController extends Controller
 
     public function rejectMac($id)
     {
-        if (! Schema::hasColumn('users', 'pending_mac_address')) {
+        $user = User::findOrFail($id);
+        $service = app(\App\Services\DeviceLicenseService::class);
+        if (! $service->hasTables() && ! Schema::hasColumn('users', 'pending_mac_address')) {
             return redirect()->back()->with('error', 'La base de datos actual no cuenta con las columnas de control MAC.');
         }
 
-        $user = User::findOrFail($id);
-        $user->pending_mac_address = null;
-        $user->save();
+        $service->rejectPendingDeviceByAdmin($user);
 
         return redirect()->back()->with('success', 'Solicitud de dirección MAC rechazada.');
+    }
+
+    public function grantDeviceSlot(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'platform' => ['required', 'string', 'in:windows,android,bundle'],
+            'slots' => ['nullable', 'integer', 'min:1', 'max:2'],
+        ]);
+
+        $user = User::findOrFail($id);
+        app(\App\Services\DeviceLicenseService::class)->grantExtraSlot(
+            $user,
+            $validated['platform'],
+            (int) ($validated['slots'] ?? 1)
+        );
+
+        return redirect()->back()->with('success', 'Cupo de dispositivo adicional otorgado correctamente.');
+    }
+
+    public function revokeDevice(Request $request, $id, $deviceId)
+    {
+        $user = User::findOrFail($id);
+        $revoked = app(\App\Services\DeviceLicenseService::class)->revokeDeviceByAdmin(
+            $user,
+            (int) $deviceId,
+            $request->input('reason', 'admin_revoked')
+        );
+
+        if (! $revoked) {
+            return redirect()->back()->with('error', 'Dispositivo no encontrado para este usuario.');
+        }
+
+        return redirect()->back()->with('success', 'Dispositivo revocado correctamente.');
+    }
+
+    public function toggleDemoUnlimited(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+        $service = app(\App\Services\DeviceLicenseService::class);
+        $enabled = $request->has('enabled')
+            ? $request->boolean('enabled')
+            : ! $service->isDemoUnlimited($user);
+
+        $service->setDemoUnlimited($user, $enabled);
+
+        return redirect()->back()->with(
+            'success',
+            $enabled
+                ? 'Cuenta marcada como demo ilimitada para revisión de tiendas.'
+                : 'Se desactivó el modo demo ilimitado para esta cuenta.'
+        );
     }
 
     public function search(Request $request)

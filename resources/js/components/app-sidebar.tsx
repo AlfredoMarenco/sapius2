@@ -16,6 +16,7 @@ import {
     Plus,
     ReceiptText,
     Settings,
+    Smartphone,
     Tag,
     Tv,
     UploadCloud,
@@ -203,6 +204,11 @@ export function AppSidebar() {
                     title: 'Mis Envíos',
                     href: '/alumno/envios',
                     icon: Package,
+                },
+                {
+                    title: 'Apps y Dispositivos',
+                    href: '/alumno/dispositivos',
+                    icon: Smartphone,
                 },
                 {
                     title: 'Facturación (SAT)',

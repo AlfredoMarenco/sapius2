@@ -22,8 +22,9 @@ Route::namespace('App\Http\Controllers\Api')->group(function () {
     // OpenPay Webhook (Pagos asíncronos: OXXO Pay, SPEI, Tarjeta y verificación)
     Route::post('/webhooks/openpay', 'OpenPayWebhookController@handleWebhook')->name('api.webhooks.openpay');
 
-    // Electron MAC Detector Routes
+    // Electron MAC Detector & Mobile App Routes
     Route::post('/login', 'AuthController@login')->middleware('throttle:10,1');
+    Route::get('/mobile/app-info', 'MobileAppController@appInfo')->middleware('throttle:30,1');
 
     // Todo lo que requiera autenticación con api_token (middleware custom api_token_auth)
     Route::middleware('api_token_auth')->group(function () {
@@ -77,6 +78,9 @@ Route::namespace('App\Http\Controllers\Api')->group(function () {
         // Opiniones (Fase 3)
         Route::get('/electron/opinion/check/{curso_programado_id}', 'ElectronPanelController@checkOpinionPending');
         Route::post('/electron/opinion/submit', 'ElectronPanelController@submitOpinion');
+
+        // Mobile App Helpers
+        Route::post('/mobile/stream-token', 'MobileAppController@streamToken');
     });
 
     // Endpoint directo para reportes QA desde Electron Desktop (sin requerir cookie de admin)
@@ -89,6 +93,7 @@ Route::namespace('App\Http\Controllers\Api')->group(function () {
             'title' => 'nullable|string|max:255',
             'description' => 'required|string|max:5000',
             'defect_type' => 'nullable|string|max:100',
+            'platform' => 'nullable|string|in:desktop,mobile',
             'severity' => 'nullable|string|max:50',
             'app_version' => 'nullable|string|max:50',
             'current_server' => 'nullable|string|max:255',
@@ -118,17 +123,20 @@ Route::namespace('App\Http\Controllers\Api')->group(function () {
         }
         $id = sprintf('QA-%03d', $nextIdNum);
 
+        $platform = $validated['platform'] ?? 'desktop';
+        $isMobile = $platform === 'mobile';
+
         $newReport = [
             'id' => $id,
             'status' => 'pending',
-            'defect_type' => $validated['defect_type'] ?? 'desktop_issue',
-            'perspective' => 'desktop',
-            'platform' => 'desktop',
+            'defect_type' => $validated['defect_type'] ?? ($isMobile ? 'mobile_issue' : 'desktop_issue'),
+            'perspective' => $platform,
+            'platform' => $platform,
             'message' => trim(($validated['title'] ? '['.$validated['title'].'] ' : '').$validated['description']),
-            'url' => $validated['current_server'] ?? 'Electron App',
-            'component' => 'Desktop / '.($validated['current_view'] ?? 'App'),
-            'viewport' => 'Electron Desktop',
-            'user_agent' => 'SapiusDesktop/'.$validated['app_version'].' (MAC: '.($validated['mac_address'] ?? 'N/A').')',
+            'url' => $validated['current_server'] ?? ($isMobile ? 'Mobile App' : 'Electron App'),
+            'component' => ($isMobile ? 'Mobile / ' : 'Desktop / ').($validated['current_view'] ?? 'App'),
+            'viewport' => $isMobile ? 'Sapius Mobile' : 'Electron Desktop',
+            'user_agent' => ($isMobile ? 'SapiusMobile/' : 'SapiusDesktop/').($validated['app_version'] ?? '1.0.0').' (MAC: '.($validated['mac_address'] ?? 'N/A').')',
             'console_errors' => $validated['console_logs'] ?? [],
             'server_exception' => null,
             'laravel_log_excerpt' => [],

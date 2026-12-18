@@ -240,6 +240,9 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/users/{id}/clear-mac', [UserController::class, 'clearMac'])->name('users.clearMac');
     Route::post('/users/{id}/approve-mac', [UserController::class, 'approveMac'])->name('users.approveMac');
     Route::post('/users/{id}/reject-mac', [UserController::class, 'rejectMac'])->name('users.rejectMac');
+    Route::post('/users/{id}/devices/grant-slot', [UserController::class, 'grantDeviceSlot'])->whereNumber('id')->name('users.devices.grantSlot');
+    Route::post('/users/{id}/devices/{deviceId}/revoke', [UserController::class, 'revokeDevice'])->whereNumber('id')->whereNumber('deviceId')->name('users.devices.revoke');
+    Route::post('/users/{id}/devices/toggle-demo', [UserController::class, 'toggleDemoUnlimited'])->whereNumber('id')->name('users.devices.toggleDemo');
     Route::get('/users/image/{file}', [UserController::class, 'userPicture'])->name('users.image');
     Route::get('/users/documento/{file}', [UserController::class, 'documento'])->name('users.documento');
     Route::get('/users/pase/{file}', [UserController::class, 'pase'])->name('users.pase');

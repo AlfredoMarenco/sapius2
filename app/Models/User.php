@@ -161,4 +161,19 @@ class User extends Authenticatable
         return $this->belongsToMany(Leccion::class, 'leccion_user', 'user_id', 'leccion_id')
             ->withPivot('curso_programado_id', 'completed_at');
     }
+
+    public function platformLicenses()
+    {
+        return $this->hasMany(UserPlatformLicense::class, 'user_id');
+    }
+
+    public function devices()
+    {
+        return $this->hasMany(UserDevice::class, 'user_id');
+    }
+
+    public function deviceSlotOrders()
+    {
+        return $this->hasMany(DeviceSlotOrder::class, 'user_id');
+    }
 }

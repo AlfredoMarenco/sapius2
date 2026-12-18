@@ -1,12 +1,49 @@
 import { router } from '@inertiajs/react';
-import { BarChart3, FileText, Phone, Plus, Save, Trash2 } from 'lucide-react';
+import { BarChart3, FileText, Phone, Plus, Save, Smartphone, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+
+export interface AppsLicensesSettings {
+    windows_store_url: string;
+    windows_direct_download_url: string;
+    windows_version: string;
+    windows_store_ready: boolean;
+    android_play_store_url: string;
+    android_version: string;
+    android_store_ready: boolean;
+    require_approved_enrollment: boolean;
+    base_slots_per_platform: number;
+    max_slots_per_platform: number;
+    extra_windows_slot_price: number | null;
+    extra_android_slot_price: number | null;
+    extra_bundle_price: number | null;
+    self_replace_cooldown_days: number;
+    show_dashboard_promo: boolean;
+}
+
+const DEFAULT_APPS_LICENSES: AppsLicensesSettings = {
+    windows_store_url: '',
+    windows_direct_download_url: 'https://sapius.com.mx/updates/detector/Sapius%20Desktop%20Setup%202.3.12.exe',
+    windows_version: '2.3.12',
+    windows_store_ready: false,
+    android_play_store_url: 'https://play.google.com/store/apps/details?id=mx.com.sapius.mobile',
+    android_version: '1.0.0',
+    android_store_ready: false,
+    require_approved_enrollment: true,
+    base_slots_per_platform: 1,
+    max_slots_per_platform: 2,
+    extra_windows_slot_price: null,
+    extra_android_slot_price: null,
+    extra_bundle_price: null,
+    self_replace_cooldown_days: 30,
+    show_dashboard_promo: true,
+};
 
 export interface SiteSettingsPayload {
     contact: Record<string, string>;
@@ -20,17 +57,22 @@ export interface SiteSettingsPayload {
         subtitle: string;
         sections: Array<{ heading: string; body: string }>;
     }>;
+    apps_licenses?: AppsLicensesSettings;
 }
 
 export function PublicSiteSettingsManager({ settings }: { settings: SiteSettingsPayload }) {
-    const [subTab, setSubTab] = useState<'contact' | 'kpis' | 'legal'>('contact');
+    const [subTab, setSubTab] = useState<'contact' | 'kpis' | 'legal' | 'apps_licenses'>('contact');
     const [contact, setContact] = useState(settings.contact);
     const [kpis, setKpis] = useState(settings.kpis);
     const [legal, setLegal] = useState(settings.legal);
+    const [appsLicenses, setAppsLicenses] = useState<AppsLicensesSettings>({
+        ...DEFAULT_APPS_LICENSES,
+        ...(settings.apps_licenses || {}),
+    });
     const [selectedLegalKey, setSelectedLegalKey] = useState<'privacidad' | 'terms' | 'cookies' | 'no-access'>('privacidad');
     const [saving, setSaving] = useState(false);
 
-    const saveGroup = (groupKey: 'contact' | 'kpis' | 'legal', payload: unknown) => {
+    const saveGroup = (groupKey: 'contact' | 'kpis' | 'legal' | 'apps_licenses', payload: unknown) => {
         setSaving(true);
         router.post(
             '/admin/configuraciones/site-settings',
@@ -69,6 +111,13 @@ export function PublicSiteSettingsManager({ settings }: { settings: SiteSettings
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${subTab === 'legal' ? 'bg-[#101E33] text-white' : 'text-neutral-600 dark:text-neutral-300'}`}
                 >
                     <FileText className="w-3.5 h-3.5" /> Documentos Legales
+                </button>
+                <button
+                    type="button"
+                    onClick={() => setSubTab('apps_licenses')}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${subTab === 'apps_licenses' ? 'bg-[#101E33] text-white' : 'text-neutral-600 dark:text-neutral-300'}`}
+                >
+                    <Smartphone className="w-3.5 h-3.5" /> Apps y Licencias
                 </button>
             </div>
 
@@ -340,6 +389,198 @@ export function PublicSiteSettingsManager({ settings }: { settings: SiteSettings
                                     />
                                 </div>
                             ))}
+                        </div>
+                    </CardContent>
+                </Card>
+            )}
+
+            {subTab === 'apps_licenses' && (
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between gap-4">
+                        <div>
+                            <CardTitle className="text-base">Aplicaciones Oficiales y Licencias por Dispositivo</CardTitle>
+                            <CardDescription>
+                                Configura las URLs de Microsoft Store y Google Play, precios de cupos extra (solo web) y reglas de reemplazo.
+                            </CardDescription>
+                        </div>
+                        <Button
+                            type="button"
+                            size="sm"
+                            disabled={saving}
+                            onClick={() => saveGroup('apps_licenses', appsLicenses)}
+                            className="bg-[#FF6B52] hover:bg-[#F0563C] text-white font-semibold"
+                        >
+                            <Save className="w-4 h-4 mr-1.5" /> {saving ? 'Guardando...' : 'Guardar Apps y Licencias'}
+                        </Button>
+                    </CardHeader>
+                    <CardContent className="space-y-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="space-y-4 rounded-xl border p-4">
+                                <div className="flex items-center justify-between">
+                                    <h4 className="text-sm font-bold">Windows Desktop (Microsoft Store)</h4>
+                                    <div className="flex items-center gap-2">
+                                        <Label htmlFor="windows_store_ready" className="text-xs">Publicada en Store</Label>
+                                        <Switch
+                                            id="windows_store_ready"
+                                            checked={appsLicenses.windows_store_ready}
+                                            onCheckedChange={(checked) => setAppsLicenses({ ...appsLicenses, windows_store_ready: checked })}
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <Label className="text-xs">URL de Microsoft Store</Label>
+                                    <Input
+                                        value={appsLicenses.windows_store_url}
+                                        placeholder="https://apps.microsoft.com/detail/..."
+                                        onChange={(e) => setAppsLicenses({ ...appsLicenses, windows_store_url: e.target.value })}
+                                        className="mt-1"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">URL de instalador directo (respaldo)</Label>
+                                    <Input
+                                        value={appsLicenses.windows_direct_download_url}
+                                        onChange={(e) => setAppsLicenses({ ...appsLicenses, windows_direct_download_url: e.target.value })}
+                                        className="mt-1"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Versión actual Windows</Label>
+                                    <Input
+                                        value={appsLicenses.windows_version}
+                                        onChange={(e) => setAppsLicenses({ ...appsLicenses, windows_version: e.target.value })}
+                                        className="mt-1"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="space-y-4 rounded-xl border p-4">
+                                <div className="flex items-center justify-between">
+                                    <h4 className="text-sm font-bold">Android Mobile (Google Play)</h4>
+                                    <div className="flex items-center gap-2">
+                                        <Label htmlFor="android_store_ready" className="text-xs">Publicada en Play</Label>
+                                        <Switch
+                                            id="android_store_ready"
+                                            checked={appsLicenses.android_store_ready}
+                                            onCheckedChange={(checked) => setAppsLicenses({ ...appsLicenses, android_store_ready: checked })}
+                                        />
+                                    </div>
+                                </div>
+                                <div>
+                                    <Label className="text-xs">URL de Google Play Store</Label>
+                                    <Input
+                                        value={appsLicenses.android_play_store_url}
+                                        onChange={(e) => setAppsLicenses({ ...appsLicenses, android_play_store_url: e.target.value })}
+                                        className="mt-1"
+                                    />
+                                </div>
+                                <div>
+                                    <Label className="text-xs">Versión actual Android</Label>
+                                    <Input
+                                        value={appsLicenses.android_version}
+                                        onChange={(e) => setAppsLicenses({ ...appsLicenses, android_version: e.target.value })}
+                                        className="mt-1"
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 rounded-xl border p-4">
+                            <div>
+                                <Label className="text-xs">Cupo base por plataforma</Label>
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={5}
+                                    value={appsLicenses.base_slots_per_platform}
+                                    onChange={(e) => setAppsLicenses({ ...appsLicenses, base_slots_per_platform: Number(e.target.value) || 1 })}
+                                    className="mt-1"
+                                />
+                            </div>
+                            <div>
+                                <Label className="text-xs">Tope máximo por plataforma</Label>
+                                <Input
+                                    type="number"
+                                    min={1}
+                                    max={5}
+                                    value={appsLicenses.max_slots_per_platform}
+                                    onChange={(e) => setAppsLicenses({ ...appsLicenses, max_slots_per_platform: Number(e.target.value) || 2 })}
+                                    className="mt-1"
+                                />
+                            </div>
+                            <div>
+                                <Label className="text-xs">Precio +1 Windows (MXN)</Label>
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    placeholder="Sin asignar (oculto)"
+                                    value={appsLicenses.extra_windows_slot_price ?? ''}
+                                    onChange={(e) => setAppsLicenses({ ...appsLicenses, extra_windows_slot_price: e.target.value === '' ? null : Number(e.target.value) })}
+                                    className="mt-1"
+                                />
+                            </div>
+                            <div>
+                                <Label className="text-xs">Precio +1 Android (MXN)</Label>
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    placeholder="Sin asignar (oculto)"
+                                    value={appsLicenses.extra_android_slot_price ?? ''}
+                                    onChange={(e) => setAppsLicenses({ ...appsLicenses, extra_android_slot_price: e.target.value === '' ? null : Number(e.target.value) })}
+                                    className="mt-1"
+                                />
+                            </div>
+                            <div>
+                                <Label className="text-xs">Precio Pack Dual (MXN)</Label>
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    placeholder="Sin asignar (oculto)"
+                                    value={appsLicenses.extra_bundle_price ?? ''}
+                                    onChange={(e) => setAppsLicenses({ ...appsLicenses, extra_bundle_price: e.target.value === '' ? null : Number(e.target.value) })}
+                                    className="mt-1"
+                                />
+                            </div>
+                            <p className="text-[11px] text-neutral-500 md:col-span-2 lg:col-span-5">
+                                Dejar un precio vacío o en 0 oculta esa opción de compra en el panel del alumno hasta que asignes un monto mayor a $0 MXN.
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-xl border p-4 items-center">
+                            <div>
+                                <Label className="text-xs">Días de espera entre reemplazos</Label>
+                                <Input
+                                    type="number"
+                                    min={0}
+                                    max={365}
+                                    value={appsLicenses.self_replace_cooldown_days}
+                                    onChange={(e) => setAppsLicenses({ ...appsLicenses, self_replace_cooldown_days: Number(e.target.value) || 0 })}
+                                    className="mt-1"
+                                />
+                            </div>
+                            <div className="flex items-center justify-between gap-3 pt-4 md:pt-5">
+                                <Label htmlFor="require_approved_enrollment" className="text-xs font-medium">
+                                    Exigir curso aprobado para licencia base
+                                </Label>
+                                <Switch
+                                    id="require_approved_enrollment"
+                                    checked={appsLicenses.require_approved_enrollment}
+                                    onCheckedChange={(checked) => setAppsLicenses({ ...appsLicenses, require_approved_enrollment: checked })}
+                                />
+                            </div>
+                            <div className="flex items-center justify-between gap-3 pt-4 md:pt-5">
+                                <Label htmlFor="show_dashboard_promo" className="text-xs font-medium">
+                                    Mostrar promoción de apps en Dashboard Alumno
+                                </Label>
+                                <Switch
+                                    id="show_dashboard_promo"
+                                    checked={appsLicenses.show_dashboard_promo}
+                                    onCheckedChange={(checked) => setAppsLicenses({ ...appsLicenses, show_dashboard_promo: checked })}
+                                />
+                            </div>
                         </div>
                     </CardContent>
                 </Card>

@@ -368,7 +368,7 @@ class LandingConfigController extends Controller
     public function updateSiteSettings(Request $request, PublicSiteSettingsService $settingsService)
     {
         $validated = $request->validate([
-            'group_key' => ['required', 'string', 'in:contact,kpis,legal'],
+            'group_key' => ['required', 'string', 'in:contact,kpis,legal,apps_licenses'],
             'payload' => ['required', 'array'],
         ]);
 

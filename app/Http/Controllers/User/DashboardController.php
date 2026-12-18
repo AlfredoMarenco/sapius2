@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\UserStrikeHistory;
 use App\Models\LessonUnlock;
+use App\Services\DeviceLicenseService;
 use App\Services\EnrollmentAccessService;
 use App\Services\CourseCategoryService;
 use App\Services\StrikeService;
@@ -161,6 +162,7 @@ class DashboardController extends Controller
 
         return Inertia::render('User/Dashboard', [
             'enrolledCourses' => $enrolledCourses,
+            'appsSummary' => app(DeviceLicenseService::class)->getStudentSummary($user),
         ]);
     }
 

@@ -121,10 +121,14 @@ class StrikeService
         }
 
         if (
-            in_array($normalized, ['copy', 'cut', 'paste', 'printscreen', 'save', 'view source', 'viewsource', 'snipping tool', 'mac screenshot'], true)
+            in_array($normalized, ['copy', 'cut', 'paste', 'printscreen', 'save', 'view source', 'viewsource', 'snipping tool', 'mac screenshot', 'mobile screenshot', 'screen recording'], true)
             || str_starts_with($normalized, 'shortcut')
             || str_contains($normalized, 'captura')
             || str_contains($normalized, 'screenshot')
+            || str_contains($normalized, 'recording')
+            || str_contains($normalized, 'grabacion')
+            || str_contains($normalized, 'grabación')
+            || str_contains($normalized, 'mirroring')
             || str_contains($normalized, 'impresión')
             || str_contains($normalized, 'impresion')
             || str_contains($normalized, 'copiar')
