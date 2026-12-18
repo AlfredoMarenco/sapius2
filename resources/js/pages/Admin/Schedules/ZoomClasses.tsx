@@ -1,4 +1,3 @@
-import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import {
@@ -6,6 +5,7 @@ import {
     Calendar,
     CheckCircle2,
     Clock,
+    Edit3,
     ExternalLink,
     Filter,
     Plus,
@@ -13,13 +13,21 @@ import {
     Search,
     Trash2,
     Video,
-    X,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 interface LessonOption {
     id: number;
@@ -93,7 +101,9 @@ export default function ZoomClasses({
     const [moduleFilter, setModuleFilter] = useState<string>('all');
     const [statusFilter, setStatusFilter] = useState<string>('all');
 
-    const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [isModalOpen, setIsModalOpen] = useState(false);
+    const [editingClass, setEditingClass] = useState<ZoomClassItem | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [form, setForm] = useState({
         title: '',
         description: '',
@@ -105,6 +115,42 @@ export default function ZoomClasses({
         module_id: '',
         leccion_id: '',
     });
+
+    const resetForm = () => {
+        setForm({
+            title: '',
+            description: '',
+            creation_mode: apiConfigured ? 'auto' : 'manual',
+            meeting_input: '',
+            passcode: '',
+            scheduled_at: '',
+            duration_minutes: 60,
+            module_id: '',
+            leccion_id: '',
+        });
+    };
+
+    const openCreateModal = () => {
+        setEditingClass(null);
+        resetForm();
+        setIsModalOpen(true);
+    };
+
+    const openEditModal = (zc: ZoomClassItem) => {
+        setEditingClass(zc);
+        setForm({
+            title: zc.title,
+            description: zc.description ?? '',
+            creation_mode: zc.creation_mode,
+            meeting_input: zc.meeting_number ?? '',
+            passcode: zc.passcode ?? '',
+            scheduled_at: zc.scheduled_at ?? '',
+            duration_minutes: zc.duration_minutes || 60,
+            module_id: zc.module_id ? String(zc.module_id) : '',
+            leccion_id: zc.leccion_id ? String(zc.leccion_id) : '',
+        });
+        setIsModalOpen(true);
+    };
 
     const selectedModule = modules.find((m) => String(m.id) === String(form.module_id));
 
@@ -144,30 +190,33 @@ export default function ZoomClasses({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        router.post(
-            `/${routePrefix}/schedules/${cohort.id}/zoom-classes`,
-            {
-                ...form,
-                module_id: form.module_id ? Number(form.module_id) : null,
-                leccion_id: form.leccion_id ? Number(form.leccion_id) : null,
-            },
-            {
+        const payload = {
+            ...form,
+            module_id: form.module_id ? Number(form.module_id) : null,
+            leccion_id: form.leccion_id ? Number(form.leccion_id) : null,
+        };
+
+        setIsSubmitting(true);
+
+        if (editingClass) {
+            router.put(`/${routePrefix}/zoom-classes/${editingClass.id}`, payload, {
                 onSuccess: () => {
-                    setIsCreateOpen(false);
-                    setForm({
-                        title: '',
-                        description: '',
-                        creation_mode: apiConfigured ? 'auto' : 'manual',
-                        meeting_input: '',
-                        passcode: '',
-                        scheduled_at: '',
-                        duration_minutes: 60,
-                        module_id: '',
-                        leccion_id: '',
-                    });
+                    setIsModalOpen(false);
+                    setEditingClass(null);
+                    resetForm();
                 },
+                onFinish: () => setIsSubmitting(false),
+            });
+            return;
+        }
+
+        router.post(`/${routePrefix}/schedules/${cohort.id}/zoom-classes`, payload, {
+            onSuccess: () => {
+                setIsModalOpen(false);
+                resetForm();
             },
-        );
+            onFinish: () => setIsSubmitting(false),
+        });
     };
 
     const handleStatusChange = (id: number, status: 'live' | 'ended' | 'scheduled') => {
@@ -210,7 +259,7 @@ export default function ZoomClasses({
 
                     <Button
                         size="sm"
-                        onClick={() => setIsCreateOpen(true)}
+                        onClick={openCreateModal}
                         className="h-9 gap-2 self-start rounded-lg bg-[#FF6B52] px-4 text-xs font-semibold text-white hover:bg-[#F0563C] sm:self-auto sm:text-sm"
                     >
                         <Plus className="h-4 w-4" /> Programar Clase Zoom
@@ -379,7 +428,7 @@ export default function ZoomClasses({
                                             </CardDescription>
                                         </div>
 
-                                        <div className="flex flex-wrap items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
                                             <Button asChild size="sm" className="h-8 bg-blue-600 text-xs text-white hover:bg-blue-700">
                                                 <a href={`/${routePrefix}/zoom-classes/${zc.id}/host-launch`} target="_blank" rel="noreferrer">
                                                     <ExternalLink className="mr-1.5 h-3.5 w-3.5" /> Iniciar en Zoom App
@@ -389,6 +438,14 @@ export default function ZoomClasses({
                                                 <Link href={`/${routePrefix}/zoom-classes/${zc.id}/room`}>
                                                     <Video className="mr-1.5 h-3.5 w-3.5" /> Ver Sala en Sapius
                                                 </Link>
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="h-8 text-xs"
+                                                onClick={() => openEditModal(zc)}
+                                            >
+                                                <Edit3 className="mr-1.5 h-3.5 w-3.5" /> Editar
                                             </Button>
                                             {zc.status !== 'ended' && (
                                                 <Button
@@ -422,83 +479,107 @@ export default function ZoomClasses({
                     </div>
                 )}
 
-                {/* Modal Crear Clase Zoom */}
-                {isCreateOpen && (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-                        <div className="max-h-[90vh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-2xl dark:border-neutral-800 dark:bg-neutral-900">
-                            <div className="flex items-center justify-between">
-                                <h3 className="text-lg font-bold">Programar Clase en Vivo (Zoom)</h3>
-                                <button onClick={() => setIsCreateOpen(false)} className="text-neutral-400 hover:text-neutral-600">
-                                    <X className="h-5 w-5" />
-                                </button>
-                            </div>
+                {/* Modal Crear / Editar Clase Zoom */}
+                <Dialog
+                    open={isModalOpen}
+                    onOpenChange={(open) => {
+                        setIsModalOpen(open);
+                        if (!open) {
+                            setEditingClass(null);
+                        }
+                    }}
+                >
+                    <DialogContent className="w-[95vw] max-w-2xl overflow-x-hidden p-0 sm:max-w-2xl md:max-w-3xl">
+                        <DialogHeader className="border-b border-neutral-200/80 px-6 pt-6 pb-4 dark:border-neutral-800">
+                            <DialogTitle className="flex items-center gap-2 text-lg font-bold text-[#101E33] dark:text-neutral-100">
+                                <Video className="h-5 w-5 text-blue-600" />
+                                {editingClass ? 'Editar Clase en Vivo (Zoom)' : 'Programar Clase en Vivo (Zoom)'}
+                            </DialogTitle>
+                            <DialogDescription className="text-xs text-neutral-500">
+                                {cohort.course_title} • {cohort.internal_id}
+                            </DialogDescription>
+                        </DialogHeader>
 
-                            <form onSubmit={handleSubmit} className="space-y-4">
+                        <form onSubmit={handleSubmit} className="flex flex-col">
+                            <div className="max-h-[72vh] space-y-5 overflow-x-hidden overflow-y-auto px-6 py-5">
                                 {errors && Object.keys(errors).length > 0 && (
-                                    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                                    <div className="rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs break-words whitespace-pre-wrap text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
                                         {Object.values(errors).map((err, i) => (
                                             <p key={i}>{err}</p>
                                         ))}
                                     </div>
                                 )}
-                                <div className="space-y-1">
-                                    <Label className="text-xs">Modo de Creación</Label>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <button
-                                            type="button"
-                                            disabled={!apiConfigured}
-                                            onClick={() => setForm({ ...form, creation_mode: 'auto' })}
-                                            className={`rounded-lg border p-2.5 text-left text-xs transition-colors ${
-                                                form.creation_mode === 'auto'
-                                                    ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                                    : 'border-neutral-200 text-neutral-600'
-                                            } ${!apiConfigured ? 'cursor-not-allowed opacity-50' : ''}`}
-                                        >
-                                            <div className="font-semibold">Automático (Zoom API)</div>
-                                            <div className="text-[11px] opacity-80">Crea la reunión en Zoom</div>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => setForm({ ...form, creation_mode: 'manual' })}
-                                            className={`rounded-lg border p-2.5 text-left text-xs transition-colors ${
-                                                form.creation_mode === 'manual'
-                                                    ? 'border-blue-600 bg-blue-50 text-blue-700'
-                                                    : 'border-neutral-200 text-neutral-600'
-                                            }`}
-                                        >
-                                            <div className="font-semibold">Manual (ID o Enlace)</div>
-                                            <div className="text-[11px] opacity-80">Pega tu link o Meeting ID</div>
-                                        </button>
-                                    </div>
-                                </div>
 
-                                <div className="space-y-1">
-                                    <Label className="text-xs">Título de la Clase</Label>
+                                {editingClass ? (
+                                    <div className="flex items-center justify-between rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-xs dark:border-neutral-800 dark:bg-neutral-900/60">
+                                        <span className="font-medium text-neutral-600 dark:text-neutral-300">Modo de reunión</span>
+                                        <Badge variant="outline">
+                                            {editingClass.creation_mode === 'auto' ? 'Automático (Zoom API)' : 'Manual (ID o Enlace)'}
+                                        </Badge>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-1.5">
+                                        <Label className="text-sm font-medium">Modo de Creación</Label>
+                                        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                                            <button
+                                                type="button"
+                                                disabled={!apiConfigured}
+                                                onClick={() => setForm({ ...form, creation_mode: 'auto' })}
+                                                className={`rounded-xl border p-3.5 text-left text-xs transition-colors ${
+                                                    form.creation_mode === 'auto'
+                                                        ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                                                        : 'border-neutral-200 text-neutral-600 hover:border-neutral-300 dark:border-neutral-700 dark:text-neutral-300'
+                                                } ${!apiConfigured ? 'cursor-not-allowed opacity-50' : ''}`}
+                                            >
+                                                <div className="text-sm font-semibold">Automático (Zoom API)</div>
+                                                <div className="mt-0.5 text-xs opacity-80">Crea la reunión automáticamente en Zoom</div>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setForm({ ...form, creation_mode: 'manual' })}
+                                                className={`rounded-xl border p-3.5 text-left text-xs transition-colors ${
+                                                    form.creation_mode === 'manual'
+                                                        ? 'border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                                                        : 'border-neutral-200 text-neutral-600 hover:border-neutral-300 dark:border-neutral-700 dark:text-neutral-300'
+                                                }`}
+                                            >
+                                                <div className="text-sm font-semibold">Manual (ID o Enlace)</div>
+                                                <div className="mt-0.5 text-xs opacity-80">Pega tu link o Meeting ID existente</div>
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <div className="space-y-1.5">
+                                    <Label className="text-sm font-medium">Título de la Clase</Label>
                                     <Input
                                         required
+                                        className="h-10 text-sm"
                                         placeholder="Ej: Repaso Módulo 1 - Cardiología"
                                         value={form.title}
                                         onChange={(e) => setForm({ ...form, title: e.target.value })}
                                     />
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Fecha y Hora de Inicio</Label>
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                                    <div className="space-y-1.5 sm:col-span-7">
+                                        <Label className="text-sm font-medium">Fecha y Hora de Inicio</Label>
                                         <Input
                                             type="datetime-local"
                                             required
+                                            className="h-10 text-sm"
                                             value={form.scheduled_at}
                                             onChange={(e) => setForm({ ...form, scheduled_at: e.target.value })}
                                         />
                                     </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Duración (minutos)</Label>
+                                    <div className="space-y-1.5 sm:col-span-5">
+                                        <Label className="text-sm font-medium">Duración (minutos)</Label>
                                         <Input
                                             type="number"
                                             min={15}
                                             max={480}
                                             required
+                                            className="h-10 text-sm"
                                             value={form.duration_minutes}
                                             onChange={(e) => setForm({ ...form, duration_minutes: Number(e.target.value) || 60 })}
                                         />
@@ -506,19 +587,21 @@ export default function ZoomClasses({
                                 </div>
 
                                 {form.creation_mode === 'manual' && (
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div className="space-y-1">
-                                            <Label className="text-xs">Enlace de Zoom o Meeting ID</Label>
+                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+                                        <div className="space-y-1.5 sm:col-span-7">
+                                            <Label className="text-sm font-medium">Enlace de Zoom o Meeting ID</Label>
                                             <Input
                                                 required
+                                                className="h-10 text-sm"
                                                 placeholder="https://zoom.us/j/... o 81234567890"
                                                 value={form.meeting_input}
                                                 onChange={(e) => setForm({ ...form, meeting_input: e.target.value })}
                                             />
                                         </div>
-                                        <div className="space-y-1">
-                                            <Label className="text-xs">Código de Acceso (Passcode)</Label>
+                                        <div className="space-y-1.5 sm:col-span-5">
+                                            <Label className="text-sm font-medium">Código de Acceso (Passcode)</Label>
                                             <Input
+                                                className="h-10 text-sm"
                                                 placeholder="Opcional si viene en el link"
                                                 value={form.passcode}
                                                 onChange={(e) => setForm({ ...form, passcode: e.target.value })}
@@ -527,11 +610,11 @@ export default function ZoomClasses({
                                     </div>
                                 )}
 
-                                <div className="grid grid-cols-2 gap-3">
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Módulo (Opcional)</Label>
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div className="min-w-0 space-y-1.5">
+                                        <Label className="text-sm font-medium">Módulo (Opcional)</Label>
                                         <select
-                                            className="w-full rounded-lg border border-neutral-300 bg-transparent p-2 text-xs dark:border-neutral-700"
+                                            className="h-10 w-full truncate rounded-lg border border-neutral-300 bg-white px-3 pr-8 text-sm shadow-2xs focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none dark:border-neutral-700 dark:bg-neutral-900"
                                             value={form.module_id}
                                             onChange={(e) => setForm({ ...form, module_id: e.target.value, leccion_id: '' })}
                                         >
@@ -543,10 +626,10 @@ export default function ZoomClasses({
                                             ))}
                                         </select>
                                     </div>
-                                    <div className="space-y-1">
-                                        <Label className="text-xs">Lección (Opcional)</Label>
+                                    <div className="min-w-0 space-y-1.5">
+                                        <Label className="text-sm font-medium">Lección (Opcional)</Label>
                                         <select
-                                            className="w-full rounded-lg border border-neutral-300 bg-transparent p-2 text-xs dark:border-neutral-700"
+                                            className="h-10 w-full truncate rounded-lg border border-neutral-300 bg-white px-3 pr-8 text-sm shadow-2xs focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900"
                                             value={form.leccion_id}
                                             onChange={(e) => setForm({ ...form, leccion_id: e.target.value })}
                                             disabled={!selectedModule}
@@ -561,41 +644,50 @@ export default function ZoomClasses({
                                     </div>
                                 </div>
 
-                                <div className="space-y-1">
-                                    <Label className="text-xs">Descripción / Notas (Opcional)</Label>
-                                    <textarea
-                                        rows={2}
-                                        className="w-full rounded-lg border border-neutral-300 bg-transparent p-2 text-xs dark:border-neutral-700"
+                                <div className="space-y-1.5">
+                                    <Label className="text-sm font-medium">Descripción / Notas (Opcional)</Label>
+                                    <Textarea
+                                        rows={3}
+                                        className="text-sm"
                                         placeholder="Indicaciones previas para los alumnos..."
                                         value={form.description}
                                         onChange={(e) => setForm({ ...form, description: e.target.value })}
                                     />
                                 </div>
+                            </div>
 
-                                <div className="flex justify-end gap-2 pt-2">
-                                    <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
-                                        Cancelar
-                                    </Button>
-                                    <Button type="submit" size="sm" className="h-9 rounded-lg bg-[#FF6B52] font-semibold text-white hover:bg-[#F0563C]">
-                                        Guardar Clase Zoom
-                                    </Button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                )}
+                            <DialogFooter className="border-t border-neutral-200/80 bg-neutral-50/70 px-6 py-4 dark:border-neutral-800 dark:bg-neutral-900/50">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={isSubmitting}
+                                    onClick={() => setIsModalOpen(false)}
+                                >
+                                    Cancelar
+                                </Button>
+                                <Button
+                                    type="submit"
+                                    disabled={isSubmitting}
+                                    className="h-9 rounded-lg bg-[#FF6B52] px-5 font-semibold text-white hover:bg-[#F0563C]"
+                                >
+                                    {isSubmitting
+                                        ? 'Guardando...'
+                                        : editingClass
+                                          ? 'Guardar Cambios'
+                                          : 'Guardar Clase Zoom'}
+                                </Button>
+                            </DialogFooter>
+                        </form>
+                    </DialogContent>
+                </Dialog>
             </div>
         </>
     );
 }
 
-ZoomClasses.layout = (page: React.ReactNode) => (
-    <AppLayout
-        breadcrumbs={[
-            { title: 'Programación', href: '#' },
-            { title: 'Clases Zoom', href: '#' },
-        ]}
-    >
-        {page}
-    </AppLayout>
-);
+ZoomClasses.layout = {
+    breadcrumbs: [
+        { title: 'Programación', href: '#' },
+        { title: 'Clases Zoom', href: '#' },
+    ],
+};
