@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import type { ComponentPropsWithoutRef } from 'react';
 import {
     SidebarGroup,
@@ -23,25 +24,39 @@ export function NavFooter({
         >
             <SidebarGroupContent>
                 <SidebarMenu>
-                    {items.map((item) => (
-                        <SidebarMenuItem key={item.title}>
-                            <SidebarMenuButton
-                                asChild
-                                className="text-neutral-400 hover:text-white dark:text-neutral-300 dark:hover:text-white"
-                            >
-                                <a
-                                    href={toUrl(item.href)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                    {items.map((item) => {
+                        const url = toUrl(item.href);
+                        const isExternal = /^https?:\/\//i.test(url);
+
+                        return (
+                            <SidebarMenuItem key={item.title}>
+                                <SidebarMenuButton
+                                    asChild
+                                    className="text-neutral-400 hover:text-white dark:text-neutral-300 dark:hover:text-white"
                                 >
-                                    {item.icon && (
-                                        <item.icon className="h-5 w-5" />
+                                    {isExternal ? (
+                                        <a
+                                            href={url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            {item.icon && (
+                                                <item.icon className="h-5 w-5" />
+                                            )}
+                                            <span>{item.title}</span>
+                                        </a>
+                                    ) : (
+                                        <Link href={url}>
+                                            {item.icon && (
+                                                <item.icon className="h-5 w-5" />
+                                            )}
+                                            <span>{item.title}</span>
+                                        </Link>
                                     )}
-                                    <span>{item.title}</span>
-                                </a>
-                            </SidebarMenuButton>
-                        </SidebarMenuItem>
-                    ))}
+                                </SidebarMenuButton>
+                            </SidebarMenuItem>
+                        );
+                    })}
                 </SidebarMenu>
             </SidebarGroupContent>
         </SidebarGroup>
