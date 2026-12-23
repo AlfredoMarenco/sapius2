@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import React from 'react';
 import { openMiniTest } from '@/components/public/MiniTestModal';
 import { PlusGridPattern } from '@/components/public/PlusGridPattern';
+import { PresaleBanner } from '@/components/public/PresaleBanner';
 import type { ScheduledCourseCandidate } from '@/components/public/PricingCard';
 import LandingLayout from '@/layouts/LandingLayout';
 
@@ -18,7 +19,7 @@ export default function CoursesHub({ scheduledCourses = [] }: CoursesHubProps) {
             <Head title="Cursos | Sapius" />
 
             {/* HERO: "El curso ideal para ti" (Canva Page 2 v297) */}
-            <section className="relative overflow-hidden bg-white pt-24 pb-0 sm:pt-28 lg:pt-30">
+            <section id="elige-tu-curso" className="relative overflow-hidden bg-white pt-24 pb-0 sm:pt-28 lg:pt-30">
                 {/* Degradado durazno cálido arriba-izquierda + celeste a la derecha desde y=0 */}
                 <div
                     aria-hidden="true"
@@ -131,6 +132,13 @@ export default function CoursesHub({ scheduledCourses = [] }: CoursesHubProps) {
                     </div>
                 </div>
             </section>
+
+            {/* Banner pre-footer de Preventa 2027 */}
+            <PresaleBanner
+                targetHref="#elige-tu-curso"
+                title="Asegura tu curso EGEL Plus con precios de preventa 2027"
+                subtitle="Preventa vigente hasta el 31 de enero de 2027. Elige tu programa de Nutrición o Medicina y ahorra desde hoy."
+            />
         </LandingLayout>
     );
 }

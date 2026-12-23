@@ -375,7 +375,7 @@ export interface PricingCardProps {
     description?: string;
     features?: string[];
     footnote?: string;
-    ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+    ctaLabel: string;
     ribbon?: string;
     href: string;
     isExternal?: boolean;
@@ -482,26 +482,37 @@ export function PricingCard({
                         {title}
                     </h3>
 
-                    {/* 2. Fila de Precio + Nota de pago + Precio tachado */}
+                    {/* 2. Fila de Precio + Nota de pago + Precio regular tachado */}
                     <div className="mt-5">
-                        <div className="flex items-baseline justify-between gap-2">
-                            <span className="font-display text-2xl font-normal tracking-tight whitespace-nowrap text-[#101E33] sm:text-[1.65rem]">
-                                {price}
-                            </span>
-                            <span
-                                className={`text-right text-[11.5px] leading-tight font-normal text-[#FF6B52] ${
-                                    paymentNote.length > 13
-                                        ? 'max-w-[82px]'
-                                        : 'whitespace-nowrap'
-                                }`}
-                            >
-                                {paymentNote}
-                            </span>
-                        </div>
-
-                        {oldPrice && (
-                            <div className="mt-0.5 text-xs font-medium text-[#FF6B52] line-through">
-                                {oldPrice}
+                        {oldPrice ? (
+                            <>
+                                <div className="text-xs font-medium text-[#101E33]/60">
+                                    Precio regular 2027{' '}
+                                    <span className="line-through">
+                                        {oldPrice}
+                                    </span>
+                                </div>
+                                <div className="mt-1 font-display text-2xl font-extrabold tracking-tight whitespace-nowrap text-[#FF6B52] sm:text-[1.75rem]">
+                                    {price}
+                                </div>
+                                <div className="mt-0.5 text-xs font-semibold text-[#101E33]/80">
+                                    {paymentNote}
+                                </div>
+                            </>
+                        ) : (
+                            <div className="flex items-baseline justify-between gap-2">
+                                <span className="font-display text-2xl font-normal tracking-tight whitespace-nowrap text-[#101E33] sm:text-[1.65rem]">
+                                    {price}
+                                </span>
+                                <span
+                                    className={`text-right text-[11.5px] leading-tight font-normal text-[#FF6B52] ${
+                                        paymentNote.length > 13
+                                            ? 'max-w-[82px]'
+                                            : 'whitespace-nowrap'
+                                    }`}
+                                >
+                                    {paymentNote}
+                                </span>
                             </div>
                         )}
                     </div>
@@ -530,9 +541,40 @@ export function PricingCard({
 
                     {/* Footnote */}
                     {footnote && (
-                        <p className="mt-4 text-[12px] leading-[1.4] text-[#101E33]/85">
-                            {footnote}
-                        </p>
+                        <div className="mt-4 space-y-1.5 text-[12px] leading-[1.4]">
+                            {footnote.split('\n').map((line, idx) => {
+                                const trimmed = line.trim();
+                                if (!trimmed) return null;
+                                const isWarning =
+                                    trimmed.includes('No disponible a tiempo') ||
+                                    trimmed.includes('no para marzo');
+                                if (trimmed.startsWith('Acceso:')) {
+                                    return (
+                                        <p
+                                            key={idx}
+                                            className="text-[#101E33]/85"
+                                        >
+                                            <strong className="font-bold text-[#101E33]">
+                                                Acceso:
+                                            </strong>
+                                            {trimmed.slice('Acceso:'.length)}
+                                        </p>
+                                    );
+                                }
+                                return (
+                                    <p
+                                        key={idx}
+                                        className={
+                                            isWarning
+                                                ? 'font-semibold text-[#D9432B]'
+                                                : 'text-[#101E33]/85'
+                                        }
+                                    >
+                                        {trimmed}
+                                    </p>
+                                );
+                            })}
+                        </div>
                     )}
                 </div>
 

@@ -1,6 +1,8 @@
 import { Head } from '@inertiajs/react';
 import React from 'react';
+import { FormaTuGrupoSection } from '@/components/public/FormaTuGrupoSection';
 import GuiasSimuladoresSection from '@/components/public/GuiasSimuladoresSection';
+import { PresaleBanner } from '@/components/public/PresaleBanner';
 import { WHATSAPP_PHONE } from '@/components/public/PricingCard';
 import type { ScheduledCourseCandidate } from '@/components/public/PricingCard';
 import ProductBookHero from '@/components/public/ProductBookHero';
@@ -83,7 +85,17 @@ export default function ProductsHub({ scheduledCourses = [] }: ProductsHubProps)
                         </a>
                     }
                 />
+
+                {/* Tabla "Forma tu propio grupo | Nutrición Premium" */}
+                <FormaTuGrupoSection />
             </div>
+
+            {/* Banner pre-footer de Preventa 2027 */}
+            <PresaleBanner
+                targetHref="#catalogo-productos"
+                title="Aprovecha la preventa 2027 en guías y simuladores"
+                subtitle="Todos los productos digitales con precio especial de preventa hasta el 31 de enero de 2027."
+            />
         </LandingLayout>
     );
 }

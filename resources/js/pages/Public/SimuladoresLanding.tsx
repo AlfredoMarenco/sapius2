@@ -5,6 +5,8 @@ import React from 'react';
 import { BookMockup3D } from '@/components/public/BookMockup3D';
 import { openMiniTest } from '@/components/public/MiniTestModal';
 import { PlusGridPattern } from '@/components/public/PlusGridPattern';
+import { PresaleBanner } from '@/components/public/PresaleBanner';
+import { PresaleFinePrint } from '@/components/public/PresaleFinePrint';
 import {
     PricingCard,
     resolvePurchaseTarget,
@@ -38,12 +40,13 @@ export interface SimuladoresLandingProps {
         id: number | string;
         title: string;
         ribbon?: string | null;
-        ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+        ctaLabel: string;
         ctaMode: 'buy' | 'waitlist' | 'presale' | 'whatsapp';
         price: string;
         oldPrice?: string | null;
         paymentNote: string;
         description?: string | null;
+        footnote?: string | null;
         borderVariant?: 'coral' | 'navy';
         scheduledCourseId?: number | null;
         keywords?: string[];
@@ -62,12 +65,13 @@ function normalizeStr(value: string): string {
 interface OfficialSimulatorPackage {
     title: string;
     ribbon?: string;
-    ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+    ctaLabel: string;
     mode: 'buy' | 'waitlist' | 'presale';
     price: string;
     oldPrice?: string;
     paymentNote: string;
     description: string;
+    footnote?: string;
     borderVariant?: 'coral' | 'navy';
     keywords: string[];
     whatsappLabel: string;
@@ -76,36 +80,39 @@ interface OfficialSimulatorPackage {
 const NUTRICION_SIMULATOR_PACKAGES: OfficialSimulatorPackage[] = [
     {
         title: 'Simulador compacto',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Comprar en preventa',
         mode: 'buy',
         price: '$299 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            '30 reactivos, 60 segundos. 2 intentos (confirmado por Sapius).',
+        oldPrice: '$349 MXN',
+        paymentNote: 'Preventa · Ahorra $50',
+        description: '30 reactivos y 2 intentos.',
+        footnote: 'Acceso: 1 de febrero de 2027',
         borderVariant: 'coral',
         keywords: ['nutricion', 'compacto'],
         whatsappLabel: 'Simulador compacto EGEL Nutrición ($299 MXN)',
     },
     {
-        title: 'Simuladores digitales',
-        ctaLabel: 'Comprar',
+        title: 'Paquete de simuladores',
+        ctaLabel: 'Comprar en preventa',
         mode: 'buy',
         price: '$1,499 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            'Batería de simuladores con preguntas, tiempo, intentos y retroalimentación según instrumento.',
+        oldPrice: '$1,649 MXN',
+        paymentNote: 'Preventa · Ahorra $150',
+        description: 'Batería de simuladores de Nutrición.',
+        footnote: 'Acceso: 1 de febrero de 2027',
         borderVariant: 'coral',
         keywords: ['nutricion', 'simulador'],
-        whatsappLabel: 'Simuladores digitales EGEL Nutrición ($1,499 MXN)',
+        whatsappLabel: 'Paquete de simuladores EGEL Nutrición ($1,499 MXN)',
     },
     {
         title: 'Guía digital + simuladores',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Comprar en preventa',
         mode: 'buy',
         price: '$1,999 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            '30 reactivos, 60 segundos. 2 intentos (confirmado por Sapius).',
+        oldPrice: '$2,249 MXN',
+        paymentNote: 'Preventa · Ahorra $250',
+        description: 'Incluye ambos productos.',
+        footnote: 'Acceso: Guía: 11 de enero. Simuladores: 1 de febrero.',
         borderVariant: 'coral',
         keywords: ['nutricion', 'guia', 'simulador'],
         whatsappLabel: 'Guía digital + simuladores EGEL Nutrición ($1,999 MXN)',
@@ -114,40 +121,44 @@ const NUTRICION_SIMULATOR_PACKAGES: OfficialSimulatorPackage[] = [
 
 const MEDICINA_SIMULATOR_PACKAGES: OfficialSimulatorPackage[] = [
     {
-        title: 'Simulador Individual',
-        ctaLabel: 'Comprar',
+        title: 'Simulador individual completo',
+        ctaLabel: 'Comprar en preventa',
         mode: 'buy',
         price: '$499 MXN',
-        paymentNote: 'Un solo pago',
-        description: '5 instrumentos diferentes.',
+        oldPrice: '$549 MXN',
+        paymentNote: 'Preventa · Ahorra $50',
+        description: 'Un simulador completo de Medicina.',
+        footnote: 'Acceso: 1 de febrero de 2027',
         borderVariant: 'coral',
         keywords: ['medicina', 'individual'],
-        whatsappLabel: 'Simulador Individual EGEL Medicina ($499 MXN)',
+        whatsappLabel: 'Simulador individual completo EGEL Medicina ($499 MXN)',
     },
     {
-        title: 'Paquete de 5',
-        ctaLabel: 'Comprar',
+        title: 'Paquete de 5 simuladores',
+        ctaLabel: 'Comprar en preventa',
         mode: 'buy',
-        price: '$2,495 MXN',
-        paymentNote: 'Un solo pago',
-        description: '703 reactivos en conjunto (base de conteos comunicado).',
+        price: '$1,999 MXN',
+        oldPrice: '$2,499 MXN',
+        paymentNote: 'Preventa · Ahorra $500',
+        description: 'Incluye cinco simuladores completos.',
+        footnote: 'Acceso: 1 de febrero de 2027',
         borderVariant: 'coral',
         keywords: ['medicina', 'paquete'],
-        whatsappLabel: 'Paquete de 5 Simuladores EGEL Medicina ($2,495 MXN)',
+        whatsappLabel: 'Paquete de 5 simuladores EGEL Medicina ($1,999 MXN)',
     },
     {
-        title: 'Guía digital + paquete de 5',
+        title: 'Guía digital + 5 simuladores',
         ribbon: 'PROMOCIÓN 2027',
-        ctaLabel: 'Preventa',
+        ctaLabel: 'Comprar en preventa',
         mode: 'presale',
-        price: '$2,999 MXN',
-        oldPrice: '$3,494 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            '30 reactivos, 60 segundos. 2 intentos (confirmado por Sapius).',
+        price: '$2,499 MXN',
+        oldPrice: '$3,249 MXN',
+        paymentNote: 'Preventa · Ahorra $750',
+        description: 'Incluye guía y cinco simuladores.',
+        footnote: 'Acceso: simuladores desde el 1 de febrero. Guía: mediados de marzo.\nGuía para exámenes de junio a diciembre; no para marzo.',
         borderVariant: 'coral',
         keywords: ['medicina', 'preventa'],
-        whatsappLabel: 'Guía digital + paquete de 5 EGEL Medicina ($2,999 MXN)',
+        whatsappLabel: 'Guía digital + 5 simuladores EGEL Medicina ($2,499 MXN)',
     },
 ];
 
@@ -185,6 +196,7 @@ export default function SimuladoresLanding({
                   oldPrice: p.oldPrice || undefined,
                   paymentNote: p.paymentNote,
                   description: p.description || '',
+                  footnote: p.footnote || undefined,
                   borderVariant: p.borderVariant ?? 'coral',
                   scheduledCourseId: p.scheduledCourseId,
                   keywords: p.keywords ?? [],
@@ -301,7 +313,7 @@ export default function SimuladoresLanding({
                             <div className="rounded-[22px] bg-gradient-to-b from-[#1E395E] to-[#101E33] p-2.5 pb-5 shadow-[0_20px_42px_-14px_rgba(16,30,51,0.38)]">
                                 <div className="overflow-hidden rounded-[16px] border border-[#FF6B52]/75 bg-white">
                                     <img
-                                        src="/img/brand2026/card-simuladores.png"
+                                        src="/img/brand2026/card-simuladores.png?v=20261223"
                                         alt={`Simuladores EGEL ${areaDisplay} - Sapius`}
                                         className="aspect-[16/9] w-full object-cover"
                                     />
@@ -352,6 +364,7 @@ export default function SimuladoresLanding({
                                 pkg.keywords,
                                 pkg.mode,
                                 pkg.whatsappLabel,
+                                pkg.scheduledCourseId,
                             );
 
                             return (
@@ -362,6 +375,7 @@ export default function SimuladoresLanding({
                                     oldPrice={pkg.oldPrice}
                                     paymentNote={pkg.paymentNote}
                                     description={pkg.description}
+                                    footnote={pkg.footnote}
                                     ctaLabel={pkg.ctaLabel}
                                     ribbon={pkg.ribbon}
                                     borderVariant={pkg.borderVariant ?? 'coral'}
@@ -371,6 +385,14 @@ export default function SimuladoresLanding({
                             );
                         })}
                     </div>
+
+                    <PresaleFinePrint
+                        variant={
+                            isNutricion
+                                ? 'simuladores-nutricion'
+                                : 'simuladores-medicina'
+                        }
+                    />
 
                     {/* Cursos activos en BD (`simuladores`) si existen */}
                     {simuladores && simuladores.length > 0 && (
@@ -525,6 +547,8 @@ export default function SimuladoresLanding({
                     </div>
                 </div>
             </section>
+
+            <PresaleBanner targetHref="#paquetes-simuladores" />
         </LandingLayout>
     );
 }

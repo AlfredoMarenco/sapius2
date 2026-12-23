@@ -38,7 +38,7 @@ export interface AdminPricingPackage {
     description: string | null;
     features: string[];
     footnote: string | null;
-    ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+    ctaLabel: string;
     ctaMode: 'buy' | 'presale' | 'waitlist' | 'whatsapp';
     borderVariant: 'coral' | 'navy';
     scheduledCourseId: number | null;
@@ -411,9 +411,13 @@ export function PublicPackagesManager({ packages = [], scheduledCourses = [] }: 
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="Comprar en preventa">Comprar en preventa</SelectItem>
+                                        <SelectItem value="Aparta tu lugar">Aparta tu lugar</SelectItem>
                                         <SelectItem value="Comprar">Comprar</SelectItem>
                                         <SelectItem value="Preventa">Preventa</SelectItem>
                                         <SelectItem value="Lista de espera">Lista de espera</SelectItem>
+                                        <SelectItem value="Consulta fechas">Consulta fechas</SelectItem>
+                                        <SelectItem value="Forma tu grupo">Forma tu grupo</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>

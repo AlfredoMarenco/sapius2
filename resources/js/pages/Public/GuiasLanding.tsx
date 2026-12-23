@@ -5,6 +5,8 @@ import React from 'react';
 import { BookMockup3D } from '@/components/public/BookMockup3D';
 import { openMiniTest } from '@/components/public/MiniTestModal';
 import { PlusGridPattern } from '@/components/public/PlusGridPattern';
+import { PresaleBanner } from '@/components/public/PresaleBanner';
+import { PresaleFinePrint } from '@/components/public/PresaleFinePrint';
 import {
     PricingCard,
     resolvePurchaseTarget,
@@ -38,13 +40,14 @@ export interface GuiasLandingProps {
         id: number | string;
         title: string;
         ribbon?: string | null;
-        ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+        ctaLabel: string;
         ctaMode: 'buy' | 'waitlist' | 'presale' | 'whatsapp';
         price: string;
         oldPrice?: string | null;
         paymentNote: string;
         description?: string | null;
         features?: string[];
+        footnote?: string | null;
         borderVariant?: 'coral' | 'navy';
         scheduledCourseId?: number | null;
         keywords?: string[];
@@ -63,13 +66,14 @@ function normalizeStr(value: string): string {
 interface OfficialGuiaPackage {
     title: string;
     ribbon?: string;
-    ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+    ctaLabel: string;
     mode: 'buy' | 'waitlist' | 'presale';
     price: string;
     oldPrice?: string;
     paymentNote: string;
     description?: string;
     features?: string[];
+    footnote?: string;
     borderVariant?: 'coral' | 'navy';
     keywords: string[];
     whatsappLabel: string;
@@ -79,24 +83,26 @@ const NUTRICION_GUIA_PACKAGES: OfficialGuiaPackage[] = [
     {
         title: 'Guía digital',
         ribbon: 'MÁS POPULAR',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Comprar en preventa',
         mode: 'buy',
         price: '$999 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            'Libro digital de repaso en la plataforma; no incluye videoclases ni asesorías por sí sola.',
+        oldPrice: '$1,249 MXN',
+        paymentNote: 'Preventa · Ahorra $250',
+        description: 'Material digital de estudio y repaso.',
+        footnote: 'Acceso: 11 de enero de 2027',
         borderVariant: 'coral',
         keywords: ['nutricion', 'guia'],
         whatsappLabel: 'Guía digital EGEL Nutrición ($999 MXN)',
     },
     {
         title: 'Guía digital + simuladores',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Comprar en preventa',
         mode: 'buy',
         price: '$1,999 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            '30 reactivos, 60 segundos. 2 intentos (confirmado por Sapius).',
+        oldPrice: '$2,249 MXN',
+        paymentNote: 'Preventa · Ahorra $250',
+        description: 'Incluye ambos productos.',
+        footnote: 'Acceso: Guía: 11 de enero. Simuladores: 1 de febrero.',
         borderVariant: 'coral',
         keywords: ['nutricion', 'guia', 'simulador'],
         whatsappLabel: 'Guía digital + simuladores EGEL Nutrición ($1,999 MXN)',
@@ -104,13 +110,14 @@ const NUTRICION_GUIA_PACKAGES: OfficialGuiaPackage[] = [
     {
         title: 'Curso completo Premium',
         ribbon: 'PROMOCIÓN',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Aparta tu lugar',
         mode: 'buy',
         price: '$5,999 MXN',
         oldPrice: '$6,750 MXN',
-        paymentNote: 'Opciones de pago',
+        paymentNote: 'Preventa · Ahorra $751',
         description:
-            'Incluye guía digital e impresa, 10 semanas de preparación, simuladores, asesorías en vivo y kit de estudio SAPIUS.',
+            'Incluye guía digital e impresa, 10 a 12 semanas de preparación, simuladores, asesorías en vivo, kit de estudio Sapius y Garantía Sapius*.',
+        footnote: 'Primera habilitación: 11 de enero de 2027. Aparta tu lugar con $500 MXN.',
         borderVariant: 'navy',
         keywords: ['nutricion', 'premium'],
         whatsappLabel: 'Curso completo Premium EGEL Nutrición ($5,999 MXN)',
@@ -120,29 +127,31 @@ const NUTRICION_GUIA_PACKAGES: OfficialGuiaPackage[] = [
 const MEDICINA_GUIA_PACKAGES: OfficialGuiaPackage[] = [
     {
         title: 'Guía digital',
-        ribbon: 'MUY PRONTO',
-        ctaLabel: 'Lista de espera',
-        mode: 'waitlist',
+        ribbon: 'PREVENTA 2027',
+        ctaLabel: 'Comprar en preventa',
+        mode: 'presale',
         price: '$999 MXN',
-        paymentNote: 'Un solo pago',
-        description: 'Próximamente.',
+        oldPrice: '$1,249 MXN',
+        paymentNote: 'Preventa · Ahorra $250',
+        description: 'Material digital especializado en Medicina.',
+        footnote: 'Acceso: mediados de marzo de 2027\nGuía actualizada para exámenes de junio a diciembre. No disponible a tiempo para el examen de marzo.',
         borderVariant: 'coral',
         keywords: ['medicina', 'guia'],
         whatsappLabel: 'Guía digital EGEL Medicina ($999 MXN)',
     },
     {
-        title: 'Guía digital + paquete de 5',
+        title: 'Guía digital + 5 simuladores',
         ribbon: 'PROMOCIÓN 2027',
-        ctaLabel: 'Preventa',
+        ctaLabel: 'Comprar en preventa',
         mode: 'presale',
-        price: '$2,999 MXN',
-        oldPrice: '$3,494 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            '30 reactivos, 60 segundos. 2 intentos (confirmado por Sapius).',
+        price: '$2,499 MXN',
+        oldPrice: '$3,249 MXN',
+        paymentNote: 'Preventa · Ahorra $750',
+        description: 'Incluye guía y cinco simuladores.',
+        footnote: 'Acceso: simuladores desde el 1 de febrero. Guía: mediados de marzo.\nGuía para exámenes de junio a diciembre; no para marzo.',
         borderVariant: 'coral',
         keywords: ['medicina', 'preventa'],
-        whatsappLabel: 'Guía digital + paquete de 5 EGEL Medicina ($2,999 MXN)',
+        whatsappLabel: 'Guía digital + 5 simuladores EGEL Medicina ($2,499 MXN)',
     },
 ];
 
@@ -181,6 +190,7 @@ export default function GuiasLanding({
                   paymentNote: p.paymentNote,
                   description: p.description || undefined,
                   features: p.features && p.features.length > 0 ? p.features : undefined,
+                  footnote: p.footnote || undefined,
                   borderVariant: p.borderVariant ?? 'coral',
                   scheduledCourseId: p.scheduledCourseId,
                   keywords: p.keywords ?? [],
@@ -347,6 +357,7 @@ export default function GuiasLanding({
                                 pkg.keywords,
                                 pkg.mode,
                                 pkg.whatsappLabel,
+                                pkg.scheduledCourseId,
                             );
 
                             return (
@@ -358,6 +369,7 @@ export default function GuiasLanding({
                                     paymentNote={pkg.paymentNote}
                                     description={pkg.description}
                                     features={pkg.features}
+                                    footnote={pkg.footnote}
                                     ctaLabel={pkg.ctaLabel}
                                     ribbon={pkg.ribbon}
                                     borderVariant={pkg.borderVariant ?? 'coral'}
@@ -367,6 +379,12 @@ export default function GuiasLanding({
                             );
                         })}
                     </div>
+
+                    <PresaleFinePrint
+                        variant={
+                            isNutricion ? 'guias-nutricion' : 'guias-medicina'
+                        }
+                    />
 
                     {/* Cursos activos en BD (`guias`) si existen */}
                     {guias && guias.length > 0 && (
@@ -517,6 +535,8 @@ export default function GuiasLanding({
                     </div>
                 </div>
             </section>
+
+            <PresaleBanner targetHref="#paquetes-guias" />
         </LandingLayout>
     );
 }

@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { motion } from 'framer-motion';
 import React from 'react';
+import { FormaTuGrupoSection } from '@/components/public/FormaTuGrupoSection';
 import { WHATSAPP_PHONE } from '@/components/public/PricingCard';
 import type { ScheduledCourseCandidate } from '@/components/public/PricingCard';
 import ProductBookHero from '@/components/public/ProductBookHero';
@@ -73,6 +74,8 @@ export default function GroupsPackages({
                     siguientes generaciones.
                 </motion.p>
             </section>
+
+            <FormaTuGrupoSection />
         </LandingLayout>
     );
 }

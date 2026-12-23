@@ -13,6 +13,8 @@ import { BookMockup3D } from '@/components/public/BookMockup3D';
 import GuiasSimuladoresSection from '@/components/public/GuiasSimuladoresSection';
 import { openMiniTest } from '@/components/public/MiniTestModal';
 import { PlusGridPattern } from '@/components/public/PlusGridPattern';
+import { PresaleBanner } from '@/components/public/PresaleBanner';
+import { PresaleFinePrint } from '@/components/public/PresaleFinePrint';
 import {
     PricingCard,
     resolvePurchaseTarget,
@@ -47,7 +49,7 @@ export interface DynamicPricingPackage {
     description?: string | null;
     features?: string[];
     footnote?: string | null;
-    ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+    ctaLabel: string;
     ctaMode: 'buy' | 'waitlist' | 'presale' | 'whatsapp';
     borderVariant?: 'coral' | 'navy';
     scheduledCourseId?: number | null;
@@ -243,7 +245,7 @@ function ModalityIndependentIcon() {
 
 interface PackageCardData {
     title: string;
-    ctaLabel: 'Comprar' | 'Lista de espera' | 'Preventa';
+    ctaLabel: string;
     ctaMode: 'buy' | 'waitlist' | 'presale' | 'whatsapp';
     price: string;
     oldPrice?: string;
@@ -261,12 +263,13 @@ interface PackageCardData {
 const NUTRICION_TOP_PACKAGES: PackageCardData[] = [
     {
         title: 'Simulador compacto',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Comprar en preventa',
         ctaMode: 'buy',
         price: '$299 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            '30 reactivos, 60 segundos. 2 intentos (confirmado por Sapius).',
+        oldPrice: '$349 MXN',
+        paymentNote: 'Preventa · Ahorra $50',
+        description: '30 reactivos y 2 intentos.',
+        footnote: 'Acceso: 1 de febrero de 2027',
         borderVariant: 'coral',
         keywords: ['nutricion', 'compacto'],
         whatsappLabel: 'Simulador compacto EGEL Nutrición ($299 MXN)',
@@ -274,36 +277,39 @@ const NUTRICION_TOP_PACKAGES: PackageCardData[] = [
     {
         title: 'Guía digital',
         ribbon: 'MÁS POPULAR',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Comprar en preventa',
         ctaMode: 'buy',
         price: '$999 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            'Libro digital de repaso en la plataforma; no incluye videoclases ni asesorías por sí sola.',
+        oldPrice: '$1,249 MXN',
+        paymentNote: 'Preventa · Ahorra $250',
+        description: 'Material digital de estudio y repaso.',
+        footnote: 'Acceso: 11 de enero de 2027',
         borderVariant: 'coral',
         keywords: ['nutricion', 'guia'],
         whatsappLabel: 'Guía digital EGEL Nutrición ($999 MXN)',
     },
     {
-        title: 'Simuladores digitales',
-        ctaLabel: 'Comprar',
+        title: 'Paquete de simuladores',
+        ctaLabel: 'Comprar en preventa',
         ctaMode: 'buy',
         price: '$1,499 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            'Batería de simuladores con preguntas, tiempo, intentos y retroalimentación según instrumento.',
+        oldPrice: '$1,649 MXN',
+        paymentNote: 'Preventa · Ahorra $150',
+        description: 'Batería de simuladores de Nutrición.',
+        footnote: 'Acceso: 1 de febrero de 2027',
         borderVariant: 'coral',
         keywords: ['nutricion', 'simulador'],
-        whatsappLabel: 'Simuladores digitales EGEL Nutrición ($1,499 MXN)',
+        whatsappLabel: 'Paquete de simuladores EGEL Nutrición ($1,499 MXN)',
     },
     {
         title: 'Guía digital + simuladores',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Comprar en preventa',
         ctaMode: 'buy',
         price: '$1,999 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            '30 reactivos, 60 segundos. 2 intentos (confirmado por Sapius).',
+        oldPrice: '$2,249 MXN',
+        paymentNote: 'Preventa · Ahorra $250',
+        description: 'Incluye ambos productos.',
+        footnote: 'Acceso: Guía: 11 de enero. Simuladores: 1 de febrero.',
         borderVariant: 'coral',
         keywords: ['nutricion', 'guia', 'simulador'],
         whatsappLabel: 'Guía digital + simuladores EGEL Nutrición ($1,999 MXN)',
@@ -313,21 +319,21 @@ const NUTRICION_TOP_PACKAGES: PackageCardData[] = [
 const NUTRICION_BOTTOM_PACKAGES: PackageCardData[] = [
     {
         title: 'Curso completo asincrónico',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Aparta tu lugar',
         ctaMode: 'buy',
         price: '$4,499 MXN',
-        paymentNote: 'Opciones de pago',
+        oldPrice: '$4,999 MXN',
+        paymentNote: 'Preventa · Ahorra $500',
         features: [
-            '10 semanas',
-            'Videoclases',
-            'Lecturas',
-            'Tareas',
-            'Exámenes diarios',
-            'Retroalimentación',
-            'Guía digital',
-            'Simuladores digitales',
+            '10 a 12 semanas',
+            'Acceso a la plataforma Sapius y videoclases pregrabadas',
+            'Flexibilidad de horarios; estudio autónomo',
+            'Lecturas, tareas y ejercicios de reforzamiento',
+            'Exámenes diarios y retroalimentación',
+            'Guía digital y simuladores digitales',
         ],
-        footnote: 'No incluye asesorías en vivo, guía impresa ni garantía.',
+        footnote:
+            'No incluye asesorías en vivo, guía impresa, kit de estudio, simulador compacto ni Garantía Sapius*. Sin descuentos grupales.',
         borderVariant: 'navy',
         keywords: ['nutricion', 'asincronico'],
         whatsappLabel: 'Curso completo asincrónico EGEL Nutrición ($4,499 MXN)',
@@ -335,25 +341,26 @@ const NUTRICION_BOTTOM_PACKAGES: PackageCardData[] = [
     {
         title: 'Curso completo Premium',
         ribbon: 'PROMOCIÓN',
-        ctaLabel: 'Comprar',
+        ctaLabel: 'Aparta tu lugar',
         ctaMode: 'buy',
         price: '$5,999 MXN',
         oldPrice: '$6,750 MXN',
-        paymentNote: 'Opciones de pago',
+        paymentNote: 'Preventa · Ahorra $751',
         features: [
-            '10 semanas',
+            '10 a 12 semanas',
             'Videoclases',
-            'Lecturas',
-            'Tareas',
+            'Lecturas y tareas',
             'Exámenes diarios',
             'Retroalimentación',
-            'Guía digital e impresa',
             'Simuladores digitales',
-            'Simulador compacto',
+            'Guía digital e impresa',
+            'Simulador compacto (Nutrición)',
             'Asesorías dominicales y finales en vivo',
-            'Kit de estudio SAPIUS',
-            'Garantía condicionada',
+            'Kit de estudio Sapius',
+            'Garantía Sapius*',
         ],
+        footnote:
+            'Primera habilitación: 11 de enero de 2027. Aparta tu lugar con $500 MXN.',
         borderVariant: 'navy',
         keywords: ['nutricion', 'premium'],
         whatsappLabel: 'Curso completo Premium EGEL Nutrición ($5,999 MXN)',
@@ -362,52 +369,60 @@ const NUTRICION_BOTTOM_PACKAGES: PackageCardData[] = [
 
 const MEDICINA_PACKAGES: PackageCardData[] = [
     {
-        title: 'Simulador Individual',
-        ctaLabel: 'Comprar',
+        title: 'Simulador individual completo',
+        ctaLabel: 'Comprar en preventa',
         ctaMode: 'buy',
         price: '$499 MXN',
-        paymentNote: 'Un solo pago',
-        description: '5 instrumentos diferentes.',
+        oldPrice: '$549 MXN',
+        paymentNote: 'Preventa · Ahorra $50',
+        description: 'Un simulador completo de Medicina.',
+        footnote: 'Acceso: 1 de febrero de 2027',
         borderVariant: 'coral',
         keywords: ['medicina', 'individual'],
-        whatsappLabel: 'Simulador Individual EGEL Medicina ($499 MXN)',
+        whatsappLabel: 'Simulador individual completo EGEL Medicina ($499 MXN)',
     },
     {
         title: 'Guía digital',
-        ribbon: 'MUY PRONTO',
-        ctaLabel: 'Lista de espera',
-        ctaMode: 'waitlist',
+        ribbon: 'PREVENTA 2027',
+        ctaLabel: 'Comprar en preventa',
+        ctaMode: 'presale',
         price: '$999 MXN',
-        paymentNote: 'Un solo pago',
-        description: 'Próximamente.',
+        oldPrice: '$1,249 MXN',
+        paymentNote: 'Preventa · Ahorra $250',
+        description: 'Material digital especializado en Medicina.',
+        footnote:
+            'Acceso: mediados de marzo de 2027\nGuía actualizada para exámenes de junio a diciembre. No disponible a tiempo para el examen de marzo.',
         borderVariant: 'coral',
         keywords: ['medicina', 'guia'],
         whatsappLabel: 'Guía digital EGEL Medicina ($999 MXN)',
     },
     {
-        title: 'Paquete de 5',
-        ctaLabel: 'Comprar',
+        title: 'Paquete de 5 simuladores',
+        ctaLabel: 'Comprar en preventa',
         ctaMode: 'buy',
-        price: '$2,495 MXN',
-        paymentNote: 'Un solo pago',
-        description: '703 reactivos en conjunto (base de conteos comunicado).',
+        price: '$1,999 MXN',
+        oldPrice: '$2,499 MXN',
+        paymentNote: 'Preventa · Ahorra $500',
+        description: 'Incluye cinco simuladores completos.',
+        footnote: 'Acceso: 1 de febrero de 2027',
         borderVariant: 'coral',
         keywords: ['medicina', 'paquete'],
-        whatsappLabel: 'Paquete de 5 Simuladores EGEL Medicina ($2,495 MXN)',
+        whatsappLabel: 'Paquete de 5 simuladores EGEL Medicina ($1,999 MXN)',
     },
     {
-        title: 'Guía digital + paquete de 5',
+        title: 'Guía digital + 5 simuladores',
         ribbon: 'PROMOCIÓN 2027',
-        ctaLabel: 'Preventa',
+        ctaLabel: 'Comprar en preventa',
         ctaMode: 'presale',
-        price: '$2,999 MXN',
-        oldPrice: '$3,494 MXN',
-        paymentNote: 'Un solo pago',
-        description:
-            '30 reactivos, 60 segundos. 2 intentos (confirmado por Sapius).',
+        price: '$2,499 MXN',
+        oldPrice: '$3,249 MXN',
+        paymentNote: 'Preventa · Ahorra $750',
+        description: 'Incluye guía y cinco simuladores.',
+        footnote:
+            'Acceso: simuladores desde el 1 de febrero. Guía: mediados de marzo.\nGuía para exámenes de junio a diciembre; no para marzo.',
         borderVariant: 'coral',
         keywords: ['medicina', 'preventa'],
-        whatsappLabel: 'Guía digital + paquete de 5 EGEL Medicina ($2,999 MXN)',
+        whatsappLabel: 'Guía digital + 5 simuladores EGEL Medicina ($2,499 MXN)',
     },
 ];
 
@@ -921,6 +936,11 @@ export default function CourseLanding({
                                 <br />
                                 para tus estudios
                             </h2>
+                            <p className="mt-3 text-sm font-medium text-[#101E33]/75 sm:text-base">
+                                {isNutricion
+                                    ? 'Preventa hasta el 31 de enero de 2027. Todos los precios en MXN.'
+                                    : 'Preventa hasta el 31 de enero de 2027. No confundir con el compacto de Nutrición.'}
+                            </p>
                         </motion.div>
 
                         {isNutricion ? (
@@ -1039,18 +1059,21 @@ export default function CourseLanding({
                                         />
                                     </div>
 
-                                    {/* Derecha: Cursos 2027 + Comprar en preventa + nota legal + isotipo s. */}
+                                    {/* Derecha: Cursos 2027 + Aparta tu lugar + nota legal + isotipo s. */}
                                     <div className="flex flex-col items-center text-center lg:col-span-5 lg:items-end lg:text-right">
                                         <h3 className="font-display text-3xl font-extrabold tracking-tight text-[#101E33] sm:text-[2.55rem]">
                                             Cursos 2027
                                         </h3>
+                                        <p className="mt-2 max-w-[340px] text-xs leading-relaxed text-[#101E33]/80 sm:text-sm">
+                                            Cursos completos 10 a 12 semanas · Asincrónico $4,499 MXN / Premium $5,999 MXN · Aparta tu lugar con $500 MXN
+                                        </p>
                                         <a
                                             href={medicinaPresaleCourseUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="mt-4 inline-flex items-center justify-center rounded-full bg-[#FF6B52] px-10 py-3.5 text-base font-extrabold text-[#101E33] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#F0563C] hover:text-white"
+                                            className="mt-4 inline-flex items-center justify-center rounded-full bg-[#FF6B52] px-10 py-3.5 text-base font-extrabold text-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#F0563C]"
                                         >
-                                            Comprar en preventa
+                                            Aparta tu lugar
                                         </a>
 
                                         <div className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:items-end lg:justify-end">
@@ -1071,6 +1094,14 @@ export default function CourseLanding({
                                 </div>
                             </>
                         )}
+
+                        <PresaleFinePrint
+                            variant={
+                                isNutricion
+                                    ? 'nutricion-cursos'
+                                    : 'medicina-cursos'
+                            }
+                        />
                     </div>
                 </section>
 
@@ -1086,6 +1117,9 @@ export default function CourseLanding({
                     }
                     withTopBorder={true}
                 />
+
+                {/* 5. BANNER PRE-FOOTER PREVENTA 2027 */}
+                <PresaleBanner targetHref="#paquetes" />
             </LandingLayout>
         );
     }
