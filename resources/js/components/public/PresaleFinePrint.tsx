@@ -35,8 +35,7 @@ export function PresaleFinePrint({
                         Vigencia de la promoción:
                     </strong>{' '}
                     Hasta el 31 de enero de 2027 inclusive. Todos los precios
-                    están expresados en MXN. A partir del 1 de febrero de 2027,
-                    se mostrará el precio regular, salvo promociones autorizadas.
+                    están expresados en MXN.
                 </p>
 
                 <p>
@@ -47,20 +46,6 @@ export function PresaleFinePrint({
                         ? 'Todos los simuladores de Medicina se habilitan el 1 de febrero de 2027. La guía digital de Medicina estará disponible a mediados de marzo de 2027 (actualizada para exámenes de junio a diciembre; no disponible a tiempo para el examen de marzo). En paquetes, cada componente se habilita en su fecha.'
                         : 'La guía digital de Nutrición y los cursos asincrónico y Premium (primera generación) se habilitan el 11 de enero de 2027. Todos los simuladores se habilitan el 1 de febrero de 2027. En paquetes, cada componente se habilita en su fecha.'}
                 </p>
-
-                {isCursos && (
-                    <p>
-                        <strong className="font-bold text-[#101E33]">
-                            Apartados e incorporación:
-                        </strong>{' '}
-                        La preventa permite asegurar el precio para cualquiera de
-                        las generaciones disponibles de 2027. Apartado con $500
-                        MXN para cursos; liquidación según el calendario de la
-                        generación. Incorporación máxima durante las primeras
-                        dos semanas del curso para ponerse al corriente con el
-                        contenido.
-                    </p>
-                )}
 
                 <p>
                     <strong className="font-bold text-[#101E33]">
