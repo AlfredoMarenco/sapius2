@@ -158,7 +158,7 @@ export function GuiasSimuladoresSection({
                         >
                             <div className="overflow-hidden rounded-[16px] border border-[#FF6B52]/75 bg-white">
                                 <img
-                                    src="/img/brand2026/card-simuladores.png"
+                                    src="/img/brand2026/card-simuladores.png?v=20261223"
                                     alt="Simuladores EGEL Nutrición y Medicina - Sapius"
                                     className="aspect-[16/9] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                                 />
