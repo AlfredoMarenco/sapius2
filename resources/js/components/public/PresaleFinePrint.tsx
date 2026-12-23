@@ -53,18 +53,19 @@ export function PresaleFinePrint({
                     </strong>{' '}
                     Aplicable en el Curso Completo Premium al cumplir los
                     requisitos académicos y las condiciones establecidas en el
-                    reglamento del curso. Consulta términos y condiciones con{' '}
+                    reglamento del curso. Puedes{' '}
                     <a
                         href={`https://api.whatsapp.com/send?phone=${WHATSAPP_PHONE}&text=${encodeURIComponent(
-                            'Hola equipo Sapius, me gustaría resolver dudas sobre los términos y condiciones de la Garantía Sapius.',
+                            'Hola equipo Sapius, me gustaría consultar los términos y condiciones sobre grupos y promociones por grupo.',
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="font-semibold text-[#06C156] underline underline-offset-2 hover:text-[#05A84B]"
                     >
-                        atención a alumnos por WhatsApp
-                    </a>
-                    .{' '}
+                        consultar términos y condiciones sobre grupos y
+                        promociones por grupo
+                    </a>{' '}
+                    con atención a alumnos por WhatsApp.{' '}
                     {isCursos &&
                         'El curso asincrónico no incluye asesorías en vivo, guía impresa, kit de estudio, simulador compacto, Garantía Sapius* ni descuentos grupales.'}
                 </p>
