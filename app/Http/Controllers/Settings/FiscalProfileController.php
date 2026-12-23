@@ -110,6 +110,7 @@ class FiscalProfileController extends Controller
 
         $user = $request->user();
         $file = $request->file('constancia');
+        \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf'], 'constancia');
         $storedPath = $file->storeAs(
             'fiscal/constancias',
             "constancia-user-{$user->id}.pdf",

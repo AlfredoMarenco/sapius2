@@ -576,6 +576,7 @@ class ElectronPanelController extends Controller
         $instructor = $curso_programado ? User::find($curso_programado->user_id) : null;
 
         $file = $request->file('documento');
+        \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf', 'doc', 'docx'], 'documento');
         Storage::disk('local')->put('tareas', $file);
 
         $datos = [
@@ -1379,18 +1380,27 @@ class ElectronPanelController extends Controller
 
         // Upload files if provided
         if ($request->hasFile('foto')) {
-            $file = $request->file('foto');
-            $user->foto = basename(Storage::disk('local')->put('images/usuarios', $file));
+            $user->foto = \App\Support\SafeUploadValidator::storeSanitizedImageToDirectory(
+                $request->file('foto'),
+                storage_path('app/images/usuarios'),
+                'foto'
+            );
         }
 
         if ($request->hasFile('documento_identificacion')) {
-            $file = $request->file('documento_identificacion');
-            $user->documento_identificacion = basename(Storage::disk('local')->put('documentos/identificaciones', $file));
+            $user->documento_identificacion = \App\Support\SafeUploadValidator::storeSanitizedDocumentOrImageToDirectory(
+                $request->file('documento_identificacion'),
+                storage_path('app/documentos/identificaciones'),
+                'documento_identificacion'
+            );
         }
 
         if ($request->hasFile('pase_ingreso')) {
-            $file = $request->file('pase_ingreso');
-            $user->pase_ingreso = basename(Storage::disk('local')->put('documentos/pases', $file));
+            $user->pase_ingreso = \App\Support\SafeUploadValidator::storeSanitizedDocumentOrImageToDirectory(
+                $request->file('pase_ingreso'),
+                storage_path('app/documentos/pases'),
+                'pase_ingreso'
+            );
         }
 
         $user->save();

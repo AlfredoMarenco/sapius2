@@ -57,7 +57,7 @@ class CourseCalendarController extends Controller
 
             foreach ($request->file('images') as $image) {
                 $lastPosition++;
-                $path = $image->store('calendars', 'public');
+                $path = \App\Support\SafeUploadValidator::storeSanitizedImage($image, 'calendars', 'public', 'images');
                 ProgrammingCalendar::create([
                     'curso_id' => $course->id,
                     'image_path' => $path,

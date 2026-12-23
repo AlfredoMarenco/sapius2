@@ -45,6 +45,7 @@ class HomeworkController extends Controller
         }
 
         $file = $request->file('documento');
+        \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf', 'doc', 'docx'], 'documento');
         $relativePath = Storage::disk('local')->putFile('tareas', $file);
         $physicalPath = Storage::disk('local')->path($relativePath);
 

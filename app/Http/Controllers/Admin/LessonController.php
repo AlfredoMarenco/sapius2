@@ -40,12 +40,13 @@ class LessonController extends Controller
             'content' => 'nullable|string',
             'position' => 'nullable|integer',
             'is_active' => 'boolean',
+            'image' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp|max:5120',
         ]);
 
-        $lesson->update($validated);
+        $lesson->update(collect($validated)->except('image')->toArray());
 
         if ($request->hasFile('image')) {
-            $lesson->image = $request->file('image')->store('lessons', 'public');
+            $lesson->image = \App\Support\SafeUploadValidator::storeSanitizedImage($request->file('image'), 'lessons', 'public', 'image');
             $lesson->save();
         }
 

@@ -78,14 +78,19 @@ class ProfileCompletionController extends Controller
         }
 
         if ($request->hasFile('foto')) {
-            $targetUser->foto = $this->storePrivateUpload(
+            $targetUser->foto = \App\Support\SafeUploadValidator::storeSanitizedImageToDirectory(
                 $request->file('foto'),
                 storage_path('app/images/usuarios'),
-                'jpg'
+                'foto'
             );
         }
 
         if ($request->hasFile('documento_identificacion')) {
+            \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf(
+                $request->file('documento_identificacion'),
+                ['pdf'],
+                'documento_identificacion'
+            );
             $targetUser->documento_identificacion = $this->storePrivateUpload(
                 $request->file('documento_identificacion'),
                 storage_path('app/documentos/identificaciones'),
@@ -94,6 +99,11 @@ class ProfileCompletionController extends Controller
         }
 
         if ($request->hasFile('pase_ingreso')) {
+            \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf(
+                $request->file('pase_ingreso'),
+                ['pdf'],
+                'pase_ingreso'
+            );
             $targetUser->pase_ingreso = $this->storePrivateUpload(
                 $request->file('pase_ingreso'),
                 storage_path('app/documentos/pases'),
