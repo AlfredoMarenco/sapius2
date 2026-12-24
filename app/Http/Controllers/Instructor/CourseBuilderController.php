@@ -72,6 +72,8 @@ class CourseBuilderController extends BaseCourseBuilderController
 
         $course->load([
             'category',
+            'modules.media',
+            'modules.quizzes.questions.answers',
             'modules.lessons.media',
             'modules.lessons.quizzes.questions.answers',
             'modules.lessons.homeworkAssignments',
@@ -127,8 +129,9 @@ class CourseBuilderController extends BaseCourseBuilderController
         return parent::reorderLessons($request, $module);
     }
 
-    public function updateLesson(Request $request, Lesson $lesson)
+    public function updateLesson(Request $request, $lesson)
     {
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($lesson instanceof Lesson ? $lesson->id : $lesson);
         $this->authorizeCourse($this->resolveLessonCourseId($lesson));
 
         return parent::updateLesson($request, $lesson);
@@ -141,8 +144,9 @@ class CourseBuilderController extends BaseCourseBuilderController
         return parent::destroyLesson($lesson);
     }
 
-    public function storeMedia(Request $request, Lesson $lesson)
+    public function storeMedia(Request $request, $lesson)
     {
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($lesson instanceof Lesson ? $lesson->id : $lesson);
         $this->authorizeCourse($this->resolveLessonCourseId($lesson));
 
         return parent::storeMedia($request, $lesson);
@@ -174,8 +178,9 @@ class CourseBuilderController extends BaseCourseBuilderController
         return parent::destroyMedia($media);
     }
 
-    public function storeQuiz(Request $request, Lesson $lesson)
+    public function storeQuiz(Request $request, $lesson)
     {
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($lesson instanceof Lesson ? $lesson->id : $lesson);
         $this->authorizeCourse($this->resolveLessonCourseId($lesson));
 
         return parent::storeQuiz($request, $lesson);

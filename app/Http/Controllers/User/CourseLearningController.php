@@ -158,6 +158,8 @@ class CourseLearningController extends Controller
             $modulesUnsorted[] = [
                 'id' => $modulo->id,
                 'title' => $modulo->title,
+                'image' => $modulo->image,
+                'content' => $modulo->content,
                 'description' => $modulo->description,
                 'total_lessons' => $clasesCount,
                 'completed_lessons' => $modCompletedCount,
@@ -486,6 +488,7 @@ class CourseLearningController extends Controller
                 'id' => $leccion->id,
                 'parent_id' => $leccion->leccion_id,
                 'title' => $leccion->title,
+                'image' => $leccion->image,
                 'description' => $leccion->content,
                 'summary' => $leccion->summary,
                 'archivo_pdf' => $leccion->archivo_pdf ?? null,
@@ -1055,6 +1058,7 @@ class CourseLearningController extends Controller
         $allowedRoots = [
             storage_path('app/public'),
             storage_path('app/public/courses'),
+            storage_path('app/public/modules'),
             storage_path('app/public/editor'),
             storage_path('app/public/slider-index'),
             storage_path('app/public/prides'),
@@ -1082,6 +1086,7 @@ class CourseLearningController extends Controller
             $prodRoots = [
                 $prodBase.'/storage/app/public',
                 $prodBase.'/storage/app/public/courses',
+                $prodBase.'/storage/app/public/modules',
                 $prodBase.'/storage/app/public/editor',
                 $prodBase.'/storage/app/public/slider-index',
                 $prodBase.'/storage/app/public/prides',

@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +34,8 @@ class CourseBuilderController extends Controller
     {
         $course->load([
             'category',
+            'modules.media',
+            'modules.quizzes.questions.answers',
             'modules.lessons.media',
             'modules.lessons.quizzes.questions.answers',
             'modules.lessons.homeworkAssignments',
@@ -52,6 +55,13 @@ class CourseBuilderController extends Controller
     protected function revealCorrectAnswers(Course $course): void
     {
         foreach ($course->modules ?? [] as $module) {
+            foreach ($module->quizzes ?? [] as $quiz) {
+                foreach ($quiz->questions ?? [] as $question) {
+                    if ($question->answers) {
+                        $question->answers->makeVisible(['correcto', 'is_correct']);
+                    }
+                }
+            }
             foreach ($module->lessons ?? [] as $lesson) {
                 foreach ($lesson->quizzes ?? [] as $quiz) {
                     foreach ($quiz->questions ?? [] as $question) {
@@ -123,13 +133,36 @@ class CourseBuilderController extends Controller
     }
 
     /**
+     * Store an uploaded module/lesson image in public/modules and legacy images/lecciones.
+     */
+    protected function storeModuleOrLessonImage(UploadedFile $file): string
+    {
+        $path = $this->optimizeAndStoreImage($file, 'modules');
+        $filename = basename($path);
+        $sourcePath = Storage::disk('public')->path($path);
+        $legacyDir = storage_path('app/images/lecciones');
+
+        if (! is_dir($legacyDir)) {
+            @mkdir($legacyDir, 0775, true);
+        }
+
+        if (is_file($sourcePath)) {
+            @copy($sourcePath, $legacyDir.DIRECTORY_SEPARATOR.$filename);
+        }
+
+        return $filename;
+    }
+
+    /**
      * Store a new module for the course.
      */
     public function storeModule(Request $request, Course $course)
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
-            'image' => 'nullable|string',
+            'content' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'is_active' => 'nullable|boolean',
             'position' => 'nullable|integer|min:0',
             'posicion' => 'nullable|integer|min:0',
             'is_scheduled' => 'boolean',
@@ -139,12 +172,17 @@ class CourseBuilderController extends Controller
 
         $title = strip_tags($validated['title']);
         $position = $validated['posicion'] ?? $validated['position'] ?? ($course->modules()->count() + 1);
+        $content = $this->sanitizeHtml($validated['content'] ?? null, true);
+        $image = $request->hasFile('image') ? $this->storeModuleOrLessonImage($request->file('image')) : null;
+        $isActive = $request->has('is_active') ? $request->boolean('is_active') : true;
 
         $course->modules()->create([
             'title' => $title,
-            'image' => $validated['image'] ?? null,
+            'image' => $image,
+            'content' => $content,
             'slug' => Str::slug($title).'-'.time(),
             'position' => $position,
+            'is_active' => $isActive,
         ]);
 
         return back()->with('success', 'Módulo añadido correctamente');
@@ -157,7 +195,10 @@ class CourseBuilderController extends Controller
     {
         $validated = $request->validate([
             'title' => 'nullable|string|max:255',
-            'image' => 'nullable|string',
+            'content' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'remove_image' => 'nullable|boolean',
+            'is_active' => 'nullable|boolean',
             'position' => 'nullable|integer|min:0',
             'posicion' => 'nullable|integer|min:0',
             'is_scheduled' => 'boolean',
@@ -165,13 +206,27 @@ class CourseBuilderController extends Controller
             'expires_at' => 'nullable|date|after_or_equal:available_at',
         ]);
 
-        $data = array_intersect_key($validated, array_flip(['title', 'image']));
+        $data = [];
 
-        if (isset($data['title'])) {
-            $data['title'] = strip_tags($data['title']);
+        if (isset($validated['title'])) {
+            $data['title'] = strip_tags($validated['title']);
             if ($data['title'] !== $module->title) {
                 $data['slug'] = Str::slug($data['title']).'-'.time();
             }
+        }
+
+        if ($request->exists('content')) {
+            $data['content'] = $this->sanitizeHtml($validated['content'] ?? null, true);
+        }
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $this->storeModuleOrLessonImage($request->file('image'));
+        } elseif ($request->boolean('remove_image')) {
+            $data['image'] = null;
+        }
+
+        if ($request->has('is_active')) {
+            $data['is_active'] = $request->boolean('is_active');
         }
 
         $position = $validated['posicion'] ?? $validated['position'] ?? null;
@@ -191,8 +246,13 @@ class CourseBuilderController extends Controller
      */
     public function destroyModule(Module $module)
     {
-        if ($module->lessons()->exists()) {
-            return back()->with('error', 'No se puede eliminar un módulo que ya tiene lecciones. Vacíalo primero.');
+        if (
+            $module->lessons()->exists()
+            || $module->media()->exists()
+            || $module->quizzes()->exists()
+            || $module->interactivePdfs()->exists()
+        ) {
+            return back()->with('error', 'No se puede eliminar un módulo que ya tiene lecciones o contenido directo. Vacíalo primero.');
         }
 
         $module->delete();
@@ -242,10 +302,11 @@ class CourseBuilderController extends Controller
     }
 
     /**
-     * Update lesson content.
+     * Update lesson (or module) content.
      */
-    public function updateLesson(Request $request, Lesson $lesson)
+    public function updateLesson(Request $request, $lesson)
     {
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($lesson instanceof Lesson ? $lesson->id : $lesson);
         $validated = $request->validate([
             'title' => 'nullable|string|max:255',
             'content' => 'nullable|string',
@@ -287,10 +348,11 @@ class CourseBuilderController extends Controller
     }
 
     /**
-     * Add media to a lesson.
+     * Add media to a lesson (or module).
      */
-    public function storeMedia(Request $request, Lesson $lesson)
+    public function storeMedia(Request $request, $lesson)
     {
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($lesson instanceof Lesson ? $lesson->id : $lesson);
         $validated = $request->validate([
             'title' => 'nullable|string|max:255',
             'file_type' => 'required|string',
@@ -330,10 +392,11 @@ class CourseBuilderController extends Controller
     }
 
     /**
-     * Add/Update a quiz for a lesson (supports multiple quizzes per lesson; updates only when quiz_id is provided).
+     * Add/Update a quiz for a lesson or module (supports multiple quizzes; updates only when quiz_id is provided).
      */
-    public function storeQuiz(Request $request, Lesson $lesson)
+    public function storeQuiz(Request $request, $lesson)
     {
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($lesson instanceof Lesson ? $lesson->id : $lesson);
         $validated = $request->validate([
             'quiz_id' => ['nullable', 'integer', Rule::exists(Quiz::class, 'id')],
             'title' => 'required|string|max:255',

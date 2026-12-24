@@ -143,7 +143,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/courses/{course}/builder', [CourseBuilderController::class, 'show']);
     Route::post('/courses/{course}/modules', [CourseBuilderController::class, 'storeModule'])->name('courses.modules.store');
     Route::post('/courses/{course}/modules/reorder', [CourseBuilderController::class, 'reorderModules'])->name('courses.modules.reorder');
-    Route::patch('/modules/{module}', [CourseBuilderController::class, 'updateModule'])->name('courses.modules.update');
+    Route::match(['post', 'patch'], '/modules/{module}', [CourseBuilderController::class, 'updateModule'])->name('courses.modules.update');
     Route::delete('/modules/{module}', [CourseBuilderController::class, 'destroyModule'])->name('courses.modules.destroy');
     Route::post('/modules/{module}/lessons', [CourseBuilderController::class, 'storeLesson'])->name('modules.lessons.store');
     Route::post('/modules/{module}/lessons/reorder', [CourseBuilderController::class, 'reorderLessons'])->name('modules.lessons.reorder');

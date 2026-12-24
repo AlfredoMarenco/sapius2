@@ -7,6 +7,8 @@ import {
     FileText,
     HelpCircle,
     ChevronRight,
+    ChevronUp,
+    ChevronDown,
     Layout,
     ArrowLeft,
     Save,
@@ -145,11 +147,32 @@ interface Module {
     id: number;
     title: string;
     image: string | null;
+    content?: string | null;
+    description?: string | null;
+    position?: number;
+    posicion?: number;
     is_active: boolean;
     is_scheduled: boolean;
     available_at: string | null;
     expires_at: string | null;
+    media?: Media[];
+    quizzes?: Quiz[];
     lessons: Lesson[];
+}
+
+function resolveModuleImageUrl(image?: string | null): string | null {
+    if (!image) {
+        return null;
+    }
+    if (
+        /^(https?:)?\/\//.test(image) ||
+        image.startsWith('/') ||
+        image.startsWith('blob:')
+    ) {
+        return image;
+    }
+
+    return `/cursos/image/${encodeURIComponent(image)}`;
 }
 
 interface Course {
@@ -327,8 +350,40 @@ export default function Builder({ course, routePrefix }: Props) {
     >('Modulo');
 
     // Forms
-    const moduleForm = useForm({ title: '', image: '', position: 1 });
-    const editModuleForm = useForm({ title: '', image: '' });
+    const [newModuleState, setNewModuleState] = useState<{
+        title: string;
+        content: string;
+        is_active: boolean;
+        imageFile: File | null;
+        imagePreview: string | null;
+        processing: boolean;
+    }>({
+        title: '',
+        content: '',
+        is_active: true,
+        imageFile: null,
+        imagePreview: null,
+        processing: false,
+    });
+
+    const [editModuleState, setEditModuleState] = useState<{
+        title: string;
+        content: string;
+        is_active: boolean;
+        imageFile: File | null;
+        imagePreview: string | null;
+        removeImage: boolean;
+        processing: boolean;
+    }>({
+        title: '',
+        content: '',
+        is_active: true,
+        imageFile: null,
+        imagePreview: null,
+        removeImage: false,
+        processing: false,
+    });
+
     const lessonForm = useForm({ title: '', position: 1 });
 
     // Deletion states
@@ -375,6 +430,17 @@ export default function Builder({ course, routePrefix }: Props) {
 
         return null;
     }, [selectedItem, course]);
+
+    const activeModule = useMemo(() => {
+        if (selectedItem.type !== 'module') {
+            return null;
+        }
+
+        return course.modules?.find((m) => m.id === selectedItem.id) ?? null;
+    }, [selectedItem, course]);
+
+    const isModuleSelected = selectedItem.type === 'module' && activeModule !== null;
+    const activeNode = isModuleSelected ? activeModule : activeLesson;
 
     const contentForm = useForm({
         content: activeLesson?.content || '',
@@ -445,21 +511,72 @@ export default function Builder({ course, routePrefix }: Props) {
         });
     };
 
+    const handleSelectModule = (module: Module) => {
+        setSelectedItem({ type: 'module', id: module.id });
+        contentForm.setData('content', module.content || '');
+        lessonTitleForm.setData('title', module.title || '');
+        setIsEditingLessonTitle(false);
+
+        const qz = module.quizzes?.[0];
+        quizForm.setData({
+            quiz_id: qz?.id ?? null,
+            title: qz?.title ?? 'Evaluación de Módulo',
+            description: qz?.description ?? qz?.descripcion ?? '',
+            type: qz?.type ?? 'PRÁCTICA',
+            time_limit: timeLimitToMinutes(qz?.time_limit),
+            attempts_allowed: Number(qz?.attempts_allowed ?? 1),
+            passing_score: Number(qz?.passing_score ?? 70),
+            tiempo_caducidad: qz?.tiempo_caducidad ? String(qz.tiempo_caducidad) : '',
+            tiempo_vigencia: qz?.tiempo_vigencia ? String(qz.tiempo_vigencia) : '',
+            feedback_scope: qz?.feedback_scope || 'incorrect_only',
+            prevent_backtrack: Boolean(qz?.prevent_backtrack ?? false),
+        });
+    };
+
     const handleAddModule = (e: React.FormEvent) => {
         e.preventDefault();
-        moduleForm.post(`${prefix}/courses/${course.id}/modules`, {
+
+        const formData = new FormData();
+        formData.append('title', newModuleState.title);
+        formData.append('content', normalizeOptionalRichHtml(newModuleState.content));
+        formData.append('is_active', newModuleState.is_active ? '1' : '0');
+
+        if (newModuleState.imageFile) {
+            formData.append('image', newModuleState.imageFile);
+        }
+
+        setNewModuleState((prev) => ({ ...prev, processing: true }));
+
+        router.post(`${prefix}/courses/${course.id}/modules`, formData, {
+            forceFormData: true,
+            preserveScroll: true,
             onSuccess: () => {
                 setIsModuleModalOpen(false);
-                moduleForm.reset();
+                setNewModuleState({
+                    title: '',
+                    content: '',
+                    is_active: true,
+                    imageFile: null,
+                    imagePreview: null,
+                    processing: false,
+                });
+            },
+            onFinish: () => {
+                setNewModuleState((prev) => ({ ...prev, processing: false }));
             },
         });
     };
 
     const handleEditModule = (module: Module) => {
         setEditingModule(module);
-        editModuleForm.setData({
+        setEditModuleState({
             title: module.title,
-            image: module.image || '',
+            content: module.content || '',
+            is_active: Boolean(module.is_active ?? true),
+            imageFile: null,
+            imagePreview: resolveModuleImageUrl(module.image),
+            removeImage: false,
+            processing: false,
         });
         setIsEditModuleModalOpen(true);
     };
@@ -468,15 +585,56 @@ export default function Builder({ course, routePrefix }: Props) {
         e.preventDefault();
 
         if (!editingModule) {
-return;
-}
+            return;
+        }
 
-        editModuleForm.patch(`${prefix}/modules/${editingModule.id}`, {
+        const formData = new FormData();
+        formData.append('_method', 'PATCH');
+        formData.append('title', editModuleState.title);
+        formData.append('content', normalizeOptionalRichHtml(editModuleState.content));
+        formData.append('is_active', editModuleState.is_active ? '1' : '0');
+        formData.append('remove_image', editModuleState.removeImage ? '1' : '0');
+
+        if (editModuleState.imageFile) {
+            formData.append('image', editModuleState.imageFile);
+        }
+
+        setEditModuleState((prev) => ({ ...prev, processing: true }));
+
+        router.post(`${prefix}/modules/${editingModule.id}`, formData, {
+            forceFormData: true,
+            preserveScroll: true,
             onSuccess: () => {
                 setIsEditModuleModalOpen(false);
-                editModuleForm.reset();
+                setEditingModule(null);
+            },
+            onFinish: () => {
+                setEditModuleState((prev) => ({ ...prev, processing: false }));
             },
         });
+    };
+
+    const handleMoveModule = (index: number, direction: 'up' | 'down') => {
+        const modules = [...(course.modules || [])];
+        const targetIndex = direction === 'up' ? index - 1 : index + 1;
+
+        if (targetIndex < 0 || targetIndex >= modules.length) {
+            return;
+        }
+
+        const [moved] = modules.splice(index, 1);
+        modules.splice(targetIndex, 0, moved);
+
+        router.post(
+            `${prefix}/courses/${course.id}/modules/reorder`,
+            {
+                modules: modules.map((m, idx) => ({
+                    id: m.id,
+                    position: idx + 1,
+                })),
+            },
+            { preserveScroll: true },
+        );
     };
 
     const handleDeleteModule = () => {
@@ -513,11 +671,15 @@ return;
     const handleUpdateLessonTitle = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!activeLesson) {
+        if (!activeNode) {
 return;
 }
 
-        lessonTitleForm.patch(`${prefix}/lessons/${activeLesson.id}`, {
+        const url = isModuleSelected
+            ? `${prefix}/modules/${activeNode.id}`
+            : `${prefix}/lessons/${activeNode.id}`;
+
+        lessonTitleForm.patch(url, {
             onSuccess: () => setIsEditingLessonTitle(false),
             preserveScroll: true,
         });
@@ -543,11 +705,11 @@ setToast({ message: err.error, type: 'error' });
     };
 
     const handleSaveContent = () => {
-        if (!activeLesson) {
+        if (!activeNode) {
 return;
 }
 
-        contentForm.patch(`${prefix}/lessons/${activeLesson.id}`, {
+        contentForm.patch(`${prefix}/lessons/${activeNode.id}`, {
             preserveScroll: true,
         });
     };
@@ -617,11 +779,11 @@ return;
     const handleAddMedia = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!activeLesson) {
+        if (!activeNode) {
 return;
 }
 
-        mediaForm.post(`${prefix}/lessons/${activeLesson.id}/media`, {
+        mediaForm.post(`${prefix}/lessons/${activeNode.id}/media`, {
             onSuccess: () => {
                 setIsMediaModalOpen(false);
                 mediaForm.reset();
@@ -638,7 +800,7 @@ return;
     const handleSaveQuiz = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!activeLesson) {
+        if (!activeNode) {
             return;
         }
 
@@ -646,7 +808,7 @@ return;
             ...data,
             quiz_id: activeQuiz?.id ?? data.quiz_id,
         }));
-        quizForm.post(`${prefix}/lessons/${activeLesson.id}/quiz`, {
+        quizForm.post(`${prefix}/lessons/${activeNode.id}/quiz`, {
             preserveScroll: true,
         });
     };
@@ -726,7 +888,7 @@ return;
     const handleSaveQuestion = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!activeLesson || activeLesson.quizzes.length === 0) {
+        if (!activeNode || (activeNode.quizzes?.length ?? 0) === 0) {
             return;
         }
 
@@ -765,7 +927,7 @@ return;
 
         const targetUrl = editingQuestion
             ? `${prefix}/questions/${editingQuestion.id}`
-            : `${prefix}/quizzes/${activeLesson.quizzes[0].id}/questions`;
+            : `${prefix}/quizzes/${activeNode.quizzes![0].id}/questions`;
 
         const hasAnyImageFile =
             Boolean(questionImageFile) ||
@@ -870,11 +1032,11 @@ return;
     const handleImportSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        if (!activeLesson || activeLesson.quizzes.length === 0) {
+        if (!activeNode || (activeNode.quizzes?.length ?? 0) === 0) {
 return;
 }
 
-        importForm.post(`${prefix}/quizzes/${activeLesson.quizzes[0].id}/import-questions`, {
+        importForm.post(`${prefix}/quizzes/${activeNode.quizzes![0].id}/import-questions`, {
             onSuccess: () => {
                 setIsImportModalOpen(false);
                 importForm.reset();
@@ -913,12 +1075,12 @@ return;
 }
 
         if (schedulingType === 'Examen') {
-            if (!activeLesson) {
+            if (!activeNode) {
 return;
 }
 
             router.post(
-                `${prefix}/lessons/${activeLesson.id}/quiz`,
+                `${prefix}/lessons/${activeNode.id}/quiz`,
                 {
                     ...quizForm.data,
                     quiz_id: activeQuiz?.id ?? quizForm.data.quiz_id,
@@ -956,7 +1118,7 @@ return;
         });
     };
 
-    const activeQuiz = activeLesson?.quizzes?.[0];
+    const activeQuiz = activeNode?.quizzes?.[0];
 
     return (
         <>
@@ -1017,7 +1179,7 @@ return;
                                         <Plus className="h-5 w-5" />
                                     </Button>
                                 </DialogTrigger>
-                                <DialogContent className="rounded-[2rem] border-2 shadow-2xl">
+                                <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[2rem] border-2 shadow-2xl sm:max-w-2xl">
                                     <DialogHeader>
                                         <DialogTitle className="font-black tracking-tight uppercase">
                                             Nuevo Módulo
@@ -1025,41 +1187,131 @@ return;
                                     </DialogHeader>
                                     <form
                                         onSubmit={handleAddModule}
-                                        className="space-y-4 py-4"
+                                        className="space-y-5 py-4"
                                     >
                                         <div className="grid gap-2">
                                             <Label className="font-bold">
-                                                Título del Módulo
+                                                Título del Módulo *
                                             </Label>
                                             <Input
-                                                value={moduleForm.data.title}
+                                                required
+                                                value={newModuleState.title}
                                                 onChange={(e) =>
-                                                    moduleForm.setData('title', e.target.value)
+                                                    setNewModuleState((prev) => ({
+                                                        ...prev,
+                                                        title: e.target.value,
+                                                    }))
                                                 }
                                                 placeholder="Ej: Introducción a la Anatomía"
                                                 className="h-12 rounded-xl border-2"
                                             />
                                         </div>
-                                        <div className="grid gap-2">
-                                            <Label className="font-bold">
-                                                Imagen/Icono (URL)
-                                            </Label>
-                                            <Input
-                                                value={moduleForm.data.image}
-                                                onChange={(e) =>
-                                                    moduleForm.setData('image', e.target.value)
+
+                                        <div className="flex items-center justify-between rounded-2xl border-2 border-brand-navy/5 bg-gray-50/70 px-4 py-3">
+                                            <div>
+                                                <Label className="font-bold text-brand-navy">
+                                                    Módulo Activo
+                                                </Label>
+                                                <p className="text-xs text-muted-foreground">
+                                                    Si está desactivado, los alumnos no podrán verlo.
+                                                </p>
+                                            </div>
+                                            <Switch
+                                                checked={newModuleState.is_active}
+                                                onCheckedChange={(val) =>
+                                                    setNewModuleState((prev) => ({
+                                                        ...prev,
+                                                        is_active: val,
+                                                    }))
                                                 }
-                                                placeholder="https://..."
-                                                className="h-12 rounded-xl border-2"
                                             />
                                         </div>
+
+                                        <div className="grid gap-2">
+                                            <Label className="font-bold">
+                                                Imagen del Módulo (Opcional)
+                                            </Label>
+                                            <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-brand-blue/25 bg-brand-blue/5 p-4">
+                                                <label className="flex cursor-pointer items-center gap-3 text-xs font-bold text-brand-navy">
+                                                    <UploadCloud className="h-5 w-5 text-brand-blue" />
+                                                    <span>
+                                                        {newModuleState.imageFile
+                                                            ? newModuleState.imageFile.name
+                                                            : 'Seleccionar imagen (JPG, PNG, WEBP)'}
+                                                    </span>
+                                                    <input
+                                                        type="file"
+                                                        accept="image/jpeg,image/png,image/webp"
+                                                        className="hidden"
+                                                        onChange={(e) => {
+                                                            const file = e.target.files?.[0] || null;
+                                                            setNewModuleState((prev) => ({
+                                                                ...prev,
+                                                                imageFile: file,
+                                                                imagePreview: file
+                                                                    ? URL.createObjectURL(file)
+                                                                    : null,
+                                                            }));
+                                                        }}
+                                                    />
+                                                </label>
+                                                {newModuleState.imagePreview && (
+                                                    <div className="flex items-center gap-4">
+                                                        <img
+                                                            src={newModuleState.imagePreview}
+                                                            alt="Vista previa del módulo"
+                                                            className="h-20 w-20 rounded-xl border object-cover"
+                                                        />
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onClick={() =>
+                                                                setNewModuleState((prev) => ({
+                                                                    ...prev,
+                                                                    imageFile: null,
+                                                                    imagePreview: null,
+                                                                }))
+                                                            }
+                                                            className="text-xs text-destructive"
+                                                        >
+                                                            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                                                            Quitar imagen
+                                                        </Button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <div className="grid gap-2">
+                                            <Label className="font-bold">
+                                                Descripción / Contenido del Módulo
+                                            </Label>
+                                            <RichTextEditor
+                                                variant="standard"
+                                                minHeightClassName="min-h-[180px]"
+                                                content={newModuleState.content}
+                                                onChange={(val) =>
+                                                    setNewModuleState((prev) => ({
+                                                        ...prev,
+                                                        content: val,
+                                                    }))
+                                                }
+                                                imageUploadUrl={`${prefix}/editor/upload-image`}
+                                                imageUploadExtraData={{ course_id: course.id }}
+                                                placeholder="Describe los objetivos o contenido introductorio del módulo..."
+                                            />
+                                        </div>
+
                                         <DialogFooter>
                                             <Button
                                                 type="submit"
-                                                disabled={moduleForm.processing}
+                                                disabled={newModuleState.processing}
                                                 className="h-12 rounded-xl bg-brand-blue px-8 font-bold tracking-widest uppercase shadow-lg shadow-brand-blue/20"
                                             >
-                                                Crear Módulo
+                                                {newModuleState.processing
+                                                    ? 'Creando...'
+                                                    : 'Crear Módulo'}
                                             </Button>
                                         </DialogFooter>
                                     </form>
@@ -1073,39 +1325,91 @@ return;
                                         No hay módulos añadidos.
                                     </div>
                                 )}
-                                {course.modules.map((module) => (
+                                {course.modules.map((module, moduleIndex) => (
                                     <AccordionItem
                                         key={module.id}
                                         value={`module-${module.id}`}
-                                        className="overflow-hidden rounded-2xl border-2 border-brand-navy/5 bg-white shadow-sm transition-shadow hover:shadow-md"
+                                        className={cn(
+                                            'overflow-hidden rounded-2xl border-2 bg-white shadow-sm transition-shadow hover:shadow-md',
+                                            selectedItem.type === 'module' &&
+                                                selectedItem.id === module.id
+                                                ? 'border-brand-blue/40 ring-2 ring-brand-blue/20'
+                                                : 'border-brand-navy/5',
+                                            !module.is_active && 'opacity-65',
+                                        )}
                                     >
-                                        <div className="group/module flex w-full items-center pr-4">
-                                            <AccordionTrigger className="flex-1 px-5 py-4 hover:bg-gray-50/50 hover:no-underline">
-                                                <div className="flex items-center gap-3">
+                                        <div className="group/module flex w-full items-center pr-2">
+                                            <AccordionTrigger className="flex-1 px-4 py-4 hover:bg-gray-50/50 hover:no-underline">
+                                                <div
+                                                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleSelectModule(module);
+                                                    }}
+                                                >
                                                     {module.image ? (
                                                         <img
                                                             src={
-                                                                /^(https?:)?\/\//.test(module.image) || module.image.startsWith('/')
-                                                                    ? module.image
-                                                                    : `/cursos/image/${encodeURIComponent(module.image)}`
+                                                                resolveModuleImageUrl(
+                                                                    module.image,
+                                                                ) || ''
                                                             }
                                                             alt={module.title}
-                                                            className="h-6 w-6 rounded-md object-cover"
+                                                            className="h-7 w-7 shrink-0 rounded-md object-cover"
                                                         />
                                                     ) : (
-                                                        <Layout className="h-4 w-4 text-brand-navy/40" />
+                                                        <Layout className="h-4 w-4 shrink-0 text-brand-navy/40" />
                                                     )}
-                                                    <span className="text-xs font-black tracking-widest text-brand-navy uppercase">
-                                                        {module.title}
-                                                    </span>
+                                                    <div className="min-w-0 flex-1">
+                                                        <span className="block truncate text-xs font-black tracking-widest text-brand-navy uppercase">
+                                                            {module.title}
+                                                        </span>
+                                                        {!module.is_active && (
+                                                            <Badge
+                                                                variant="outline"
+                                                                className="mt-1 border-amber-300 bg-amber-50 px-1.5 py-0 text-[9px] font-bold text-amber-700"
+                                                            >
+                                                                Inactivo
+                                                            </Badge>
+                                                        )}
+                                                    </div>
                                                 </div>
                                             </AccordionTrigger>
-                                            <div className="flex items-center gap-1 opacity-0 transition-opacity group-hover/module:opacity-100">
+                                            <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover/module:opacity-100">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    disabled={moduleIndex === 0}
+                                                    title="Subir módulo"
+                                                    className="h-7 w-7 text-gray-400 hover:bg-gray-100 hover:text-brand-navy disabled:opacity-30"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleMoveModule(moduleIndex, 'up');
+                                                    }}
+                                                >
+                                                    <ChevronUp className="h-3.5 w-3.5" />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    disabled={
+                                                        moduleIndex ===
+                                                        course.modules.length - 1
+                                                    }
+                                                    title="Bajar módulo"
+                                                    className="h-7 w-7 text-gray-400 hover:bg-gray-100 hover:text-brand-navy disabled:opacity-30"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleMoveModule(moduleIndex, 'down');
+                                                    }}
+                                                >
+                                                    <ChevronDown className="h-3.5 w-3.5" />
+                                                </Button>
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
                                                     className={cn(
-                                                        'h-8 w-8',
+                                                        'h-7 w-7',
                                                         module.is_scheduled
                                                             ? 'bg-brand-blue/10 text-brand-blue'
                                                             : 'text-gray-400 hover:bg-brand-blue/10 hover:text-brand-blue',
@@ -1120,7 +1424,7 @@ return;
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                    className="h-8 w-8 text-brand-blue hover:bg-brand-blue/10"
+                                                    className="h-7 w-7 text-brand-blue hover:bg-brand-blue/10"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         handleEditModule(module);
@@ -1131,19 +1435,24 @@ return;
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
-                                                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                                                    className="h-7 w-7 text-destructive hover:bg-destructive/10"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
                                                         const lCount =
                                                             module.lessons?.length || 0;
+                                                        const mCount =
+                                                            module.media?.length || 0;
+                                                        const qCount =
+                                                            module.quizzes?.length || 0;
                                                         setConfirmDelete({
                                                             type: 'module',
                                                             id: module.id,
                                                             title: module.title,
-                                                            hasChildren: lCount > 0,
+                                                            hasChildren:
+                                                                lCount + mCount + qCount > 0,
                                                             counts: {
-                                                                media: 0,
-                                                                quizzes: 0,
+                                                                media: mCount,
+                                                                quizzes: qCount,
                                                                 homework: 0,
                                                                 lessons: lCount,
                                                             },
@@ -1273,7 +1582,7 @@ return;
                     </aside>
 
                     <main className="flex-1 overflow-y-auto bg-white">
-                        {selectedItem.type === 'lesson' && activeLesson ? (
+                        {activeNode ? (
                             <div className="w-full space-y-12 p-8 lg:p-12">
                                 <div className="animate-in fade-in slide-in-from-top-4 flex flex-wrap items-center justify-between gap-4 duration-500">
                                     <div className="mr-4 flex-1">
@@ -1319,17 +1628,23 @@ return;
                                                 }
                                             >
                                                 <h2 className="text-4xl leading-none font-black tracking-tighter text-brand-navy uppercase">
-                                                    {activeLesson.title}
+                                                    {activeNode.title}
                                                 </h2>
                                                 <Pencil className="h-5 w-5 text-brand-blue opacity-0 transition-opacity group-hover/title:opacity-100" />
                                             </div>
                                         )}
-                                        <div className="mt-4 flex items-center gap-2">
+                                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                                            <Badge
+                                                variant="outline"
+                                                className="rounded-full border-brand-navy/30 px-4 text-[9px] font-black tracking-widest text-brand-navy uppercase"
+                                            >
+                                                {isModuleSelected ? 'Módulo' : 'Lección'}
+                                            </Badge>
                                             <Badge
                                                 variant="outline"
                                                 className="rounded-full border-brand-blue px-4 text-[9px] font-black tracking-widest text-brand-blue uppercase"
                                             >
-                                                {activeLesson.media?.length ?? 0} Recursos
+                                                {activeNode.media?.length ?? 0} Recursos
                                             </Badge>
                                             <Badge
                                                 variant="outline"
@@ -1340,13 +1655,25 @@ return;
                                         </div>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-3">
+                                        {isModuleSelected && activeModule && (
+                                            <Button
+                                                variant="outline"
+                                                onClick={() =>
+                                                    handleEditModule(activeModule)
+                                                }
+                                                className="h-12 rounded-2xl border-brand-navy/20 px-5 text-[10px] font-black tracking-widest text-brand-navy uppercase hover:bg-gray-50"
+                                            >
+                                                <Pencil className="mr-2 h-4 w-4" />
+                                                Editar Módulo
+                                            </Button>
+                                        )}
                                         <Button
                                             variant="outline"
                                             asChild
                                             className="h-12 rounded-2xl border-brand-blue/30 px-5 text-[10px] font-black tracking-widest text-brand-blue uppercase hover:bg-brand-blue/5"
                                         >
                                             <Link
-                                                href={`${prefix}/lessons/${activeLesson.id}/material-pdfs`}
+                                                href={`${prefix}/lessons/${activeNode.id}/material-pdfs`}
                                             >
                                                 <FileText className="mr-2 h-4 w-4" />
                                                 PDFs Interactivos
@@ -1363,26 +1690,32 @@ return;
                                             variant="ghost"
                                             className="h-12 w-12 rounded-2xl text-destructive hover:bg-destructive/5"
                                             onClick={() => {
-                                                const mCount = activeLesson.media?.length || 0;
+                                                const mCount = activeNode.media?.length || 0;
                                                 const qCount =
-                                                    activeLesson.quizzes?.length || 0;
-                                                const hCount =
-                                                    (activeLesson.homeworkAssignments
-                                                        ?.length || 0) +
-                                                    (activeLesson.homework_assignments
-                                                        ?.length || 0);
+                                                    activeNode.quizzes?.length || 0;
+                                                const hCount = !isModuleSelected && activeLesson
+                                                    ? (activeLesson.homeworkAssignments
+                                                          ?.length || 0) +
+                                                      (activeLesson.homework_assignments
+                                                          ?.length || 0)
+                                                    : 0;
+                                                const lCount = isModuleSelected && activeModule
+                                                    ? activeModule.lessons?.length || 0
+                                                    : 0;
                                                 const hasChildren =
-                                                    mCount + qCount + hCount > 0;
+                                                    mCount + qCount + hCount + lCount > 0;
                                                 setConfirmDelete({
-                                                    type: 'lesson',
-                                                    id: activeLesson.id,
-                                                    title: activeLesson.title,
+                                                    type: isModuleSelected
+                                                        ? 'module'
+                                                        : 'lesson',
+                                                    id: activeNode.id,
+                                                    title: activeNode.title,
                                                     hasChildren,
                                                     counts: {
                                                         media: mCount,
                                                         quizzes: qCount,
                                                         homework: hCount,
-                                                        lessons: 0,
+                                                        lessons: lCount,
                                                     },
                                                 });
                                             }}
@@ -1408,13 +1741,15 @@ return;
                                             <HelpCircle className="mr-2 h-4 w-4" />
                                             Examen
                                         </TabsTrigger>
-                                        <TabsTrigger
-                                            value="homework"
-                                            className="h-13 rounded-[1.5rem] px-8 text-[10px] font-black tracking-widest uppercase data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-xl"
-                                        >
-                                            <FileText className="mr-2 h-4 w-4" />
-                                            Tarea
-                                        </TabsTrigger>
+                                        {!isModuleSelected && (
+                                            <TabsTrigger
+                                                value="homework"
+                                                className="h-13 rounded-[1.5rem] px-8 text-[10px] font-black tracking-widest uppercase data-[state=active]:bg-white data-[state=active]:text-brand-navy data-[state=active]:shadow-xl"
+                                            >
+                                                <FileText className="mr-2 h-4 w-4" />
+                                                Tarea
+                                            </TabsTrigger>
+                                        )}
                                     </TabsList>
 
                                     <TabsContent
@@ -1447,16 +1782,16 @@ return;
                                             </div>
 
                                             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                                                {activeLesson.media?.length === 0 && (
+                                                {(activeNode.media?.length ?? 0) === 0 && (
                                                     <div className="col-span-full rounded-[2.5rem] border-2 border-dashed bg-gray-50 p-12 text-center">
                                                         <Video className="mx-auto mb-4 h-10 w-10 text-gray-300" />
                                                         <p className="text-xs text-muted-foreground italic">
-                                                            Esta lección aún no tiene recursos
+                                                            Este elemento aún no tiene recursos
                                                             multimedia.
                                                         </p>
                                                     </div>
                                                 )}
-                                                {activeLesson.media?.map((media) => (
+                                                {activeNode.media?.map((media) => (
                                                     <Card
                                                         key={media.id}
                                                         className="group overflow-hidden rounded-[2rem] border-2 shadow-lg shadow-brand-navy/5 transition-all hover:border-brand-blue/20"
@@ -1595,7 +1930,7 @@ return;
                                                         )}
                                                         <Switch
                                                             checked={
-                                                                activeLesson.quizzes.length > 0
+                                                                (activeNode.quizzes?.length ?? 0) > 0
                                                             }
                                                         />
                                                     </div>
@@ -2203,35 +2538,125 @@ return;
                 open={isEditModuleModalOpen}
                 onOpenChange={setIsEditModuleModalOpen}
             >
-                <DialogContent className="rounded-[2.5rem] border-2 shadow-2xl">
+                <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-2 shadow-2xl sm:max-w-2xl">
                     <DialogHeader>
                         <DialogTitle className="font-black tracking-tight uppercase">
                             Editar Módulo
                         </DialogTitle>
                     </DialogHeader>
-                    <form onSubmit={handleUpdateModule} className="space-y-4 py-4">
+                    <form onSubmit={handleUpdateModule} className="space-y-5 py-4">
                         <div className="grid gap-2">
-                            <Label className="font-bold">Título del Módulo</Label>
+                            <Label className="font-bold">Título del Módulo *</Label>
                             <Input
-                                value={editModuleForm.data.title}
+                                required
+                                value={editModuleState.title}
                                 onChange={(e) =>
-                                    editModuleForm.setData('title', e.target.value)
+                                    setEditModuleState((prev) => ({
+                                        ...prev,
+                                        title: e.target.value,
+                                    }))
                                 }
                                 placeholder="Ej: Introducción a la Anatomía"
                                 className="h-12 rounded-xl border-2"
                             />
                         </div>
-                        <div className="grid gap-2">
-                            <Label className="font-bold">Imagen/Icono (URL)</Label>
-                            <Input
-                                value={editModuleForm.data.image}
-                                onChange={(e) =>
-                                    editModuleForm.setData('image', e.target.value)
+
+                        <div className="flex items-center justify-between rounded-2xl border-2 border-brand-navy/5 bg-gray-50/70 px-4 py-3">
+                            <div>
+                                <Label className="font-bold text-brand-navy">
+                                    Módulo Activo
+                                </Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Si está desactivado, los alumnos no podrán verlo.
+                                </p>
+                            </div>
+                            <Switch
+                                checked={editModuleState.is_active}
+                                onCheckedChange={(val) =>
+                                    setEditModuleState((prev) => ({
+                                        ...prev,
+                                        is_active: val,
+                                    }))
                                 }
-                                placeholder="https://..."
-                                className="h-12 rounded-xl border-2"
                             />
                         </div>
+
+                        <div className="grid gap-2">
+                            <Label className="font-bold">Imagen del Módulo</Label>
+                            <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-brand-blue/25 bg-brand-blue/5 p-4">
+                                <label className="flex cursor-pointer items-center gap-3 text-xs font-bold text-brand-navy">
+                                    <UploadCloud className="h-5 w-5 text-brand-blue" />
+                                    <span>
+                                        {editModuleState.imageFile
+                                            ? editModuleState.imageFile.name
+                                            : 'Cambiar o subir imagen (JPG, PNG, WEBP)'}
+                                    </span>
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0] || null;
+                                            setEditModuleState((prev) => ({
+                                                ...prev,
+                                                imageFile: file,
+                                                removeImage: false,
+                                                imagePreview: file
+                                                    ? URL.createObjectURL(file)
+                                                    : prev.imagePreview,
+                                            }));
+                                        }}
+                                    />
+                                </label>
+                                {editModuleState.imagePreview && (
+                                    <div className="flex items-center gap-4">
+                                        <img
+                                            src={editModuleState.imagePreview}
+                                            alt="Vista previa del módulo"
+                                            className="h-20 w-20 rounded-xl border object-cover"
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                                setEditModuleState((prev) => ({
+                                                    ...prev,
+                                                    imageFile: null,
+                                                    imagePreview: null,
+                                                    removeImage: true,
+                                                }))
+                                            }
+                                            className="text-xs text-destructive"
+                                        >
+                                            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                                            Eliminar imagen
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label className="font-bold">
+                                Descripción / Contenido del Módulo
+                            </Label>
+                            <RichTextEditor
+                                variant="standard"
+                                minHeightClassName="min-h-[180px]"
+                                content={editModuleState.content}
+                                onChange={(val) =>
+                                    setEditModuleState((prev) => ({
+                                        ...prev,
+                                        content: val,
+                                    }))
+                                }
+                                imageUploadUrl={`${prefix}/editor/upload-image`}
+                                imageUploadExtraData={{ course_id: course.id }}
+                                placeholder="Describe los objetivos o contenido introductorio del módulo..."
+                            />
+                        </div>
+
                         <DialogFooter>
                             <Button
                                 type="button"
@@ -2243,10 +2668,12 @@ return;
                             </Button>
                             <Button
                                 type="submit"
-                                disabled={editModuleForm.processing}
+                                disabled={editModuleState.processing}
                                 className="h-12 rounded-xl bg-brand-blue px-8 font-bold tracking-widest uppercase shadow-lg shadow-brand-blue/20"
                             >
-                                Actualizar Módulo
+                                {editModuleState.processing
+                                    ? 'Actualizando...'
+                                    : 'Actualizar Módulo'}
                             </Button>
                         </DialogFooter>
                     </form>

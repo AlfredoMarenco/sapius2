@@ -4,11 +4,11 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
-use App\Models\UserStrikeHistory;
 use App\Models\LessonUnlock;
+use App\Models\UserStrikeHistory;
+use App\Services\CourseCategoryService;
 use App\Services\DeviceLicenseService;
 use App\Services\EnrollmentAccessService;
-use App\Services\CourseCategoryService;
 use App\Services\StrikeService;
 use App\Support\StrikeDetails;
 use Carbon\Carbon;
@@ -31,7 +31,7 @@ class DashboardController extends Controller
 
         $enrollments = Enrollment::with([
             'scheduledCourse.category',
-            'scheduledCourse.course.modules.lessons',
+            'scheduledCourse.course.modules' => fn ($q) => $q->where('activo', 'si')->with(['lessons' => fn ($lq) => $lq->where('activo', 'si')]),
             'scheduledCourse.course.defaultSetting',
             'scheduledCourse.setting',
             'scheduledCourse.instructor',
@@ -69,7 +69,7 @@ class DashboardController extends Controller
             ->groupBy('curso_programado_id')
             ->map(fn ($items) => $items->keyBy('leccion_id'));
 
-        $enrolledCourses = $enrollments->map(function ($enrollment) use ($user, $now, $accessService, $unlocksByCohort) {
+        $enrolledCourses = $enrollments->map(function ($enrollment) use ($user, $now, $accessService) {
             $scheduled = $enrollment->scheduledCourse;
             if (! $scheduled || ! $scheduled->course) {
                 return null;

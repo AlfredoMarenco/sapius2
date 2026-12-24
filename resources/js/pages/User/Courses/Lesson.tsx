@@ -48,6 +48,7 @@ interface LessonProps {
         id: number;
         parent_id: number;
         title: string;
+        image?: string | null;
         description: string | null;
         summary: string | null;
         archivo_pdf?: string | null;
@@ -272,6 +273,18 @@ export default function Lesson({
                                         Tu navegador no soporta el formato de video.
                                     </video>
                                 )}
+                            </div>
+                        ) : lesson.image ? (
+                            <div className="w-full rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-neutral-950/5 shadow-sm">
+                                <img
+                                    src={
+                                        /^(https?:)?\/\//.test(lesson.image) || lesson.image.startsWith('/')
+                                            ? lesson.image
+                                            : `/cursos/image/${encodeURIComponent(lesson.image)}`
+                                    }
+                                    alt={lesson.title}
+                                    className="w-full max-h-[420px] object-cover"
+                                />
                             </div>
                         ) : (
                             <div className="aspect-video w-full rounded-xl overflow-hidden bg-gradient-to-br from-blue-900 to-indigo-900 shadow-md flex flex-col items-center justify-center text-white p-6 text-center">

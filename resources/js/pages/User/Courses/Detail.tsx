@@ -36,6 +36,7 @@ interface LessonItem {
 interface ModuleItem {
     id: number;
     title: string;
+    image?: string | null;
     description: string | null;
     total_lessons: number;
     completed_lessons: number;
@@ -332,13 +333,25 @@ export default function Detail({
                                         >
                                             <AccordionTrigger className="hover:no-underline py-4">
                                                 <div className="flex items-center gap-4 text-left flex-1 pr-3">
-                                                    <div className={`flex items-center justify-center w-10 h-10 rounded-lg font-bold text-sm shrink-0 ${
-                                                        modulo.is_available
-                                                            ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
-                                                            : 'bg-neutral-100 text-neutral-400'
-                                                    }`}>
-                                                        {modulo.is_available ? idx + 1 : <Lock className="w-4 h-4" />}
-                                                    </div>
+                                                    {modulo.image && modulo.is_available ? (
+                                                        <img
+                                                            src={
+                                                                /^(https?:)?\/\//.test(modulo.image) || modulo.image.startsWith('/')
+                                                                    ? modulo.image
+                                                                    : `/cursos/image/${encodeURIComponent(modulo.image)}`
+                                                            }
+                                                            alt={modulo.title}
+                                                            className="w-10 h-10 rounded-lg object-cover shrink-0 border border-neutral-200/60 dark:border-neutral-700"
+                                                        />
+                                                    ) : (
+                                                        <div className={`flex items-center justify-center w-10 h-10 rounded-lg font-bold text-sm shrink-0 ${
+                                                            modulo.is_available
+                                                                ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
+                                                                : 'bg-neutral-100 text-neutral-400'
+                                                        }`}>
+                                                            {modulo.is_available ? idx + 1 : <Lock className="w-4 h-4" />}
+                                                        </div>
+                                                    )}
                                                     <div className="flex-1 min-w-0">
                                                         <div className="flex flex-wrap items-center gap-2">
                                                             <h3 className="font-semibold text-base text-neutral-900 dark:text-neutral-100">

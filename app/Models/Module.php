@@ -2,13 +2,12 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-
 use App\Concerns\MapsLegacyAttributes;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['course_id', 'title', 'slug', 'image', 'description', 'position', 'is_active'])]
+#[Fillable(['course_id', 'title', 'slug', 'image', 'content', 'description', 'position', 'is_active'])]
 class Module extends Model
 {
     use MapsLegacyAttributes;
@@ -21,6 +20,7 @@ class Module extends Model
         'course_id' => 'curso_id',
         'title' => 'titulo',
         'image' => 'imagen',
+        'content' => 'contenido',
         'description' => 'resumen',
         'position' => 'posicion',
         'is_active' => 'activo',
@@ -31,7 +31,7 @@ class Module extends Model
         static::addGlobalScope('module', function (Builder $builder) {
             $builder->where(function ($q) {
                 $q->where('leccion_id', 0)
-                  ->orWhereNull('leccion_id');
+                    ->orWhereNull('leccion_id');
             });
         });
 

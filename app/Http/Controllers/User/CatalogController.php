@@ -29,7 +29,11 @@ class CatalogController extends Controller
             ->pluck('curso_programado_id')
             ->toArray();
 
-        $relations = ['category', 'course.modules.lessons', 'instructor'];
+        $relations = [
+            'category',
+            'course.modules' => fn ($q) => $q->where('activo', 'si')->with(['lessons' => fn ($lq) => $lq->where('activo', 'si')]),
+            'instructor',
+        ];
         if (Schema::hasTable('scheduled_course_msi_configs')) {
             $relations[] = 'msiConfig';
         }
