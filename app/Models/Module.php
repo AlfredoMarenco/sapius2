@@ -74,7 +74,7 @@ class Module extends Model
 
     public function lessons()
     {
-        return $this->hasMany(Lesson::class, 'leccion_id')->orderBy('posicion');
+        return $this->hasMany(Lesson::class, 'leccion_id')->orderBy('posicion', 'asc')->orderBy('id', 'asc');
     }
 
     public function quizzes()

@@ -26,7 +26,8 @@ class ModuleController extends Controller
         $module->title = strip_tags($validated['title']);
         $module->slug = Str::slug($validated['title']).'-'.time();
         $module->description = $validated['description'] ?? null;
-        $module->posicion = $validated['posicion'] ?? $validated['position'] ?? ($course->modules()->count() + 1);
+        $nextPos = max((int) $course->modules()->max('posicion'), $course->modules()->count()) + 1;
+        $module->posicion = $validated['posicion'] ?? $validated['position'] ?? $nextPos;
         $module->save();
 
         return back()->with('success', 'Módulo creado con éxito');

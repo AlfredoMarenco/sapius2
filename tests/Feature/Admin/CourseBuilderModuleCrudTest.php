@@ -264,4 +264,69 @@ class CourseBuilderModuleCrudTest extends TestCase
             'tipo' => 'video',
         ]);
     }
+
+    public function test_admin_creating_lessons_assigns_sequential_positions_and_can_reorder(): void
+    {
+        $admin = $this->createAdmin();
+        $course = $this->createCourse();
+        $module = $course->modules()->create(['title' => 'Módulo Orden', 'slug' => 'mod-orden', 'position' => 1]);
+
+        $this->actingAs($admin)->post("/admin/modules/{$module->id}/lessons", ['title' => 'Clase Uno'])->assertRedirect();
+        $this->actingAs($admin)->post("/admin/modules/{$module->id}/lessons", ['title' => 'Clase Dos'])->assertRedirect();
+        $this->actingAs($admin)->post("/admin/modules/{$module->id}/lessons", ['title' => 'Clase Tres'])->assertRedirect();
+
+        $lessons = $module->lessons()->get();
+        $this->assertCount(3, $lessons);
+        $this->assertSame(['Clase Uno', 'Clase Dos', 'Clase Tres'], $lessons->pluck('title')->all());
+        $this->assertSame([1, 2, 3], $lessons->pluck('posicion')->map(fn ($p) => (int) $p)->all());
+
+        $reversedIds = $lessons->reverse()->values();
+        $this->actingAs($admin)->post("/admin/modules/{$module->id}/lessons/reorder", [
+            'lessons' => $reversedIds->map(fn ($l, $idx) => ['id' => $l->id, 'position' => $idx + 1])->all(),
+        ])->assertRedirect();
+
+        $reordered = $module->lessons()->get();
+        $this->assertSame(['Clase Tres', 'Clase Dos', 'Clase Uno'], $reordered->pluck('title')->all());
+        $this->assertSame([1, 2, 3], $reordered->pluck('posicion')->map(fn ($p) => (int) $p)->all());
+    }
+
+    public function test_admin_can_upload_image_and_pdf_document_media_files(): void
+    {
+        $admin = $this->createAdmin();
+        $course = $this->createCourse();
+        $module = $course->modules()->create(['title' => 'Módulo Media', 'slug' => 'mod-media', 'position' => 1]);
+        $lesson = $module->lessons()->create(['course_id' => $course->id, 'title' => 'Clase Media', 'slug' => 'clase-media', 'position' => 1]);
+
+        $imgResponse = $this->actingAs($admin)->post("/admin/lessons/{$lesson->id}/media", [
+            'file_type' => 'image',
+            'file' => UploadedFile::fake()->image('diagrama.png', 300, 300),
+            'is_downloadable' => true,
+        ]);
+        $imgResponse->assertRedirect();
+
+        $imageMedia = $lesson->media()->where('tipo', 'imagen')->first();
+        $this->assertNotNull($imageMedia);
+        $this->assertFileExists(storage_path('app/images/medias/'.$imageMedia->ruta));
+        @unlink(storage_path('app/images/medias/'.$imageMedia->ruta));
+
+        $pdfFile = UploadedFile::fake()->createWithContent('guia-estudio.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF");
+        $pdfResponse = $this->actingAs($admin)->post("/admin/lessons/{$lesson->id}/media", [
+            'file_type' => 'document',
+            'file' => $pdfFile,
+            'is_downloadable' => false,
+        ]);
+        $pdfResponse->assertRedirect();
+
+        $docMedia = $lesson->media()->where('tipo', 'archivo')->first();
+        $this->assertNotNull($docMedia);
+        $this->assertStringEndsWith('.pdf', $docMedia->ruta);
+        $this->assertFileExists(storage_path('app/files/medias/'.$docMedia->ruta));
+        @unlink(storage_path('app/files/medias/'.$docMedia->ruta));
+
+        $invalidDoc = UploadedFile::fake()->create('notas.txt', 10, 'text/plain');
+        $this->actingAs($admin)->post("/admin/lessons/{$lesson->id}/media", [
+            'file_type' => 'document',
+            'file' => $invalidDoc,
+        ])->assertSessionHasErrors('file');
+    }
 }

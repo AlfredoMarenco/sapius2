@@ -6,11 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class Curso extends Model
 {
-    public function Lecciones(){
-        return $this->hasMany('App\Models\Cursos\Leccion');
+    public function Lecciones()
+    {
+        return $this->hasMany('App\Models\Cursos\Leccion')->orderBy('posicion', 'asc')->orderBy('id', 'asc');
     }
 
-    public function CursoProgramado(){
+    public function CursoProgramado()
+    {
         return $this->hasMany('App\Models\Registro\CursoProgramado');
     }
 

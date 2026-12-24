@@ -3,11 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Course;
-use App\Models\ScheduledCourse;
 use App\Models\ContenidoProgramado;
+use App\Models\Course;
 use App\Models\Module;
-use App\Models\Lesson;
+use App\Models\ScheduledCourse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -20,16 +19,17 @@ class ContenidoProgramadoController extends Controller
     public function index(Request $request)
     {
         $cpId = $request->input('cp_id') ?? $request->input('curso_programado_id');
-        
+
         $scheduledCourse = ScheduledCourse::with(['course.category', 'instructor'])->findOrFail($cpId);
         $course = $scheduledCourse->course;
 
         // Fetch modules (level 0: leccion_id == 0 or null) with their child classes
         $modules = Module::with(['lessons' => function ($q) {
-                $q->orderBy('posicion', 'asc');
-            }])
+            $q->orderBy('posicion', 'asc')->orderBy('id', 'asc');
+        }])
             ->where('curso_id', $scheduledCourse->curso_id)
             ->orderBy('posicion', 'asc')
+            ->orderBy('id', 'asc')
             ->get();
 
         // Fetch existing scheduling data
@@ -38,19 +38,23 @@ class ContenidoProgramadoController extends Controller
 
         // Helper to convert d/m/Y to Y-m-d for HTML date input
         $toYmd = function ($dateStr) {
-            if (!$dateStr) return null;
+            if (! $dateStr) {
+                return null;
+            }
             if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', trim($dateStr), $m)) {
                 return sprintf('%04d-%02d-%02d', $m[3], $m[2], $m[1]);
             }
+
             return $dateStr;
         };
 
         // Build structured data with existing dates/times if already scheduled
         $formattedModules = $modules->map(function ($mod) use ($savedContent, $toYmd) {
             $modSaved = $savedContent->firstWhere('id', $mod->id) ?? [];
-            
+
             $lessons = $mod->lessons->map(function ($lesson) use ($savedContent, $toYmd) {
                 $lessonSaved = $savedContent->firstWhere('id', $lesson->id) ?? [];
+
                 return [
                     'id' => $lesson->id,
                     'title' => $lesson->title,
@@ -63,7 +67,7 @@ class ContenidoProgramadoController extends Controller
             });
 
             // Sort lessons according to saved order
-            $lessons = $lessons->sortBy('position')->values();
+            $lessons = $lessons->sortBy(fn ($item) => [(int) $item['position'], (int) $item['id']])->values();
 
             return [
                 'id' => $mod->id,
@@ -78,7 +82,7 @@ class ContenidoProgramadoController extends Controller
         });
 
         // Sort modules by position
-        $formattedModules = $formattedModules->sortBy('position')->values();
+        $formattedModules = $formattedModules->sortBy(fn ($item) => [(int) $item['position'], (int) $item['id']])->values();
 
         return Inertia::render('Admin/Schedules/Content', [
             'cohort' => [
@@ -105,10 +109,13 @@ class ContenidoProgramadoController extends Controller
 
         // Helper to convert Y-m-d back to d/m/Y for storage
         $toDmy = function ($dateStr) {
-            if (!$dateStr) return null;
+            if (! $dateStr) {
+                return null;
+            }
             if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/', trim($dateStr), $m)) {
                 return sprintf('%02d/%02d/%04d', $m[3], $m[2], $m[1]);
             }
+
             return $dateStr;
         };
 
@@ -118,8 +125,8 @@ class ContenidoProgramadoController extends Controller
         if ($request->has('items') && is_array($request->input('items'))) {
             foreach ($request->input('items') as $raw) {
                 $items[] = [
-                    'id' => (int)($raw['id'] ?? 0),
-                    'orden' => (int)($raw['orden'] ?? 0),
+                    'id' => (int) ($raw['id'] ?? 0),
+                    'orden' => (int) ($raw['orden'] ?? 0),
                     'fecha_inicial' => $toDmy($raw['fecha_inicial'] ?? null),
                     'fecha_final' => $toDmy($raw['fecha_final'] ?? null),
                     'hora_inicial' => substr($raw['hora_inicial'] ?? '00:00', 0, 5),
@@ -132,22 +139,22 @@ class ContenidoProgramadoController extends Controller
             if ($course) {
                 foreach ($course->modules as $mod) {
                     $items[] = [
-                        'id' => (int)($request->input('leccion_id_' . $mod->id) ?? $mod->id),
-                        'orden' => (int)($request->input('orden_' . $mod->id) ?? 0),
-                        'fecha_inicial' => $toDmy($request->input('fecha_inicial_' . $mod->id)),
-                        'fecha_final' => $toDmy($request->input('fecha_final_' . $mod->id)),
-                        'hora_inicial' => substr($request->input('hora_inicial_' . $mod->id) ?? '00:00', 0, 5),
-                        'hora_final' => substr($request->input('hora_final_' . $mod->id) ?? '23:59', 0, 5),
+                        'id' => (int) ($request->input('leccion_id_'.$mod->id) ?? $mod->id),
+                        'orden' => (int) ($request->input('orden_'.$mod->id) ?? 0),
+                        'fecha_inicial' => $toDmy($request->input('fecha_inicial_'.$mod->id)),
+                        'fecha_final' => $toDmy($request->input('fecha_final_'.$mod->id)),
+                        'hora_inicial' => substr($request->input('hora_inicial_'.$mod->id) ?? '00:00', 0, 5),
+                        'hora_final' => substr($request->input('hora_final_'.$mod->id) ?? '23:59', 0, 5),
                     ];
 
                     foreach ($mod->lessons as $lesson) {
                         $items[] = [
-                            'id' => (int)($request->input('leccion_id_' . $lesson->id) ?? $lesson->id),
-                            'orden' => (int)($request->input('orden_' . $lesson->id) ?? 0),
-                            'fecha_inicial' => $toDmy($request->input('fecha_inicial_' . $lesson->id)),
-                            'fecha_final' => $toDmy($request->input('fecha_final_' . $lesson->id)),
-                            'hora_inicial' => substr($request->input('hora_inicial_' . $lesson->id) ?? '00:00', 0, 5),
-                            'hora_final' => substr($request->input('hora_final_' . $lesson->id) ?? '23:59', 0, 5),
+                            'id' => (int) ($request->input('leccion_id_'.$lesson->id) ?? $lesson->id),
+                            'orden' => (int) ($request->input('orden_'.$lesson->id) ?? 0),
+                            'fecha_inicial' => $toDmy($request->input('fecha_inicial_'.$lesson->id)),
+                            'fecha_final' => $toDmy($request->input('fecha_final_'.$lesson->id)),
+                            'hora_inicial' => substr($request->input('hora_inicial_'.$lesson->id) ?? '00:00', 0, 5),
+                            'hora_final' => substr($request->input('hora_final_'.$lesson->id) ?? '23:59', 0, 5),
                         ];
                     }
                 }

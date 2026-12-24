@@ -21,8 +21,10 @@ use App\Models\Registro\Inscripcion;
 use App\Models\Registro\LessonUnlock;
 use App\Models\Review;
 use App\Models\User;
+use App\Services\DeviceLicenseService;
 use App\Services\EnrollmentAccessService;
 use App\Support\NotificationFormatter;
+use App\Support\SafeUploadValidator;
 use Carbon\Carbon;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
@@ -161,7 +163,7 @@ class ElectronPanelController extends Controller
         }
         if ($user->hasRole('alumno')) {
             $mac = strtolower(trim((string) $request->header('X-Sapius-MAC', '')));
-            if ($mac === '' || ! app(\App\Services\DeviceLicenseService::class)->isDeviceAuthorized($user, $mac)) {
+            if ($mac === '' || ! app(DeviceLicenseService::class)->isDeviceAuthorized($user, $mac)) {
                 throw new HttpResponseException(
                     response()->json([
                         'success' => false,
@@ -576,7 +578,7 @@ class ElectronPanelController extends Controller
         $instructor = $curso_programado ? User::find($curso_programado->user_id) : null;
 
         $file = $request->file('documento');
-        \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf', 'doc', 'docx'], 'documento');
+        SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf', 'doc', 'docx'], 'documento');
         Storage::disk('local')->put('tareas', $file);
 
         $datos = [
@@ -1206,12 +1208,16 @@ class ElectronPanelController extends Controller
         $decodedPath = urldecode($path);
         $resolved = $this->resolveSafePathInDirs($decodedPath, [
             storage_path('app/files/medias'),
+            storage_path('app/images/medias'),
+            storage_path('app/uploads'),
             storage_path('app/public/files/medias'),
             storage_path('app/public/medias'),
             storage_path('app/public'),
             storage_path('app'),
         ], false) ?? $this->resolveSafePathInDirs($decodedPath, [
             storage_path('app/files/medias'),
+            storage_path('app/images/medias'),
+            storage_path('app/uploads'),
             storage_path('app/public/files/medias'),
             storage_path('app/public/medias'),
             storage_path('app/public'),
@@ -1229,6 +1235,11 @@ class ElectronPanelController extends Controller
             'm4v' => 'video/x-m4v',
             'mp3' => 'audio/mpeg',
             'pdf' => 'application/pdf',
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'webp' => 'image/webp',
+            'gif' => 'image/gif',
         ];
         $mime = $mimeMap[$ext] ?? (mime_content_type($resolved) ?: 'application/octet-stream');
 
@@ -1380,7 +1391,7 @@ class ElectronPanelController extends Controller
 
         // Upload files if provided
         if ($request->hasFile('foto')) {
-            $user->foto = \App\Support\SafeUploadValidator::storeSanitizedImageToDirectory(
+            $user->foto = SafeUploadValidator::storeSanitizedImageToDirectory(
                 $request->file('foto'),
                 storage_path('app/images/usuarios'),
                 'foto'
@@ -1388,7 +1399,7 @@ class ElectronPanelController extends Controller
         }
 
         if ($request->hasFile('documento_identificacion')) {
-            $user->documento_identificacion = \App\Support\SafeUploadValidator::storeSanitizedDocumentOrImageToDirectory(
+            $user->documento_identificacion = SafeUploadValidator::storeSanitizedDocumentOrImageToDirectory(
                 $request->file('documento_identificacion'),
                 storage_path('app/documentos/identificaciones'),
                 'documento_identificacion'
@@ -1396,7 +1407,7 @@ class ElectronPanelController extends Controller
         }
 
         if ($request->hasFile('pase_ingreso')) {
-            $user->pase_ingreso = \App\Support\SafeUploadValidator::storeSanitizedDocumentOrImageToDirectory(
+            $user->pase_ingreso = SafeUploadValidator::storeSanitizedDocumentOrImageToDirectory(
                 $request->file('pase_ingreso'),
                 storage_path('app/documentos/pases'),
                 'pase_ingreso'

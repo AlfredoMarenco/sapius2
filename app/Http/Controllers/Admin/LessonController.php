@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Module;
 use App\Models\Lesson;
+use App\Models\Module;
+use App\Support\SafeUploadValidator;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Illuminate\Support\Str;
 
 class LessonController extends Controller
@@ -19,14 +19,15 @@ class LessonController extends Controller
             'content' => 'nullable|string',
         ]);
 
-        $lesson = new Lesson();
+        $lesson = new Lesson;
         $lesson->course_id = $module->curso_id;
         $lesson->module_id = $module->id;
         $lesson->title = $validated['title'];
-        $lesson->slug = Str::slug($validated['title']) . '-' . time();
+        $lesson->slug = Str::slug($validated['title']).'-'.time();
         $lesson->summary = $validated['summary'];
         $lesson->content = $validated['content'];
-        $lesson->position = $module->lessons()->count() + 1;
+        $nextPos = max((int) $module->lessons()->max('posicion'), $module->lessons()->count()) + 1;
+        $lesson->position = $nextPos;
         $lesson->save();
 
         return back()->with('success', 'Lección creada con éxito');
@@ -46,7 +47,7 @@ class LessonController extends Controller
         $lesson->update(collect($validated)->except('image')->toArray());
 
         if ($request->hasFile('image')) {
-            $lesson->image = \App\Support\SafeUploadValidator::storeSanitizedImage($request->file('image'), 'lessons', 'public', 'image');
+            $lesson->image = SafeUploadValidator::storeSanitizedImage($request->file('image'), 'lessons', 'public', 'image');
             $lesson->save();
         }
 
@@ -56,6 +57,7 @@ class LessonController extends Controller
     public function destroy(Lesson $lesson)
     {
         $lesson->delete();
+
         return back()->with('success', 'Lección eliminada');
     }
 }

@@ -48,7 +48,7 @@ class Course extends Model
 
     public function modules()
     {
-        return $this->hasMany(Module::class, 'curso_id')->orderBy('posicion');
+        return $this->hasMany(Module::class, 'curso_id')->orderBy('posicion', 'asc')->orderBy('id', 'asc');
     }
 
     public function scheduledCourses()

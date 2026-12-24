@@ -10,6 +10,7 @@ use App\Models\Media;
 use App\Models\Module;
 use App\Models\Question;
 use App\Models\Quiz;
+use App\Support\SafeUploadValidator;
 use App\Traits\OptimizesImages;
 use App\Traits\SanitizesRichHtml;
 use Illuminate\Http\Request;
@@ -171,7 +172,8 @@ class CourseBuilderController extends Controller
         ]);
 
         $title = strip_tags($validated['title']);
-        $position = $validated['posicion'] ?? $validated['position'] ?? ($course->modules()->count() + 1);
+        $nextPos = max((int) $course->modules()->max('posicion'), $course->modules()->count()) + 1;
+        $position = $validated['posicion'] ?? $validated['position'] ?? $nextPos;
         $content = $this->sanitizeHtml($validated['content'] ?? null, true);
         $image = $request->hasFile('image') ? $this->storeModuleOrLessonImage($request->file('image')) : null;
         $isActive = $request->has('is_active') ? $request->boolean('is_active') : true;
@@ -275,7 +277,8 @@ class CourseBuilderController extends Controller
         ]);
 
         $title = strip_tags($validated['title']);
-        $position = $validated['posicion'] ?? $validated['position'] ?? ($module->lessons()->count() + 1);
+        $nextPos = max((int) $module->lessons()->max('posicion'), $module->lessons()->count()) + 1;
+        $position = $validated['posicion'] ?? $validated['position'] ?? $nextPos;
 
         $module->lessons()->create([
             'course_id' => $module->curso_id,
@@ -354,26 +357,82 @@ class CourseBuilderController extends Controller
     {
         $lesson = Lesson::withoutGlobalScopes()->findOrFail($lesson instanceof Lesson ? $lesson->id : $lesson);
         $validated = $request->validate([
-            'title' => 'nullable|string|max:255',
-            'file_type' => 'required|string',
-            'file_path' => 'required|string',
-            'is_downloadable' => 'boolean',
+            'file_type' => 'required|string|in:video,videoext,image,imagen,document,archivo,link,liga',
+            'file_path' => 'nullable|string|max:2048',
+            'file' => 'nullable|file|max:25600',
+            'is_downloadable' => 'nullable|boolean',
         ]);
 
         $tipoMap = [
             'image' => 'imagen',
+            'imagen' => 'imagen',
             'document' => 'archivo',
+            'archivo' => 'archivo',
             'link' => 'liga',
+            'liga' => 'liga',
             'video' => 'video',
             'videoext' => 'videoext',
         ];
 
         $tipo = $tipoMap[$validated['file_type']] ?? $validated['file_type'];
 
+        if ($tipo === 'imagen') {
+            if ($request->hasFile('file')) {
+                $request->validate([
+                    'file' => 'required|file|mimes:jpeg,png,jpg,webp,gif|max:10240',
+                ]);
+                $ruta = SafeUploadValidator::storeSanitizedImageToDirectory(
+                    $request->file('file'),
+                    storage_path('app/images/medias'),
+                    'file'
+                );
+            } elseif (! empty(trim((string) ($validated['file_path'] ?? '')))) {
+                $ruta = trim((string) $validated['file_path']);
+            } else {
+                throw ValidationException::withMessages([
+                    'file' => ['Debes seleccionar una imagen válida (JPG, PNG, WEBP o GIF).'],
+                ]);
+            }
+        } elseif ($tipo === 'archivo') {
+            if ($request->hasFile('file')) {
+                $request->validate([
+                    'file' => 'required|file|mimes:pdf|max:25600',
+                ]);
+                $uploaded = $request->file('file');
+                SafeUploadValidator::assertSafeOfficeOrPdf($uploaded, ['pdf'], 'file');
+
+                $destDir = storage_path('app/files/medias');
+                if (! is_dir($destDir)) {
+                    mkdir($destDir, 0750, true);
+                }
+
+                $origBase = Str::slug(pathinfo($uploaded->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'documento';
+                $origBase = substr($origBase, 0, 60);
+                $filename = $origBase.'-'.Str::random(12).'.pdf';
+                file_put_contents($destDir.DIRECTORY_SEPARATOR.$filename, file_get_contents($uploaded->getRealPath()));
+                @chmod($destDir.DIRECTORY_SEPARATOR.$filename, 0640);
+
+                $ruta = $filename;
+            } elseif (! empty(trim((string) ($validated['file_path'] ?? '')))) {
+                $ruta = trim((string) $validated['file_path']);
+            } else {
+                throw ValidationException::withMessages([
+                    'file' => ['Debes seleccionar un archivo PDF válido (máx. 25 MB).'],
+                ]);
+            }
+        } else {
+            $ruta = trim((string) ($validated['file_path'] ?? ''));
+            if ($ruta === '') {
+                throw ValidationException::withMessages([
+                    'file_path' => ['Debes ingresar una URL válida o subir un archivo MP4.'],
+                ]);
+            }
+        }
+
         $lesson->media()->create([
             'tipo' => $tipo,
-            'ruta' => $validated['file_path'],
-            'downloadable' => $validated['is_downloadable'] ?? false,
+            'ruta' => $ruta,
+            'downloadable' => $request->boolean('is_downloadable'),
             'activo' => 'si',
             'programable' => 'si',
         ]);
@@ -716,7 +775,7 @@ class CourseBuilderController extends Controller
     {
         $validated = $request->validate([
             'modules' => 'required|array',
-            'modules.*.id' => ['required', Rule::exists(Module::class, 'id')],
+            'modules.*.id' => ['required', Rule::exists('lecciones', 'id')->where('curso_id', $course->id)],
             'modules.*.position' => 'required_without:modules.*.posicion|integer|min:0',
             'modules.*.posicion' => 'required_without:modules.*.position|integer|min:0',
         ]);
@@ -738,7 +797,7 @@ class CourseBuilderController extends Controller
     {
         $validated = $request->validate([
             'lessons' => 'required|array',
-            'lessons.*.id' => ['required', Rule::exists(Lesson::class, 'id')],
+            'lessons.*.id' => ['required', Rule::exists('lecciones', 'id')->where('leccion_id', $module->id)],
             'lessons.*.position' => 'required_without:lessons.*.posicion|integer|min:0',
             'lessons.*.posicion' => 'required_without:lessons.*.position|integer|min:0',
         ]);

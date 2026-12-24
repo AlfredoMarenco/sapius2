@@ -2,12 +2,12 @@
 
 namespace App\Models\Cursos;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 class Leccion extends Model
 {
-    protected $table = "lecciones";
+    protected $table = 'lecciones';
 
     public function Pruebas()
     {
@@ -31,7 +31,7 @@ class Leccion extends Model
 
     public function Clases()
     {
-        return $this->hasMany('App\Models\Cursos\Leccion', 'leccion_id');
+        return $this->hasMany('App\Models\Cursos\Leccion', 'leccion_id')->orderBy('posicion', 'asc')->orderBy('id', 'asc');
     }
 
     public function userProgress()
@@ -41,12 +41,12 @@ class Leccion extends Model
             ->withTimestamps();
     }
 
-// protected static function boot()
-// {
-//     parent::boot();
+    // protected static function boot()
+    // {
+    //     parent::boot();
 
-//     static::addGlobalScope('Activos', function (Builder $builder) {
-//         $builder->where('activo', 'si');
-//     });
-// }
+    //     static::addGlobalScope('Activos', function (Builder $builder) {
+    //         $builder->where('activo', 'si');
+    //     });
+    // }
 }

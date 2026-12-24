@@ -1,4 +1,21 @@
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
+import {
+    DndContext,
+    closestCenter,
+    KeyboardSensor,
+    PointerSensor,
+    useSensor,
+    useSensors,
+    type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+    arrayMove,
+    SortableContext,
+    sortableKeyboardCoordinates,
+    verticalListSortingStrategy,
+    useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import axios from 'axios';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -29,8 +46,10 @@ import {
     Clock,
     Download,
     UploadCloud,
+    GripVertical,
+    ExternalLink,
 } from 'lucide-react';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { useState, useMemo, useEffect } from 'react';
 import RichTextEditor from '@/components/editor/RichTextEditor';
 import MathHtml from '@/components/MathHtml';
@@ -175,6 +194,156 @@ function resolveModuleImageUrl(image?: string | null): string | null {
     return `/cursos/image/${encodeURIComponent(image)}`;
 }
 
+function SortableBuilderModuleItem({
+    moduleId,
+    className,
+    children,
+}: {
+    moduleId: number;
+    className?: string;
+    children: (dragHandleProps: {
+        attributes: ReturnType<typeof useSortable>['attributes'];
+        listeners: ReturnType<typeof useSortable>['listeners'];
+    }) => ReactNode;
+}) {
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id: moduleId });
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 20 : undefined,
+    };
+
+    return (
+        <AccordionItem
+            ref={setNodeRef}
+            style={style}
+            value={`module-${moduleId}`}
+            className={cn(className, isDragging && 'opacity-80 shadow-xl ring-2 ring-brand-blue/30')}
+        >
+            {children({ attributes, listeners })}
+        </AccordionItem>
+    );
+}
+
+function SortableBuilderLessonItem({
+    lesson,
+    isSelected,
+    onSelect,
+    onSchedule,
+    onDelete,
+}: {
+    lesson: Lesson;
+    isSelected: boolean;
+    onSelect: () => void;
+    onSchedule: () => void;
+    onDelete: () => void;
+}) {
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id: lesson.id });
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        zIndex: isDragging ? 20 : undefined,
+    };
+
+    return (
+        <div
+            ref={setNodeRef}
+            style={style}
+            className={cn('group/lesson relative', isDragging && 'opacity-80')}
+        >
+            <div
+                onClick={onSelect}
+                title={lesson.title}
+                className={cn(
+                    'mx-2 mb-1 flex cursor-pointer items-center gap-2 rounded-xl px-3 py-3 pr-14 transition-all',
+                    isSelected
+                        ? 'bg-brand-blue text-white shadow-lg shadow-brand-blue/20'
+                        : 'text-brand-navy/70 hover:bg-brand-blue/10 hover:text-brand-blue',
+                )}
+            >
+                <button
+                    type="button"
+                    {...attributes}
+                    {...listeners}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => {
+                        e.stopPropagation();
+                        listeners?.onPointerDown?.(e);
+                    }}
+                    title="Arrastra para reordenar la clase"
+                    className={cn(
+                        'shrink-0 cursor-grab rounded p-0.5 active:cursor-grabbing',
+                        isSelected
+                            ? 'text-white/70 hover:text-white'
+                            : 'text-brand-navy/30 hover:text-brand-blue',
+                    )}
+                >
+                    <GripVertical className="h-3.5 w-3.5 shrink-0" />
+                </button>
+                <BookOpen
+                    className={cn(
+                        'h-4 w-4 shrink-0',
+                        isSelected ? 'text-white' : 'text-brand-navy/30',
+                    )}
+                />
+                <span className="min-w-0 flex-1 truncate text-[11px] font-bold tracking-wide uppercase">
+                    {lesson.title}
+                </span>
+            </div>
+            <div className="absolute top-1/2 right-4 flex -translate-y-1/2 items-center gap-1 opacity-0 transition-opacity group-hover/lesson:opacity-100">
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className={cn(
+                        'h-7 w-7 rounded-lg',
+                        lesson.is_scheduled
+                            ? 'bg-brand-blue/10 text-brand-blue'
+                            : 'text-gray-400 hover:bg-brand-blue/10 hover:text-brand-blue',
+                    )}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onSchedule();
+                    }}
+                >
+                    <Clock className="h-3 w-3" />
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    className={cn(
+                        'h-7 w-7 rounded-lg',
+                        isSelected
+                            ? 'text-white hover:bg-white/20'
+                            : 'text-destructive hover:bg-destructive/10',
+                    )}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete();
+                    }}
+                >
+                    <Trash2 className="h-3 w-3" />
+                </Button>
+            </div>
+        </div>
+    );
+}
+
 interface Course {
     id: number;
     title: string;
@@ -315,6 +484,28 @@ export default function Builder({ course, routePrefix }: Props) {
     // Chunk upload state
     const [chunkUploading, setChunkUploading] = useState(false);
     const [chunkProgress, setChunkProgress] = useState(0);
+    const [mediaFile, setMediaFile] = useState<File | null>(null);
+    const [mediaImagePreview, setMediaImagePreview] = useState<string | null>(null);
+    const [videoSourceMode, setVideoSourceMode] = useState<'file' | 'url'>('file');
+    const [mediaSubmitting, setMediaSubmitting] = useState(false);
+
+    // Optimistic modules order for instant Drag & Drop
+    const [orderedModules, setOrderedModules] = useState<Module[]>(course.modules || []);
+
+    useEffect(() => {
+        setOrderedModules(course.modules || []);
+    }, [course.modules]);
+
+    const dndSensors = useSensors(
+        useSensor(PointerSensor, {
+            activationConstraint: {
+                distance: 5,
+            },
+        }),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+        }),
+    );
 
     // Question Create/Edit State
     const [editingQuestion, setEditingQuestion] = useState<Question | null>(null);
@@ -384,7 +575,7 @@ export default function Builder({ course, routePrefix }: Props) {
         processing: false,
     });
 
-    const lessonForm = useForm({ title: '', position: 1 });
+    const lessonForm = useForm({ title: '' });
 
     // Deletion states
     const [confirmDelete, setConfirmDelete] = useState<{
@@ -420,7 +611,7 @@ export default function Builder({ course, routePrefix }: Props) {
             return null;
         }
 
-        for (const m of course.modules || []) {
+        for (const m of orderedModules || []) {
             const lesson = m.lessons?.find((l) => l.id === selectedItem.id);
 
             if (lesson) {
@@ -429,15 +620,15 @@ export default function Builder({ course, routePrefix }: Props) {
         }
 
         return null;
-    }, [selectedItem, course]);
+    }, [selectedItem, orderedModules]);
 
     const activeModule = useMemo(() => {
         if (selectedItem.type !== 'module') {
             return null;
         }
 
-        return course.modules?.find((m) => m.id === selectedItem.id) ?? null;
-    }, [selectedItem, course]);
+        return orderedModules?.find((m) => m.id === selectedItem.id) ?? null;
+    }, [selectedItem, orderedModules]);
 
     const isModuleSelected = selectedItem.type === 'module' && activeModule !== null;
     const activeNode = isModuleSelected ? activeModule : activeLesson;
@@ -615,7 +806,7 @@ export default function Builder({ course, routePrefix }: Props) {
     };
 
     const handleMoveModule = (index: number, direction: 'up' | 'down') => {
-        const modules = [...(course.modules || [])];
+        const modules = [...orderedModules];
         const targetIndex = direction === 'up' ? index - 1 : index + 1;
 
         if (targetIndex < 0 || targetIndex >= modules.length) {
@@ -624,12 +815,77 @@ export default function Builder({ course, routePrefix }: Props) {
 
         const [moved] = modules.splice(index, 1);
         modules.splice(targetIndex, 0, moved);
+        setOrderedModules(modules);
 
         router.post(
             `${prefix}/courses/${course.id}/modules/reorder`,
             {
                 modules: modules.map((m, idx) => ({
                     id: m.id,
+                    position: idx + 1,
+                })),
+            },
+            { preserveScroll: true },
+        );
+    };
+
+    const handleDragEndModules = (event: DragEndEvent) => {
+        const { active, over } = event;
+        if (!over || active.id === over.id) {
+            return;
+        }
+
+        const oldIndex = orderedModules.findIndex((m) => m.id === active.id);
+        const newIndex = orderedModules.findIndex((m) => m.id === over.id);
+        if (oldIndex === -1 || newIndex === -1) {
+            return;
+        }
+
+        const reordered = arrayMove(orderedModules, oldIndex, newIndex);
+        setOrderedModules(reordered);
+
+        router.post(
+            `${prefix}/courses/${course.id}/modules/reorder`,
+            {
+                modules: reordered.map((m, idx) => ({
+                    id: m.id,
+                    position: idx + 1,
+                })),
+            },
+            { preserveScroll: true },
+        );
+    };
+
+    const handleDragEndLessons = (moduleId: number, event: DragEndEvent) => {
+        const { active, over } = event;
+        if (!over || active.id === over.id) {
+            return;
+        }
+
+        const targetModule = orderedModules.find((m) => m.id === moduleId);
+        if (!targetModule) {
+            return;
+        }
+
+        const lessons = targetModule.lessons || [];
+        const oldIndex = lessons.findIndex((l) => l.id === active.id);
+        const newIndex = lessons.findIndex((l) => l.id === over.id);
+        if (oldIndex === -1 || newIndex === -1) {
+            return;
+        }
+
+        const reorderedLessons = arrayMove(lessons, oldIndex, newIndex);
+        setOrderedModules((prev) =>
+            prev.map((m) =>
+                m.id === moduleId ? { ...m, lessons: reorderedLessons } : m,
+            ),
+        );
+
+        router.post(
+            `${prefix}/modules/${moduleId}/lessons/reorder`,
+            {
+                lessons: reorderedLessons.map((l, idx) => ({
+                    id: l.id,
                     position: idx + 1,
                 })),
             },
@@ -776,18 +1032,68 @@ return;
         }
     };
 
+    const resetMediaModalState = () => {
+        mediaForm.reset();
+        setChunkProgress(0);
+        setMediaFile(null);
+        setMediaImagePreview(null);
+        setVideoSourceMode('file');
+    };
+
     const handleAddMedia = (e: React.FormEvent) => {
         e.preventDefault();
 
         if (!activeNode) {
-return;
-}
+            return;
+        }
+
+        const type = mediaForm.data.file_type;
+
+        if (type === 'image' || type === 'document') {
+            if (!mediaFile) {
+                setToast({
+                    message:
+                        type === 'image'
+                            ? 'Selecciona una imagen para subir.'
+                            : 'Selecciona un archivo PDF para subir.',
+                    type: 'error',
+                });
+
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file_type', type);
+            formData.append('file', mediaFile);
+            formData.append(
+                'is_downloadable',
+                mediaForm.data.is_downloadable ? '1' : '0',
+            );
+
+            setMediaSubmitting(true);
+            router.post(`${prefix}/lessons/${activeNode.id}/media`, formData, {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    setIsMediaModalOpen(false);
+                    resetMediaModalState();
+                },
+                onError: (errors: Record<string, string>) => {
+                    const firstErr = Object.values(errors)[0];
+                    if (firstErr) {
+                        setToast({ message: firstErr, type: 'error' });
+                    }
+                },
+                onFinish: () => setMediaSubmitting(false),
+            });
+
+            return;
+        }
 
         mediaForm.post(`${prefix}/lessons/${activeNode.id}/media`, {
             onSuccess: () => {
                 setIsMediaModalOpen(false);
-                mediaForm.reset();
-                setChunkProgress(0);
+                resetMediaModalState();
             },
             preserveScroll: true,
         });
@@ -1319,265 +1625,269 @@ return;
                             </Dialog>
                         </div>
                         <div className="p-3">
-                            <Accordion type="multiple" className="space-y-2">
-                                {course.modules.length === 0 && (
-                                    <div className="p-8 text-center text-xs text-muted-foreground italic">
-                                        No hay módulos añadidos.
-                                    </div>
-                                )}
-                                {course.modules.map((module, moduleIndex) => (
-                                    <AccordionItem
-                                        key={module.id}
-                                        value={`module-${module.id}`}
-                                        className={cn(
-                                            'overflow-hidden rounded-2xl border-2 bg-white shadow-sm transition-shadow hover:shadow-md',
-                                            selectedItem.type === 'module' &&
-                                                selectedItem.id === module.id
-                                                ? 'border-brand-blue/40 ring-2 ring-brand-blue/20'
-                                                : 'border-brand-navy/5',
-                                            !module.is_active && 'opacity-65',
-                                        )}
+                            {orderedModules.length === 0 ? (
+                                <div className="p-8 text-center text-xs text-muted-foreground italic">
+                                    No hay módulos añadidos.
+                                </div>
+                            ) : (
+                                <DndContext
+                                    sensors={dndSensors}
+                                    collisionDetection={closestCenter}
+                                    onDragEnd={handleDragEndModules}
+                                >
+                                    <SortableContext
+                                        items={orderedModules.map((m) => m.id)}
+                                        strategy={verticalListSortingStrategy}
                                     >
-                                        <div className="group/module flex w-full items-center pr-2">
-                                            <AccordionTrigger className="flex-1 px-4 py-4 hover:bg-gray-50/50 hover:no-underline">
-                                                <div
-                                                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleSelectModule(module);
-                                                    }}
-                                                >
-                                                    {module.image ? (
-                                                        <img
-                                                            src={
-                                                                resolveModuleImageUrl(
-                                                                    module.image,
-                                                                ) || ''
-                                                            }
-                                                            alt={module.title}
-                                                            className="h-7 w-7 shrink-0 rounded-md object-cover"
-                                                        />
-                                                    ) : (
-                                                        <Layout className="h-4 w-4 shrink-0 text-brand-navy/40" />
-                                                    )}
-                                                    <div className="min-w-0 flex-1">
-                                                        <span className="block truncate text-xs font-black tracking-widest text-brand-navy uppercase">
-                                                            {module.title}
-                                                        </span>
-                                                        {!module.is_active && (
-                                                            <Badge
-                                                                variant="outline"
-                                                                className="mt-1 border-amber-300 bg-amber-50 px-1.5 py-0 text-[9px] font-bold text-amber-700"
-                                                            >
-                                                                Inactivo
-                                                            </Badge>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            </AccordionTrigger>
-                                            <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover/module:opacity-100">
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    disabled={moduleIndex === 0}
-                                                    title="Subir módulo"
-                                                    className="h-7 w-7 text-gray-400 hover:bg-gray-100 hover:text-brand-navy disabled:opacity-30"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleMoveModule(moduleIndex, 'up');
-                                                    }}
-                                                >
-                                                    <ChevronUp className="h-3.5 w-3.5" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    disabled={
-                                                        moduleIndex ===
-                                                        course.modules.length - 1
-                                                    }
-                                                    title="Bajar módulo"
-                                                    className="h-7 w-7 text-gray-400 hover:bg-gray-100 hover:text-brand-navy disabled:opacity-30"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleMoveModule(moduleIndex, 'down');
-                                                    }}
-                                                >
-                                                    <ChevronDown className="h-3.5 w-3.5" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
+                                        <Accordion type="multiple" className="space-y-2">
+                                            {orderedModules.map((module, moduleIndex) => (
+                                                <SortableBuilderModuleItem
+                                                    key={module.id}
+                                                    moduleId={module.id}
                                                     className={cn(
-                                                        'h-7 w-7',
-                                                        module.is_scheduled
-                                                            ? 'bg-brand-blue/10 text-brand-blue'
-                                                            : 'text-gray-400 hover:bg-brand-blue/10 hover:text-brand-blue',
+                                                        'overflow-hidden rounded-2xl border-2 bg-white shadow-sm transition-shadow hover:shadow-md',
+                                                        selectedItem.type === 'module' &&
+                                                            selectedItem.id === module.id
+                                                            ? 'border-brand-blue/40 ring-2 ring-brand-blue/20'
+                                                            : 'border-brand-navy/5',
+                                                        !module.is_active && 'opacity-65',
                                                     )}
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleOpenScheduling('Modulo', module);
-                                                    }}
                                                 >
-                                                    <Clock className="h-3.5 w-3.5" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-7 w-7 text-brand-blue hover:bg-brand-blue/10"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        handleEditModule(module);
-                                                    }}
-                                                >
-                                                    <Pencil className="h-3.5 w-3.5" />
-                                                </Button>
-                                                <Button
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    className="h-7 w-7 text-destructive hover:bg-destructive/10"
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        const lCount =
-                                                            module.lessons?.length || 0;
-                                                        const mCount =
-                                                            module.media?.length || 0;
-                                                        const qCount =
-                                                            module.quizzes?.length || 0;
-                                                        setConfirmDelete({
-                                                            type: 'module',
-                                                            id: module.id,
-                                                            title: module.title,
-                                                            hasChildren:
-                                                                lCount + mCount + qCount > 0,
-                                                            counts: {
-                                                                media: mCount,
-                                                                quizzes: qCount,
-                                                                homework: 0,
-                                                                lessons: lCount,
-                                                            },
-                                                        });
-                                                    }}
-                                                >
-                                                    <Trash2 className="h-3.5 w-3.5" />
-                                                </Button>
-                                            </div>
-                                        </div>
-                                        <AccordionContent className="border-t-2 border-brand-navy/5 bg-gray-50/30 p-0">
-                                            <div className="py-2">
-                                                {module.lessons.map((lesson) => {
-                                                    const mCount = lesson.media?.length || 0;
-                                                    const qCount = lesson.quizzes?.length || 0;
-                                                    const hCount =
-                                                        (lesson.homeworkAssignments?.length ||
-                                                            0) +
-                                                        (lesson.homework_assignments?.length ||
-                                                            0);
-                                                    const hasChildren =
-                                                        mCount + qCount + hCount > 0;
+                                                    {({ attributes, listeners }) => (
+                                                        <>
+                                                            <div className="group/module flex w-full items-center pr-2">
+                                                                <button
+                                                                    type="button"
+                                                                    {...attributes}
+                                                                    {...listeners}
+                                                                    onClick={(e) => e.stopPropagation()}
+                                                                    onPointerDown={(e) => {
+                                                                        e.stopPropagation();
+                                                                        listeners?.onPointerDown?.(e);
+                                                                    }}
+                                                                    title="Arrastra para reordenar el módulo"
+                                                                    className="ml-2 shrink-0 cursor-grab rounded p-1 text-brand-navy/30 hover:bg-gray-100 hover:text-brand-blue active:cursor-grabbing"
+                                                                >
+                                                                    <GripVertical className="h-4 w-4" />
+                                                                </button>
+                                                                <AccordionTrigger className="flex-1 px-2 py-4 hover:bg-gray-50/50 hover:no-underline">
+                                                                    <div
+                                                                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleSelectModule(module);
+                                                                        }}
+                                                                    >
+                                                                        {module.image ? (
+                                                                            <img
+                                                                                src={
+                                                                                    resolveModuleImageUrl(
+                                                                                        module.image,
+                                                                                    ) || ''
+                                                                                }
+                                                                                alt={module.title}
+                                                                                className="h-7 w-7 shrink-0 rounded-md object-cover"
+                                                                            />
+                                                                        ) : (
+                                                                            <Layout className="h-4 w-4 shrink-0 text-brand-navy/40" />
+                                                                        )}
+                                                                        <div className="min-w-0 flex-1">
+                                                                            <span className="block truncate text-xs font-black tracking-widest text-brand-navy uppercase">
+                                                                                {module.title}
+                                                                            </span>
+                                                                            {!module.is_active && (
+                                                                                <Badge
+                                                                                    variant="outline"
+                                                                                    className="mt-1 border-amber-300 bg-amber-50 px-1.5 py-0 text-[9px] font-bold text-amber-700"
+                                                                                >
+                                                                                    Inactivo
+                                                                                </Badge>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
+                                                                </AccordionTrigger>
+                                                                <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover/module:opacity-100">
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        disabled={moduleIndex === 0}
+                                                                        title="Subir módulo"
+                                                                        className="h-7 w-7 text-gray-400 hover:bg-gray-100 hover:text-brand-navy disabled:opacity-30"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleMoveModule(moduleIndex, 'up');
+                                                                        }}
+                                                                    >
+                                                                        <ChevronUp className="h-3.5 w-3.5" />
+                                                                    </Button>
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        disabled={
+                                                                            moduleIndex ===
+                                                                            orderedModules.length - 1
+                                                                        }
+                                                                        title="Bajar módulo"
+                                                                        className="h-7 w-7 text-gray-400 hover:bg-gray-100 hover:text-brand-navy disabled:opacity-30"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleMoveModule(moduleIndex, 'down');
+                                                                        }}
+                                                                    >
+                                                                        <ChevronDown className="h-3.5 w-3.5" />
+                                                                    </Button>
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        className={cn(
+                                                                            'h-7 w-7',
+                                                                            module.is_scheduled
+                                                                                ? 'bg-brand-blue/10 text-brand-blue'
+                                                                                : 'text-gray-400 hover:bg-brand-blue/10 hover:text-brand-blue',
+                                                                        )}
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleOpenScheduling('Modulo', module);
+                                                                        }}
+                                                                    >
+                                                                        <Clock className="h-3.5 w-3.5" />
+                                                                    </Button>
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        className="h-7 w-7 text-brand-blue hover:bg-brand-blue/10"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleEditModule(module);
+                                                                        }}
+                                                                    >
+                                                                        <Pencil className="h-3.5 w-3.5" />
+                                                                    </Button>
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            const lCount =
+                                                                                module.lessons?.length || 0;
+                                                                            const mCount =
+                                                                                module.media?.length || 0;
+                                                                            const qCount =
+                                                                                module.quizzes?.length || 0;
+                                                                            setConfirmDelete({
+                                                                                type: 'module',
+                                                                                id: module.id,
+                                                                                title: module.title,
+                                                                                hasChildren:
+                                                                                    lCount + mCount + qCount > 0,
+                                                                                counts: {
+                                                                                    media: mCount,
+                                                                                    quizzes: qCount,
+                                                                                    homework: 0,
+                                                                                    lessons: lCount,
+                                                                                },
+                                                                            });
+                                                                        }}
+                                                                    >
+                                                                        <Trash2 className="h-3.5 w-3.5" />
+                                                                    </Button>
+                                                                </div>
+                                                            </div>
+                                                            <AccordionContent className="border-t-2 border-brand-navy/5 bg-gray-50/30 p-0">
+                                                                <div className="py-2">
+                                                                    <DndContext
+                                                                        sensors={dndSensors}
+                                                                        collisionDetection={closestCenter}
+                                                                        onDragEnd={(event) =>
+                                                                            handleDragEndLessons(
+                                                                                module.id,
+                                                                                event,
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <SortableContext
+                                                                            items={(module.lessons || []).map(
+                                                                                (l) => l.id,
+                                                                            )}
+                                                                            strategy={verticalListSortingStrategy}
+                                                                        >
+                                                                            {(module.lessons || []).map((lesson) => {
+                                                                                const mCount =
+                                                                                    lesson.media?.length || 0;
+                                                                                const qCount =
+                                                                                    lesson.quizzes?.length || 0;
+                                                                                const hCount =
+                                                                                    (lesson.homeworkAssignments
+                                                                                        ?.length || 0) +
+                                                                                    (lesson.homework_assignments
+                                                                                        ?.length || 0);
+                                                                                const hasChildren =
+                                                                                    mCount + qCount + hCount > 0;
 
-                                                    return (
-                                                        <div
-                                                            key={lesson.id}
-                                                            className="group/lesson relative"
-                                                        >
-                                                            <div
-                                                                onClick={() => handleSelectLesson(lesson)}
-                                                                className={cn(
-                                                                    'mx-2 mb-1 flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 pr-12 transition-all',
-                                                                    selectedItem.type ===
-                                                                        'lesson' &&
-                                                                        selectedItem.id ===
-                                                                            lesson.id
-                                                                        ? 'bg-brand-blue text-white shadow-lg shadow-brand-blue/20'
-                                                                        : 'text-brand-navy/70 hover:bg-brand-blue/10 hover:text-brand-blue',
-                                                                )}
-                                                            >
-                                                                <BookOpen
-                                                                    className={cn(
-                                                                        'h-4 w-4',
-                                                                        selectedItem.type ===
-                                                                            'lesson' &&
-                                                                            selectedItem.id ===
-                                                                                lesson.id
-                                                                            ? 'text-white'
-                                                                            : 'text-brand-navy/30',
-                                                                    )}
-                                                                />
-                                                                <span className="truncate text-[11px] font-bold tracking-wide uppercase">
-                                                                    {lesson.title}
-                                                                </span>
-                                                            </div>
-                                                            <div className="absolute top-1/2 right-4 flex -translate-y-1/2 items-center gap-1 opacity-0 transition-opacity group-hover/lesson:opacity-100">
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    className={cn(
-                                                                        'h-7 w-7 rounded-lg',
-                                                                        lesson.is_scheduled
-                                                                            ? 'bg-brand-blue/10 text-brand-blue'
-                                                                            : 'text-gray-400 hover:bg-brand-blue/10 hover:text-brand-blue',
-                                                                    )}
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleOpenScheduling(
-                                                                            'Lección',
-                                                                            lesson,
-                                                                        );
-                                                                    }}
-                                                                >
-                                                                    <Clock className="h-3 w-3" />
-                                                                </Button>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    className={cn(
-                                                                        'h-7 w-7 rounded-lg',
-                                                                        selectedItem.id ===
-                                                                            lesson.id
-                                                                            ? 'text-white hover:bg-white/20'
-                                                                            : 'text-destructive hover:bg-destructive/10',
-                                                                    )}
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        setConfirmDelete({
-                                                                            type: 'lesson',
-                                                                            id: lesson.id,
-                                                                            title: lesson.title,
-                                                                            hasChildren,
-                                                                            counts: {
-                                                                                media: mCount,
-                                                                                quizzes: qCount,
-                                                                                homework:
-                                                                                    hCount,
-                                                                                lessons: 0,
-                                                                            },
-                                                                        });
-                                                                    }}
-                                                                >
-                                                                    <Trash2 className="h-3 w-3" />
-                                                                </Button>
-                                                            </div>
-                                                        </div>
-                                                    );
-                                                })}
-                                                <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="mx-2 mt-2 h-10 w-[calc(100%-1rem)] border-2 border-dashed border-brand-blue/20 text-[10px] font-black tracking-widest text-brand-blue uppercase hover:border-brand-blue hover:bg-brand-blue/10"
-                                                    onClick={() => {
-                                                        setActiveModuleId(module.id);
-                                                        setIsLessonModalOpen(true);
-                                                    }}
-                                                >
-                                                    <Plus className="mr-2 h-3 w-3" />
-                                                    Nueva Lección
-                                                </Button>
-                                            </div>
-                                        </AccordionContent>
-                                    </AccordionItem>
-                                ))}
-                            </Accordion>
+                                                                                return (
+                                                                                    <SortableBuilderLessonItem
+                                                                                        key={lesson.id}
+                                                                                        lesson={lesson}
+                                                                                        isSelected={
+                                                                                            selectedItem.type ===
+                                                                                                'lesson' &&
+                                                                                            selectedItem.id ===
+                                                                                                lesson.id
+                                                                                        }
+                                                                                        onSelect={() =>
+                                                                                            handleSelectLesson(
+                                                                                                lesson,
+                                                                                            )
+                                                                                        }
+                                                                                        onSchedule={() =>
+                                                                                            handleOpenScheduling(
+                                                                                                'Lección',
+                                                                                                lesson,
+                                                                                            )
+                                                                                        }
+                                                                                        onDelete={() =>
+                                                                                            setConfirmDelete({
+                                                                                                type: 'lesson',
+                                                                                                id: lesson.id,
+                                                                                                title: lesson.title,
+                                                                                                hasChildren,
+                                                                                                counts: {
+                                                                                                    media: mCount,
+                                                                                                    quizzes: qCount,
+                                                                                                    homework:
+                                                                                                        hCount,
+                                                                                                    lessons: 0,
+                                                                                                },
+                                                                                            })
+                                                                                        }
+                                                                                    />
+                                                                                );
+                                                                            })}
+                                                                        </SortableContext>
+                                                                    </DndContext>
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        className="mx-2 mt-2 h-10 w-[calc(100%-1rem)] border-2 border-dashed border-brand-blue/20 text-[10px] font-black tracking-widest text-brand-blue uppercase hover:border-brand-blue hover:bg-brand-blue/10"
+                                                                        onClick={() => {
+                                                                            setActiveModuleId(module.id);
+                                                                            setIsLessonModalOpen(true);
+                                                                        }}
+                                                                    >
+                                                                        <Plus className="mr-2 h-3 w-3" />
+                                                                        Nueva Lección
+                                                                    </Button>
+                                                                </div>
+                                                            </AccordionContent>
+                                                        </>
+                                                    )}
+                                                </SortableBuilderModuleItem>
+                                            ))}
+                                        </Accordion>
+                                    </SortableContext>
+                                </DndContext>
+                            )}
                         </div>
                     </aside>
 
@@ -1791,70 +2101,143 @@ return;
                                                         </p>
                                                     </div>
                                                 )}
-                                                {activeNode.media?.map((media) => (
-                                                    <Card
-                                                        key={media.id}
-                                                        className="group overflow-hidden rounded-[2rem] border-2 shadow-lg shadow-brand-navy/5 transition-all hover:border-brand-blue/20"
-                                                    >
-                                                        <CardContent className="p-0">
-                                                            <div
-                                                                className={cn(
-                                                                    'relative flex aspect-video items-center justify-center bg-gray-100 transition-colors',
-                                                                    media.file_type ===
-                                                                        'video' &&
-                                                                        'cursor-pointer hover:bg-brand-blue/10',
-                                                                )}
-                                                                onClick={() => {
-                                                                    if (
-                                                                        media.file_type ===
-                                                                        'video'
-                                                                    ) {
-                                                                        setPreviewVideoUrl(
-                                                                            media.file_path,
-                                                                        );
-                                                                    }
-                                                                }}
-                                                            >
-                                                                {media.file_type === 'video' ? (
-                                                                    <div className="flex flex-col items-center gap-2">
-                                                                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-blue text-white shadow-lg transition-transform group-hover:scale-110">
-                                                                            <Play className="ml-0.5 h-6 w-6 fill-current" />
-                                                                        </div>
-                                                                        <span className="text-[10px] font-bold text-brand-navy/60">
-                                                                            Clic para reproducir
-                                                                        </span>
-                                                                    </div>
-                                                                ) : (
-                                                                    <ImageIcon className="h-10 w-10 text-gray-300" />
-                                                                )}
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="sm"
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        handleDeleteMedia(
-                                                                            media.id,
-                                                                        );
+                                                {activeNode.media?.map((media) => {
+                                                    const kind = (
+                                                        media.tipo ||
+                                                        media.file_type ||
+                                                        ''
+                                                    ).toLowerCase();
+                                                    const rawPath =
+                                                        media.ruta ||
+                                                        media.file_path ||
+                                                        '';
+                                                    const isVideo =
+                                                        kind === 'video' ||
+                                                        kind === 'videoext';
+                                                    const isImage =
+                                                        kind === 'imagen' ||
+                                                        kind === 'image';
+                                                    const isDoc =
+                                                        kind === 'archivo' ||
+                                                        kind === 'document';
+                                                    const isLink =
+                                                        kind === 'liga' ||
+                                                        kind === 'link';
+                                                    const resolvedUrl =
+                                                        rawPath.startsWith('http')
+                                                            ? rawPath
+                                                            : `/alumno/medias/stream/${encodeURIComponent(rawPath)}`;
+
+                                                    return (
+                                                        <Card
+                                                            key={media.id}
+                                                            className="group overflow-hidden rounded-[2rem] border-2 shadow-lg shadow-brand-navy/5 transition-all hover:border-brand-blue/20"
+                                                        >
+                                                            <CardContent className="p-0">
+                                                                <div
+                                                                    className={cn(
+                                                                        'relative flex aspect-video items-center justify-center bg-gray-100 transition-colors',
+                                                                        (isVideo ||
+                                                                            isImage ||
+                                                                            isDoc ||
+                                                                            isLink) &&
+                                                                            'cursor-pointer hover:bg-brand-blue/10',
+                                                                    )}
+                                                                    onClick={() => {
+                                                                        if (isVideo) {
+                                                                            setPreviewVideoUrl(
+                                                                                rawPath,
+                                                                            );
+                                                                        } else if (
+                                                                            resolvedUrl
+                                                                        ) {
+                                                                            window.open(
+                                                                                resolvedUrl,
+                                                                                '_blank',
+                                                                                'noopener,noreferrer',
+                                                                            );
+                                                                        }
                                                                     }}
-                                                                    className="absolute top-3 right-3 h-10 w-10 rounded-xl bg-white/80 text-destructive opacity-0 backdrop-blur-sm transition-all group-hover:opacity-100 hover:bg-destructive hover:text-white"
                                                                 >
-                                                                    <Trash2 className="h-4 w-4" />
-                                                                </Button>
-                                                            </div>
-                                                            <div className="border-t-2 p-4">
-                                                                <span className="mb-1 block text-[9px] font-black tracking-widest text-brand-blue uppercase">
-                                                                    {media.file_type}
-                                                                </span>
-                                                                <h4 className="line-clamp-1 text-sm font-bold text-brand-navy">
-                                                                    {media.title}
-                                                                </h4>
-                                                                <p className="mt-1 truncate text-[10px] text-muted-foreground">
-                                                                    {media.file_path}
-                                                                </p>
-                                                            </div>
-                                                        </CardContent>
-                                                    </Card>
-                                                ))}
+                                                                    {isVideo ? (
+                                                                        <div className="flex flex-col items-center gap-2">
+                                                                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-blue text-white shadow-lg transition-transform group-hover:scale-110">
+                                                                                <Play className="ml-0.5 h-6 w-6 fill-current" />
+                                                                            </div>
+                                                                            <span className="text-[10px] font-bold text-brand-navy/60">
+                                                                                Clic para reproducir
+                                                                            </span>
+                                                                        </div>
+                                                                    ) : isImage &&
+                                                                      resolvedUrl ? (
+                                                                        <img
+                                                                            src={
+                                                                                resolvedUrl
+                                                                            }
+                                                                            alt={
+                                                                                media.title
+                                                                            }
+                                                                            className="h-full w-full object-cover"
+                                                                        />
+                                                                    ) : isDoc ? (
+                                                                        <div className="flex flex-col items-center gap-2 text-brand-navy/70">
+                                                                            <FileText className="h-10 w-10 text-brand-blue" />
+                                                                            <span className="text-[10px] font-bold">
+                                                                                Clic para abrir PDF
+                                                                            </span>
+                                                                        </div>
+                                                                    ) : isLink ? (
+                                                                        <div className="flex flex-col items-center gap-2 text-brand-navy/70">
+                                                                            <ExternalLink className="h-10 w-10 text-brand-blue" />
+                                                                            <span className="text-[10px] font-bold">
+                                                                                Clic para abrir enlace
+                                                                            </span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <ImageIcon className="h-10 w-10 text-gray-300" />
+                                                                    )}
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            handleDeleteMedia(
+                                                                                media.id,
+                                                                            );
+                                                                        }}
+                                                                        className="absolute top-3 right-3 h-10 w-10 rounded-xl bg-white/80 text-destructive opacity-0 backdrop-blur-sm transition-all group-hover:opacity-100 hover:bg-destructive hover:text-white"
+                                                                    >
+                                                                        <Trash2 className="h-4 w-4" />
+                                                                    </Button>
+                                                                </div>
+                                                                <div className="border-t-2 p-4">
+                                                                    <div className="mb-1 flex items-center justify-between gap-2">
+                                                                        <span className="text-[9px] font-black tracking-widest text-brand-blue uppercase">
+                                                                            {kind ||
+                                                                                media.file_type}
+                                                                        </span>
+                                                                        {isDoc && (
+                                                                            <Badge
+                                                                                variant="outline"
+                                                                                className="px-1.5 py-0 text-[9px] font-bold"
+                                                                            >
+                                                                                {media.is_downloadable
+                                                                                    ? 'Descargable'
+                                                                                    : 'Solo lectura'}
+                                                                            </Badge>
+                                                                        )}
+                                                                    </div>
+                                                                    <h4 className="line-clamp-1 text-sm font-bold text-brand-navy">
+                                                                        {media.title}
+                                                                    </h4>
+                                                                    <p className="mt-1 truncate text-[10px] text-muted-foreground">
+                                                                        {rawPath}
+                                                                    </p>
+                                                                </div>
+                                                            </CardContent>
+                                                        </Card>
+                                                    );
+                                                })}
                                             </div>
                                         </section>
 
@@ -2815,9 +3198,17 @@ return;
                 </DialogContent>
             </Dialog>
 
-            {/* Modal for Media Resource (with chunked MP4 upload) */}
-            <Dialog open={isMediaModalOpen} onOpenChange={setIsMediaModalOpen}>
-                <DialogContent className="max-w-lg rounded-[2.5rem] border-2 shadow-2xl">
+            {/* Modal for Media Resource (with chunked MP4 upload & file uploads for image/PDF) */}
+            <Dialog
+                open={isMediaModalOpen}
+                onOpenChange={(open) => {
+                    setIsMediaModalOpen(open);
+                    if (!open) {
+                        resetMediaModalState();
+                    }
+                }}
+            >
+                <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto rounded-[2.5rem] border-2 shadow-2xl">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-3 font-black tracking-tight uppercase">
                             <Video className="h-6 w-6 text-brand-blue" />
@@ -2826,23 +3217,19 @@ return;
                     </DialogHeader>
                     <form onSubmit={handleAddMedia} className="space-y-5 py-4">
                         <div className="grid gap-2">
-                            <Label className="font-bold">Título del Recurso</Label>
-                            <Input
-                                value={mediaForm.data.title}
-                                onChange={(e) =>
-                                    mediaForm.setData('title', e.target.value)
-                                }
-                                placeholder="Ej: Video de Bienvenida"
-                                className="h-12 rounded-xl border-2"
-                            />
-                        </div>
-                        <div className="grid gap-2">
                             <Label className="font-bold">Tipo de Recurso</Label>
                             <Select
                                 value={mediaForm.data.file_type}
-                                onValueChange={(val) =>
-                                    mediaForm.setData('file_type', val)
-                                }
+                                onValueChange={(val) => {
+                                    mediaForm.setData((prev) => ({
+                                        ...prev,
+                                        file_type: val,
+                                        file_path: '',
+                                    }));
+                                    setMediaFile(null);
+                                    setMediaImagePreview(null);
+                                    setChunkProgress(0);
+                                }}
                             >
                                 <SelectTrigger className="h-12 rounded-xl border-2 bg-white font-bold">
                                     <SelectValue placeholder="Seleccionar Tipo" />
@@ -2874,70 +3261,213 @@ return;
                         </div>
 
                         {mediaForm.data.file_type === 'video' && (
-                            <div className="space-y-2 rounded-2xl border-2 border-dashed border-brand-blue/30 bg-brand-blue/5 p-4">
-                                <Label className="flex items-center gap-2 text-xs font-black tracking-wider text-brand-navy uppercase">
-                                    <UploadCloud className="h-4 w-4 text-brand-blue" />
-                                    Subir Video MP4 por Fragmentos (Opcional)
-                                </Label>
-                                <Input
-                                    type="file"
-                                    accept=".mp4,video/mp4"
-                                    disabled={chunkUploading}
-                                    onChange={(e) => {
-                                        const f = e.target.files?.[0];
+                            <div className="space-y-4">
+                                <div className="grid grid-cols-2 gap-2 rounded-2xl bg-gray-100 p-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setVideoSourceMode('file');
+                                            mediaForm.setData('file_path', '');
+                                        }}
+                                        className={cn(
+                                            'rounded-xl py-2 text-xs font-bold transition-all',
+                                            videoSourceMode === 'file'
+                                                ? 'bg-white text-brand-navy shadow-sm'
+                                                : 'text-muted-foreground hover:text-brand-navy',
+                                        )}
+                                    >
+                                        Subir Archivo MP4
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setVideoSourceMode('url');
+                                            mediaForm.setData('file_path', '');
+                                            setChunkProgress(0);
+                                        }}
+                                        className={cn(
+                                            'rounded-xl py-2 text-xs font-bold transition-all',
+                                            videoSourceMode === 'url'
+                                                ? 'bg-white text-brand-navy shadow-sm'
+                                                : 'text-muted-foreground hover:text-brand-navy',
+                                        )}
+                                    >
+                                        Enlace YouTube / Vimeo
+                                    </button>
+                                </div>
 
-                                        if (f) {
-handleChunkVideoUpload(f);
-}
-                                    }}
-                                    className="rounded-xl bg-white"
-                                />
-                                {(chunkUploading || chunkProgress > 0) && (
-                                    <div className="space-y-1">
-                                        <div className="flex justify-between text-[11px] font-bold text-brand-blue">
-                                            <span>
-                                                {chunkUploading
-                                                    ? 'Subiendo fragmentos...'
-                                                    : 'Subida completada'}
-                                            </span>
-                                            <span>{chunkProgress}%</span>
-                                        </div>
-                                        <div className="h-2 w-full overflow-hidden rounded-full bg-white">
-                                            <div
-                                                className="h-full bg-brand-blue transition-all"
-                                                style={{ width: `${chunkProgress}%` }}
-                                            />
-                                        </div>
+                                {videoSourceMode === 'file' ? (
+                                    <div className="space-y-2 rounded-2xl border-2 border-dashed border-brand-blue/30 bg-brand-blue/5 p-4">
+                                        <Label className="flex items-center gap-2 text-xs font-black tracking-wider text-brand-navy uppercase">
+                                            <UploadCloud className="h-4 w-4 text-brand-blue" />
+                                            Subir Video MP4 por Fragmentos
+                                        </Label>
+                                        <Input
+                                            type="file"
+                                            accept=".mp4,video/mp4"
+                                            disabled={chunkUploading}
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0];
+
+                                                if (f) {
+                                                    handleChunkVideoUpload(f);
+                                                }
+                                            }}
+                                            className="rounded-xl bg-white"
+                                        />
+                                        {(chunkUploading || chunkProgress > 0) && (
+                                            <div className="space-y-1">
+                                                <div className="flex justify-between text-[11px] font-bold text-brand-blue">
+                                                    <span>
+                                                        {chunkUploading
+                                                            ? 'Subiendo fragmentos...'
+                                                            : `Listo: ${mediaForm.data.file_path}`}
+                                                    </span>
+                                                    <span>{chunkProgress}%</span>
+                                                </div>
+                                                <div className="h-2 w-full overflow-hidden rounded-full bg-white">
+                                                    <div
+                                                        className="h-full bg-brand-blue transition-all"
+                                                        style={{ width: `${chunkProgress}%` }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                ) : (
+                                    <div className="grid gap-2">
+                                        <Label className="font-bold">
+                                            URL del Video (YouTube / Vimeo)
+                                        </Label>
+                                        <Input
+                                            value={mediaForm.data.file_path}
+                                            onChange={(e) =>
+                                                mediaForm.setData('file_path', e.target.value)
+                                            }
+                                            placeholder="https://youtube.com/watch?v=..."
+                                            className="h-12 rounded-xl border-2"
+                                        />
                                     </div>
                                 )}
                             </div>
                         )}
 
-                        <div className="grid gap-2">
-                            <Label className="font-bold">Ruta / URL del Recurso</Label>
-                            <Input
-                                value={mediaForm.data.file_path}
-                                onChange={(e) =>
-                                    mediaForm.setData('file_path', e.target.value)
-                                }
-                                placeholder="https://youtube.com/... o nombre de archivo subido"
-                                className="h-12 rounded-xl border-2"
-                            />
-                        </div>
-                        <div className="flex items-center gap-3">
-                            <Switch
-                                checked={mediaForm.data.is_downloadable}
-                                onCheckedChange={(val) =>
-                                    mediaForm.setData('is_downloadable', val)
-                                }
-                            />
-                            <Label className="text-sm font-bold">Permitir descarga</Label>
-                        </div>
+                        {mediaForm.data.file_type === 'image' && (
+                            <div className="space-y-3">
+                                <Label className="font-bold">
+                                    Archivo de Imagen (JPG, PNG, WEBP, GIF)
+                                </Label>
+                                <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-brand-blue/30 bg-brand-blue/5 p-4">
+                                    <label className="flex cursor-pointer items-center gap-3 text-xs font-bold text-brand-navy">
+                                        <UploadCloud className="h-5 w-5 text-brand-blue" />
+                                        <span>
+                                            {mediaFile
+                                                ? mediaFile.name
+                                                : 'Seleccionar imagen desde tu equipo'}
+                                        </span>
+                                        <input
+                                            type="file"
+                                            accept="image/jpeg,image/png,image/webp,image/gif"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0] || null;
+                                                setMediaFile(f);
+                                                setMediaImagePreview(
+                                                    f ? URL.createObjectURL(f) : null,
+                                                );
+                                            }}
+                                        />
+                                    </label>
+                                    {mediaImagePreview && (
+                                        <div className="flex items-center gap-4">
+                                            <img
+                                                src={mediaImagePreview}
+                                                alt="Vista previa"
+                                                className="h-24 w-24 rounded-xl border object-cover"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => {
+                                                    setMediaFile(null);
+                                                    setMediaImagePreview(null);
+                                                }}
+                                                className="text-xs text-destructive"
+                                            >
+                                                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                                                Quitar
+                                            </Button>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
+                        {mediaForm.data.file_type === 'document' && (
+                            <div className="space-y-3">
+                                <Label className="font-bold">
+                                    Documento PDF (máx. 25 MB)
+                                </Label>
+                                <div className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-brand-blue/30 bg-brand-blue/5 p-4">
+                                    <label className="flex cursor-pointer items-center gap-3 text-xs font-bold text-brand-navy">
+                                        <UploadCloud className="h-5 w-5 text-brand-blue" />
+                                        <span>
+                                            {mediaFile
+                                                ? `${mediaFile.name} (${(mediaFile.size / (1024 * 1024)).toFixed(2)} MB)`
+                                                : 'Seleccionar archivo PDF desde tu equipo'}
+                                        </span>
+                                        <input
+                                            type="file"
+                                            accept=".pdf,application/pdf"
+                                            className="hidden"
+                                            onChange={(e) => {
+                                                const f = e.target.files?.[0] || null;
+                                                setMediaFile(f);
+                                            }}
+                                        />
+                                    </label>
+                                </div>
+                            </div>
+                        )}
+
+                        {mediaForm.data.file_type === 'link' && (
+                            <div className="grid gap-2">
+                                <Label className="font-bold">URL del Enlace Externo</Label>
+                                <Input
+                                    value={mediaForm.data.file_path}
+                                    onChange={(e) =>
+                                        mediaForm.setData('file_path', e.target.value)
+                                    }
+                                    placeholder="https://..."
+                                    className="h-12 rounded-xl border-2"
+                                />
+                            </div>
+                        )}
+
+                        {(mediaForm.data.file_type === 'image' ||
+                            mediaForm.data.file_type === 'document') && (
+                            <div className="flex items-center gap-3">
+                                <Switch
+                                    checked={mediaForm.data.is_downloadable}
+                                    onCheckedChange={(val) =>
+                                        mediaForm.setData('is_downloadable', val)
+                                    }
+                                />
+                                <Label className="text-sm font-bold">
+                                    Permitir descarga
+                                </Label>
+                            </div>
+                        )}
+
                         <DialogFooter className="pt-2">
                             <Button
                                 type="button"
                                 variant="ghost"
-                                onClick={() => setIsMediaModalOpen(false)}
+                                onClick={() => {
+                                    setIsMediaModalOpen(false);
+                                    resetMediaModalState();
+                                }}
                                 className="h-12 font-bold"
                             >
                                 Cancelar
@@ -2946,12 +3476,18 @@ handleChunkVideoUpload(f);
                                 type="submit"
                                 disabled={
                                     mediaForm.processing ||
+                                    mediaSubmitting ||
                                     chunkUploading ||
-                                    !mediaForm.data.file_path
+                                    ((mediaForm.data.file_type === 'image' ||
+                                        mediaForm.data.file_type === 'document') &&
+                                        !mediaFile) ||
+                                    ((mediaForm.data.file_type === 'video' ||
+                                        mediaForm.data.file_type === 'link') &&
+                                        !mediaForm.data.file_path)
                                 }
                                 className="h-12 rounded-xl bg-brand-blue px-10 font-black tracking-widest uppercase shadow-lg shadow-brand-blue/20"
                             >
-                                Agregar Recurso
+                                {mediaSubmitting ? 'Subiendo...' : 'Agregar Recurso'}
                             </Button>
                         </DialogFooter>
                     </form>
