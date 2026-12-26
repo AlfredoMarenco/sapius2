@@ -302,7 +302,7 @@ function SortableBuilderLessonItem({
                         isSelected ? 'text-white' : 'text-brand-navy/30',
                     )}
                 />
-                <span className="min-w-0 flex-1 truncate text-[11px] font-bold tracking-wide uppercase">
+                <span className="min-w-0 flex-1 break-words whitespace-normal text-[11px] leading-snug font-bold tracking-wide uppercase">
                     {lesson.title}
                 </span>
             </div>
@@ -1471,7 +1471,7 @@ return;
                 </header>
 
                 <div className="flex flex-1 overflow-hidden">
-                    <aside className="flex w-80 flex-col overflow-y-auto border-r bg-white">
+                    <aside className="flex w-80 shrink-0 flex-col overflow-y-auto border-r bg-white lg:w-[22rem] xl:w-96">
                         <div className="flex items-center justify-between border-b bg-gray-50/50 p-4">
                             <span className="text-[10px] font-black tracking-widest text-brand-navy/60 uppercase">
                                 Estructura del Curso
@@ -1659,58 +1659,68 @@ return;
                                                 >
                                                     {({ attributes, listeners }) => (
                                                         <>
-                                                            <div className="group/module flex w-full items-center pr-2">
-                                                                <button
-                                                                    type="button"
-                                                                    {...attributes}
-                                                                    {...listeners}
-                                                                    onClick={(e) => e.stopPropagation()}
-                                                                    onPointerDown={(e) => {
-                                                                        e.stopPropagation();
-                                                                        listeners?.onPointerDown?.(e);
-                                                                    }}
-                                                                    title="Arrastra para reordenar el módulo"
-                                                                    className="ml-2 shrink-0 cursor-grab rounded p-1 text-brand-navy/30 hover:bg-gray-100 hover:text-brand-blue active:cursor-grabbing"
-                                                                >
-                                                                    <GripVertical className="h-4 w-4" />
-                                                                </button>
-                                                                <AccordionTrigger className="flex-1 px-2 py-4 hover:bg-gray-50/50 hover:no-underline">
-                                                                    <div
-                                                                        className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                                                                        onClick={(e) => {
+                                                            <div className="group/module flex w-full flex-col">
+                                                                <div className="flex w-full items-center pr-2">
+                                                                    <button
+                                                                        type="button"
+                                                                        {...attributes}
+                                                                        {...listeners}
+                                                                        onClick={(e) => e.stopPropagation()}
+                                                                        onPointerDown={(e) => {
                                                                             e.stopPropagation();
-                                                                            handleSelectModule(module);
+                                                                            listeners?.onPointerDown?.(e);
                                                                         }}
+                                                                        title="Arrastra para reordenar el módulo"
+                                                                        className="ml-2 shrink-0 cursor-grab rounded p-1 text-brand-navy/30 hover:bg-gray-100 hover:text-brand-blue active:cursor-grabbing"
                                                                     >
-                                                                        {module.image ? (
-                                                                            <img
-                                                                                src={
-                                                                                    resolveModuleImageUrl(
-                                                                                        module.image,
-                                                                                    ) || ''
-                                                                                }
-                                                                                alt={module.title}
-                                                                                className="h-7 w-7 shrink-0 rounded-md object-cover"
-                                                                            />
-                                                                        ) : (
-                                                                            <Layout className="h-4 w-4 shrink-0 text-brand-navy/40" />
-                                                                        )}
-                                                                        <div className="min-w-0 flex-1">
-                                                                            <span className="block truncate text-xs font-black tracking-widest text-brand-navy uppercase">
-                                                                                {module.title}
-                                                                            </span>
-                                                                            {!module.is_active && (
-                                                                                <Badge
-                                                                                    variant="outline"
-                                                                                    className="mt-1 border-amber-300 bg-amber-50 px-1.5 py-0 text-[9px] font-bold text-amber-700"
-                                                                                >
-                                                                                    Inactivo
-                                                                                </Badge>
+                                                                        <GripVertical className="h-4 w-4" />
+                                                                    </button>
+                                                                    <AccordionTrigger className="min-w-0 flex-1 px-2 py-3.5 hover:bg-gray-50/50 hover:no-underline">
+                                                                        <div
+                                                                            className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                handleSelectModule(module);
+                                                                            }}
+                                                                        >
+                                                                            {module.image ? (
+                                                                                <img
+                                                                                    src={
+                                                                                        resolveModuleImageUrl(
+                                                                                            module.image,
+                                                                                        ) || ''
+                                                                                    }
+                                                                                    alt={module.title}
+                                                                                    className="h-7 w-7 shrink-0 rounded-md object-cover"
+                                                                                />
+                                                                            ) : (
+                                                                                <Layout className="h-4 w-4 shrink-0 text-brand-navy/40" />
                                                                             )}
+                                                                            <div className="min-w-0 flex-1">
+                                                                                <span className="block break-words whitespace-normal text-xs leading-snug font-black tracking-wide text-brand-navy uppercase">
+                                                                                    {module.title}
+                                                                                </span>
+                                                                                {!module.is_active && (
+                                                                                    <Badge
+                                                                                        variant="outline"
+                                                                                        className="mt-1 border-amber-300 bg-amber-50 px-1.5 py-0 text-[9px] font-bold text-amber-700"
+                                                                                    >
+                                                                                        Inactivo
+                                                                                    </Badge>
+                                                                                )}
+                                                                            </div>
                                                                         </div>
-                                                                    </div>
-                                                                </AccordionTrigger>
-                                                                <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover/module:opacity-100">
+                                                                    </AccordionTrigger>
+                                                                </div>
+                                                                <div
+                                                                    className={cn(
+                                                                        'items-center justify-end gap-1 border-t border-brand-navy/5 bg-slate-50/70 px-3 py-1.5',
+                                                                        selectedItem.type === 'module' &&
+                                                                            selectedItem.id === module.id
+                                                                            ? 'flex'
+                                                                            : 'hidden group-hover/module:flex',
+                                                                    )}
+                                                                >
                                                                     <Button
                                                                         variant="ghost"
                                                                         size="icon"
