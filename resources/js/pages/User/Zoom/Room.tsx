@@ -88,6 +88,8 @@ export default function ZoomRoom({
                             <Badge className="animate-pulse bg-red-600 text-white">
                                 <Radio className="mr-1 h-3 w-3" /> EN VIVO
                             </Badge>
+                        ) : zoomClass.status === 'cancelled' ? (
+                            <Badge variant="destructive">Cancelada</Badge>
                         ) : (
                             <Badge variant="secondary">
                                 {zoomClass.status === 'ended' ? 'Finalizada' : 'Programada'}
@@ -138,13 +140,27 @@ export default function ZoomRoom({
                                 <h3 className="text-lg font-bold text-neutral-900 dark:text-neutral-100">
                                     {zoomClass.is_joinable
                                         ? 'Clase en vivo lista dentro de Sapius'
-                                        : 'Clase finalizada o cancelada'}
+                                        : zoomClass.status === 'scheduled'
+                                          ? 'Clase programada próximamente'
+                                          : zoomClass.status === 'cancelled'
+                                            ? 'Clase cancelada'
+                                            : 'Clase finalizada'}
                                 </h3>
                                 <p className="mt-1 max-w-md text-xs text-neutral-500">
                                     {zoomClass.is_joinable
                                         ? 'Al hacer clic en el botón, la reunión de Zoom se abrirá aquí mismo sin salir de Sapius y aparecerás con tu nombre completo y correo oficial.'
-                                        : 'Esta sesión ya concluyó o fue cancelada por el instructor.'}
+                                        : zoomClass.status === 'scheduled'
+                                          ? 'La sala se habilitará 15 minutos antes del inicio de la clase.'
+                                          : zoomClass.status === 'cancelled'
+                                            ? 'Esta sesión fue cancelada por el instructor.'
+                                            : 'Esta sesión ya concluyó.'}
                                 </p>
+
+                                {zoomClass.is_joinable && !sdkConfigured && (
+                                    <div className="mt-4 max-w-md rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
+                                        La sala embebida de Zoom no está configurada en este momento (faltan credenciales del Meeting SDK). Contacta a soporte.
+                                    </div>
+                                )}
 
                                 {zoomClass.description && (
                                     <p className="mt-3 max-w-lg rounded-lg border bg-white p-3 text-xs text-neutral-600 shadow-xs dark:border-neutral-800 dark:bg-neutral-800 dark:text-neutral-300">
@@ -192,7 +208,7 @@ export default function ZoomRoom({
                                     className={
                                         isFullscreen
                                             ? 'h-full w-full flex-1 border-0'
-                                            : 'h-[78vh] min-h-[680px] w-full border-0'
+                                            : 'h-[75vh] min-h-[420px] w-full border-0 md:min-h-[640px]'
                                     }
                                     allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-read; clipboard-write"
                                     allowFullScreen

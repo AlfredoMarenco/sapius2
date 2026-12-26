@@ -1,4 +1,4 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     AlertCircle,
     CheckCircle2,
@@ -79,6 +79,7 @@ function orderTargetLabel(platform: string): string {
 }
 
 export default function DevicesIndex({ summary, orders = [], openpay }: DevicesPageProps) {
+    const { flash } = usePage<{ flash?: { success?: string; error?: string } }>().props;
     const [replaceTarget, setReplaceTarget] = useState<StudentDeviceItem | null>(null);
     const [isReplacing, setIsReplacing] = useState(false);
 
@@ -302,6 +303,16 @@ export default function DevicesIndex({ summary, orders = [], openpay }: DevicesP
             <Head title="Apps y Mis Dispositivos" />
 
             <div className="w-full space-y-6 p-6">
+                {flash?.success && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                        {flash.success}
+                    </div>
+                )}
+                {flash?.error && (
+                    <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                        {flash.error}
+                    </div>
+                )}
                 {/* Hero Header */}
                 <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#101E33] via-slate-900 to-indigo-950 p-6 text-white shadow-lg sm:p-8">
                     <div className="relative z-10 max-w-3xl space-y-2.5">
@@ -608,6 +619,8 @@ export default function DevicesIndex({ summary, orders = [], openpay }: DevicesP
                             <Label htmlFor="slot_card_number" className="text-xs">Número de tarjeta</Label>
                             <Input
                                 id="slot_card_number"
+                                inputMode="numeric"
+                                maxLength={19}
                                 value={cardNumber}
                                 onChange={(e) => setCardNumber(e.target.value)}
                                 placeholder="0000 0000 0000 0000"
@@ -644,9 +657,11 @@ export default function DevicesIndex({ summary, orders = [], openpay }: DevicesP
                                 <Label htmlFor="slot_card_cvv" className="text-xs">CVV</Label>
                                 <Input
                                     id="slot_card_cvv"
+                                    type="password"
+                                    inputMode="numeric"
                                     value={cardCvv}
                                     onChange={(e) => setCardCvv(e.target.value)}
-                                    placeholder="123"
+                                    placeholder="•••"
                                     maxLength={4}
                                     className="mt-1 font-mono"
                                     required

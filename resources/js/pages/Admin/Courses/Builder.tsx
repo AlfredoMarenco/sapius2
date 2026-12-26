@@ -998,6 +998,10 @@ return;
                 formData.append('total_chunks', String(totalChunks));
                 formData.append('identifier', identifier);
                 formData.append('filename', file.name);
+                formData.append('course_id', String(course.id));
+                if (activeNode?.id) {
+                    formData.append('lesson_id', String(activeNode.id));
+                }
 
                 const response = await axios.post(`${prefix}/media/upload-chunk`, formData, {
                     headers: { 'Content-Type': 'multipart/form-data' },

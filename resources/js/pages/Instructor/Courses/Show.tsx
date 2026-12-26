@@ -625,12 +625,18 @@ export default function Show({
     );
 }
 
-Show.layout = (page: React.ReactNode, { course }: any) => (
-    <AppLayout breadcrumbs={[
-        { title: 'Dashboard', href: '/instructor' },
-        { title: 'Mis Cursos', href: '/instructor/cursos' },
-        { title: course?.title || 'Curso', href: `/instructor/cursos/${course?.id}/view` }
-    ]}>
-        {page}
-    </AppLayout>
-);
+Show.layout = (page: React.ReactElement<{ course?: { id?: number; title?: string } }>) => {
+    const course = page.props?.course;
+
+    return (
+        <AppLayout
+            breadcrumbs={[
+                { title: 'Dashboard', href: '/instructor' },
+                { title: 'Mis Cursos', href: '/instructor/cursos' },
+                { title: course?.title || 'Curso', href: course?.id ? `/instructor/cursos/${course.id}/view` : '/instructor/cursos' },
+            ]}
+        >
+            {page}
+        </AppLayout>
+    );
+};

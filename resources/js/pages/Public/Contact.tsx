@@ -270,7 +270,7 @@ export default function Contact({ scheduledCourses, contactSettings }: ContactPr
                                 </div>
 
                                 <div className="mt-5 space-y-1.5 text-sm leading-relaxed text-[#101E33]/90">
-                                    <p>{displayPhone}</p>
+                                    <p className="font-semibold">Sapius Capacitación</p>
                                     <p>Visita nuestra fanpage y síguenos.</p>
                                 </div>
                             </div>
@@ -323,7 +323,7 @@ export default function Contact({ scheduledCourses, contactSettings }: ContactPr
                                 </div>
 
                                 <div className="mt-5 space-y-1.5 text-sm leading-relaxed text-[#101E33]/90">
-                                    <p>{displayPhone}</p>
+                                    <p className="font-semibold">@sapius.com.mx</p>
                                     <p>Visita nuestra cuenta y síguenos.</p>
                                 </div>
                             </div>

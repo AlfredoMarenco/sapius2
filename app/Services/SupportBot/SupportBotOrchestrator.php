@@ -40,7 +40,7 @@ class SupportBotOrchestrator
         }
 
         $context = $this->contextBuilder->build($student);
-        $articles = $this->knowledgeBase->searchRelevantArticles($message, 4);
+        $articles = $this->knowledgeBase->searchRelevantArticles($message, 2);
         $actions = $this->buildSuggestedActions($context, $articles);
         $articleRefs = $articles->map(fn (SupportKbArticle $a) => [
             'id' => $a->id,
@@ -49,7 +49,7 @@ class SupportBotOrchestrator
 
         $systemPrompt = $this->buildSystemPrompt($context, $articles);
         $history = $this->recentHistory($conversation);
-        $primary = (string) config('support_bot.primary_provider', 'gemini');
+        $primary = (string) config('support_bot.primary_provider', 'ollama');
 
         if ($primary === 'gemini') {
             $geminiReply = $this->callGemini($systemPrompt, $history, $message);
@@ -63,7 +63,7 @@ class SupportBotOrchestrator
             }
         }
 
-        if ($primary === 'ollama' || ($primary === 'gemini' && (bool) config('support_bot.ollama.enabled', true))) {
+        if ((bool) config('support_bot.ollama.enabled', true) && ($primary === 'ollama' || $primary === 'gemini')) {
             $ollamaReply = $this->callOllama($systemPrompt, $history, $message);
             if ($ollamaReply !== null) {
                 return [
@@ -89,21 +89,22 @@ class SupportBotOrchestrator
      */
     private function buildSystemPrompt(array $context, Collection $articles): string
     {
-        $contextText = $this->contextBuilder->toPromptText($context);
-        $kbText = $articles->map(fn (SupportKbArticle $a) => "### {$a->title}\n{$a->content}")->implode("\n\n");
+        $contextText = Str::limit($this->contextBuilder->toPromptText($context), 450, '');
+        $kbText = $articles
+            ->take(2)
+            ->map(fn (SupportKbArticle $a) => "### {$a->title}\n".Str::limit(trim((string) $a->content), 500, '...'))
+            ->implode("\n\n");
 
         return <<<PROMPT
-Eres el Asistente de Soporte Técnico y Administrativo de la plataforma Sapius.
-REGLAS ESTRICTAS:
-1. Responde ÚNICAMENTE dudas sobre el uso de la plataforma Sapius (accesos, app de escritorio Electron, cambio de MAC, strikes/bloqueo, expediente, cursos, clases Zoom, envíos de material, facturación SAT CFDI 4.0, pagos y certificados).
-2. ESTÁ PROHIBIDO responder preguntas académicas, médicas, de nutrición, resolver reactivos de simuladores/exámenes o explicar temas de estudio. Si el alumno pregunta algo académico, recházalo cortésmente.
-3. No inventes políticas, fechas ni acciones. Usa solo el contexto del alumno y la base de conocimiento proporcionada.
-4. Responde en español, de forma clara, amable y concisa (máximo 180 palabras). Si el caso requiere intervención manual (aprobar MAC, desbloquear cuenta, validar pago), indícale que puede crear un ticket de soporte desde el botón inferior.
+Eres el Asistente de Soporte de Sapius (español, máx. 120 palabras).
+- Solo responde dudas de plataforma (accesos, web/app, MAC, strikes, expediente, cursos, Zoom, envíos, pagos, certificados).
+- Prohibido responder preguntas académicas/médicas o resolver reactivos.
+- Usa solo estos datos; para acciones manuales indica crear un ticket.
 
-ESTADO ACTUAL DEL ALUMNO (SOLO LECTURA):
+ALUMNO:
 {$contextText}
 
-BASE DE CONOCIMIENTO SAPIUS:
+KB:
 {$kbText}
 PROMPT;
     }
@@ -113,17 +114,19 @@ PROMPT;
      */
     private function recentHistory(SupportConversation $conversation): array
     {
-        $limit = max(2, (int) config('support_bot.max_history_messages', 8));
+        $limit = min(4, max(2, (int) config('support_bot.max_history_messages', 4)));
 
         return SupportMessage::query()
             ->where('conversation_id', $conversation->id)
+            ->where('provider', '!=', 'guardrail')
             ->latest('id')
             ->take($limit)
             ->get()
+            ->filter(fn (SupportMessage $msg) => ! (bool) data_get($msg->metadata, 'blocked_by_guardrail', false))
             ->reverse()
             ->map(fn (SupportMessage $msg) => [
                 'role' => $msg->sender_type === 'student' ? 'user' : 'assistant',
-                'content' => (string) $msg->content,
+                'content' => Str::limit((string) $msg->content, 300, '...'),
             ])
             ->values()
             ->all();
@@ -157,7 +160,8 @@ PROMPT;
 
         try {
             $response = Http::timeout($timeout)
-                ->post("{$baseUrl}/models/{$model}:generateContent?key={$apiKey}", [
+                ->withHeaders(['x-goog-api-key' => $apiKey])
+                ->post("{$baseUrl}/models/{$model}:generateContent", [
                     'systemInstruction' => [
                         'parts' => [['text' => $systemPrompt]],
                     ],
@@ -165,6 +169,9 @@ PROMPT;
                     'generationConfig' => [
                         'temperature' => 0.2,
                         'maxOutputTokens' => 450,
+                        'thinkingConfig' => [
+                            'thinkingBudget' => 0,
+                        ],
                     ],
                 ]);
 
@@ -220,9 +227,9 @@ PROMPT;
                     'messages' => $messages,
                     'stream' => false,
                     'options' => [
-                        'temperature' => 0.15,
-                        'num_ctx' => 2048,
-                        'num_predict' => 260,
+                        'temperature' => 0.2,
+                        'num_ctx' => 1536,
+                        'num_predict' => 180,
                     ],
                 ]);
 

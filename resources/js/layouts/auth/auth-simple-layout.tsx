@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, ShieldCheck, Sparkles, GraduationCap, ArrowLeft } from 'lucide-react';
 import { SapiusWordmark, SapiusIsotype } from '@/components/public/SapiusLogo';
@@ -11,6 +11,8 @@ export default function AuthSimpleLayout({
     title,
     description,
 }: AuthLayoutProps) {
+    const pageProps = usePage<{ publicSiteContact?: { whatsapp_phone?: string } }>().props;
+    const whatsappPhone = (pageProps?.publicSiteContact?.whatsapp_phone || '529992988744').replace(/\D+/g, '') || '529992988744';
     return (
         <div
             style={{ colorScheme: 'light' }}
@@ -139,7 +141,7 @@ export default function AuthSimpleLayout({
                     <p className="text-xs text-slate-400">
                         ¿Necesitas asistencia técnica con tu cuenta?{' '}
                         <a
-                            href="https://wa.me/5212211904705"
+                            href={`https://wa.me/${whatsappPhone}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-[#FF6B52] font-semibold hover:underline"

@@ -22,13 +22,15 @@ const UNSAFE_TAGS = new Set([
     'textarea',
     'select',
     'base',
+    'svg',
+    'math',
 ]);
 
 function decodeBasicEntities(input: string): string {
     return input
         .replace(/<br\s*\/?>/gi, ' ')
         .replace(/<\/?p[^>]*>/gi, ' ')
-        .replace(/<[^>]+>/g, '')
+        .replace(/<\/?(?:p|br|span|div|strong|em|b|i|u|sub|sup|font)\b[^>]*>/gi, '')
         .replace(/&nbsp;/gi, ' ')
         .replace(/&lt;/gi, '<')
         .replace(/&gt;/gi, '>')
@@ -93,7 +95,7 @@ function sanitizeHtml(rawHtml: string): string {
                         }
 
                         if (
-                            (attrName === 'href' || attrName === 'src') &&
+                            (attrName === 'href' || attrName === 'src' || attrName === 'xlink:href') &&
                             !isSafeUrl(attr.value, tagName === 'img' && attrName === 'src')
                         ) {
                             child.removeAttribute(attr.name);
@@ -167,10 +169,14 @@ return '';
                 strict: false,
             });
         } catch {
-            rendered = `<code>${token.expr}</code>`;
+            const escaped = token.expr
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            rendered = `<code>${escaped}</code>`;
         }
 
-        safeHtml = safeHtml.replace(token.placeholder, rendered);
+        safeHtml = safeHtml.replace(token.placeholder, () => rendered);
     }
 
     return safeHtml;

@@ -132,6 +132,7 @@ class ScheduledCourseController extends Controller
         $schedules = $query->orderBy('id', 'desc')->paginate(15)->withQueryString()->through(function ($s) use ($now, $installmentService) {
             $isExpired = $s->fecha_fin ? $s->fecha_fin->lt($now) : false;
             $msiConfig = $s->relationLoaded('msiConfig') ? $s->msiConfig : null;
+            $settingModel = $s->relationLoaded('setting') ? $s->getRelation('setting') : null;
             $resolvedSetting = $s->resolvedSetting();
 
             return [
@@ -155,7 +156,7 @@ class ScheduledCourseController extends Controller
                 'msi_allow_with_coupons' => (bool) ($msiConfig?->allow_with_coupons ?? true),
                 'modality' => $resolvedSetting['modality'],
                 'is_in_review' => $resolvedSetting['is_in_review'],
-                'cohort_in_review' => (bool) ($s->setting?->is_in_review ?? false),
+                'cohort_in_review' => (bool) ($settingModel?->is_in_review ?? false),
                 'course_in_review' => (bool) ($s->course?->isInReview() ?? false),
                 'is_asynchronous' => $resolvedSetting['is_asynchronous'],
                 'has_zoom_advisories' => $resolvedSetting['has_zoom_advisories'],
@@ -163,8 +164,8 @@ class ScheduledCourseController extends Controller
                 'shipping_payment_mode' => $resolvedSetting['shipping_payment_mode'],
                 'shipping_max_covered_amount' => $resolvedSetting['shipping_max_covered_amount'],
                 'physical_material_notes' => $resolvedSetting['physical_material_notes'],
-                'default_package_preset_id' => $s->setting?->default_package_preset_id,
-                'allowed_delivery_modes' => $s->setting?->allowed_delivery_modes ?? 'both',
+                'default_package_preset_id' => $settingModel?->default_package_preset_id,
+                'allowed_delivery_modes' => $settingModel?->allowed_delivery_modes ?? 'both',
                 'delivery_rounds' => Schema::hasTable('cohort_delivery_rounds')
                     ? $s->deliveryRounds()->where('is_active', true)->get()->values()
                     : [],
@@ -228,7 +229,6 @@ class ScheduledCourseController extends Controller
             'price' => 'required|numeric|min:0',
             'internal_id' => 'nullable|string|max:255',
             'is_active' => 'nullable|boolean',
-            'is_active' => 'boolean',
             'guia_file' => 'nullable|file|mimes:pdf|max:51200',
             'msi_enabled' => 'nullable|boolean',
             'msi_months' => 'nullable|array',

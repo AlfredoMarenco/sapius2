@@ -15,7 +15,7 @@ class DefaultSupportKnowledgeBase
                 'category' => 'acceso_electron',
                 'title' => 'Aplicación de Escritorio Sapius (Detector Electron) y acceso desde celular',
                 'keywords' => 'electron, aplicacion escritorio, celular, tablet, movil, descargar app, windows, mac, computadora, restrict.mobile',
-                'content' => "Por seguridad académica, los **cursos, lecciones, PDFs interactivos, simuladores/exámenes y clases en vivo** solo pueden abrirse desde una computadora (Windows o Mac) usando la aplicación oficial de escritorio Sapius.\n\nDesde tu celular o tablet sí puedes entrar a tu panel general, revisar tu **calendario**, consultar **envíos**, emitir **facturas SAT** o enviar mensajes de **soporte**.",
+                'content' => "Puedes acceder a tus **cursos, lecciones, PDFs interactivos, simuladores/exámenes y clases en vivo** tanto desde un navegador de **escritorio** (Windows o Mac) como desde las aplicaciones oficiales de Sapius.\n\nEn cada plataforma se aplican las medidas de seguridad académica correspondientes para proteger los contenidos. Desde tu celular o tablet también puedes consultar tu panel general, **calendario**, **envíos** y mensajes de **soporte**.",
                 'action_label' => 'Ir a Cursos Activos',
                 'action_url' => '/alumno',
                 'position' => 1,

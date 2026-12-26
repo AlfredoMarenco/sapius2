@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Clock, Eye, AlertTriangle, CheckCircle2, Layers, Lock } from 'lucide-react';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
+import { toast } from 'sonner';
 import MathHtml from '@/components/MathHtml';
 
 interface TakeProps {
@@ -64,6 +65,10 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
     const answersRef = useRef<Record<number, number>>(answers);
     const isSubmittingRef = useRef(false);
     const lastEventAtRef = useRef(0);
+    const deadlineMsRef = useRef<number | null>(
+        hasTimeLimit ? Date.now() + Math.max(0, Math.floor(Number(initialTimeLeft))) * 1000 : null,
+    );
+    const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
     useEffect(() => {
         answersRef.current = answers;
@@ -134,26 +139,40 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
             value: answersRef.current[parseInt(qId, 10)],
         }));
 
-        router.post(`/alumno/exams/${exam.id}/finish`, {
-            answers: formattedAnswers,
-        });
+        router.post(
+            `/alumno/exams/${exam.id}/finish`,
+            {
+                answers: formattedAnswers,
+            },
+            {
+                onError: () => {
+                    isSubmittingRef.current = false;
+                    toast.error('No se pudo enviar el examen. Revisa tu conexión e intenta de nuevo.');
+                },
+                onCancel: () => {
+                    isSubmittingRef.current = false;
+                },
+            },
+        );
     }, [exam.id]);
 
-    // Temporizador: solo corre si timeLeft !== null
+    // Temporizador anclado a deadlineMs real (evita desfase si el navegador pausa intervalos)
     useEffect(() => {
-        if (!hasTimeLimit || timeLeft === null) return;
+        if (!hasTimeLimit || deadlineMsRef.current === null) return;
 
-        if (timeLeft <= 0) {
-            submitExam();
-            return;
-        }
+        const tick = () => {
+            const remaining = Math.max(0, Math.ceil(((deadlineMsRef.current ?? Date.now()) - Date.now()) / 1000));
+            setTimeLeft(remaining);
+            if (remaining <= 0) {
+                submitExam();
+            }
+        };
 
-        const timerId = setInterval(() => {
-            setTimeLeft((prev) => (prev !== null ? Math.max(0, prev - 1) : null));
-        }, 1000);
+        tick();
+        const timerId = setInterval(tick, 1000);
 
         return () => clearInterval(timerId);
-    }, [hasTimeLimit, timeLeft, submitExam]);
+    }, [hasTimeLimit, submitExam]);
 
     // Auto-save en pagehide y registro de visibilitychange + window.blur en /events
     useEffect(() => {
@@ -234,20 +253,41 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
     };
 
     const handleSelectAnswer = (questionId: number, answerId: number) => {
-        const updatedAnswers = { ...answers, [questionId]: answerId };
+        const updatedAnswers = { ...answersRef.current, [questionId]: answerId };
+        answersRef.current = updatedAnswers;
         setAnswers(updatedAnswers);
 
+        const snapshot = Object.keys(updatedAnswers).map((qId) => ({
+            name: parseInt(qId, 10),
+            value: updatedAnswers[parseInt(qId, 10)],
+        }));
+
         const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
-        fetch(`/alumno/exams/${exam.id}/save-answer`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': csrfToken,
-            },
-            body: JSON.stringify({
-                answers: [{ name: questionId, value: answerId }],
-            }),
-        }).catch((err) => console.error('Error auto-saving', err));
+        saveQueueRef.current = saveQueueRef.current.then(async () => {
+            try {
+                const res = await fetch(`/alumno/exams/${exam.id}/save-answer`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken,
+                    },
+                    body: JSON.stringify({ answers: snapshot }),
+                });
+
+                if (!res.ok) {
+                    const data = await res.json().catch(() => null);
+                    if (res.status === 422 && data?.expired) {
+                        toast.error(data.message || 'El tiempo límite de tu examen ha expirado.');
+                        submitExam();
+                    } else if (res.status >= 400) {
+                        toast.error(data?.message || 'No se pudo guardar una respuesta. Verifica tu conexión.');
+                    }
+                }
+            } catch {
+                toast.error('Error de conexión al guardar tu respuesta.');
+            }
+        });
     };
 
     const currentGroup = questionGroups[currentGroupIndex];

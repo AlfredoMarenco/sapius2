@@ -18,46 +18,54 @@ trait SanitizesRichHtml
 
         // Remove unsafe paired container elements and their inner contents
         $clean = (string) preg_replace(
-            '/<\s*(script|iframe|object|embed|applet|form|style)\b[^>]*>.*?<\s*\/\s*\1\s*>/is',
+            '/<\s*(script|iframe|object|embed|applet|form|style|svg|math)\b[^>]*>.*?<\s*\/\s*\1\s*>/is',
             '',
             $clean
         );
 
         // Remove any remaining unsafe standalone or unclosed tags
         $clean = (string) preg_replace(
-            '/<\s*\/?\s*(script|iframe|object|embed|applet|form|meta|link|base|style)\b[^>]*>/is',
+            '/<\s*\/?\s*(script|iframe|object|embed|applet|form|meta|link|base|style|svg|math)\b[^>]*>/is',
             '',
             $clean
         );
 
-        // Remove inline event handlers (onClick, onError, etc.) and iframe srcdoc
+        // Remove inline event handlers (onClick, onError, etc.) and iframe srcdoc (even separated by '/')
         $clean = (string) preg_replace(
-            '/\s+(?:on[a-z]+|srcdoc)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/is',
+            '/[\s\/]+(?:on[a-z]+|srcdoc)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/is',
             '',
             $clean
         );
 
-        // Strip javascript:, vbscript:, and data: URIs on href/xlink:href
-        $clean = (string) preg_replace(
-            '/(href|xlink:href)\s*=\s*(["\'])\s*(?:javascript|vbscript|data)\s*:[^"\']*\2/is',
-            '$1="#"',
-            $clean
-        );
-        $clean = (string) preg_replace(
-            '/(href|xlink:href)\s*=\s*(?:javascript|vbscript|data)\s*:[^\s>]+/is',
-            '$1="#"',
-            $clean
-        );
+        // Decode HTML entities before checking dangerous URI schemes on href/xlink:href/src
+        $clean = (string) preg_replace_callback(
+            '/\b(href|xlink:href|src)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s>]+))/is',
+            function (array $m): string {
+                $attr = strtolower($m[1]);
+                $val = $m[2] !== '' ? $m[2] : ($m[3] !== '' ? $m[3] : ($m[4] ?? ''));
+                $decoded = trim(html_entity_decode($val, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $normalized = preg_replace('/[\x00-\x20]+/', '', strtolower($decoded)) ?? '';
 
-        // Strip javascript:, vbscript:, and non-raster-image data: URIs on src
-        $clean = (string) preg_replace(
-            '/src\s*=\s*(["\'])\s*(?:javascript|vbscript|data(?!:image\/(?:png|jpeg|jpg|gif|webp);base64,))\s*:[^"\']*\1/is',
-            'src="#"',
-            $clean
-        );
-        $clean = (string) preg_replace(
-            '/src\s*=\s*(?:javascript|vbscript|data(?!:image\/(?:png|jpeg|jpg|gif|webp);base64,))\s*:[^\s>]+/is',
-            'src="#"',
+                if ($attr === 'src') {
+                    if (
+                        str_starts_with($normalized, 'javascript:')
+                        || str_starts_with($normalized, 'vbscript:')
+                        || (str_starts_with($normalized, 'data:') && ! preg_match('/^data:image\/(?:png|jpeg|jpg|gif|webp);base64,/i', $decoded))
+                    ) {
+                        return 'src="#"';
+                    }
+                } else {
+                    if (
+                        str_starts_with($normalized, 'javascript:')
+                        || str_starts_with($normalized, 'vbscript:')
+                        || str_starts_with($normalized, 'data:')
+                    ) {
+                        return "{$attr}=\"#\"";
+                    }
+                }
+
+                return $m[0];
+            },
             $clean
         );
 

@@ -22,6 +22,7 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { GuidedTour } from '@/components/GuidedTour';
 import MathHtml from '@/components/MathHtml';
 
 interface LessonItem {
@@ -133,8 +134,28 @@ export default function Detail({
                     </Button>
 
                     <div className="flex flex-wrap items-center gap-2">
+                        <GuidedTour
+                            storageKey="sapius_tour_course_detail"
+                            variant="outline"
+                            steps={[
+                                {
+                                    selector: '[data-tour="course-banner"]',
+                                    title: 'Tu progreso en el programa',
+                                    description: 'Consulta la información general, fechas y tu porcentaje global de avance.',
+                                },
+                                {
+                                    selector: '[data-tour="course-tracking"]',
+                                    title: 'Seguimiento rápido',
+                                    description: 'Accede directamente a tu progreso por módulo, entrega de tareas y tabla de calificaciones.',
+                                },
+                                {
+                                    title: 'Módulos y lecciones',
+                                    description: 'Despliega cada módulo para entrar a tus videos, materiales PDF, tareas, clases en vivo y simuladores.',
+                                },
+                            ]}
+                        />
                         {!is_guia && (
-                            <>
+                            <div className="flex flex-wrap items-center gap-2" data-tour="course-tracking">
                                 <Button asChild variant="outline" size="sm">
                                     <Link href={`/alumno/curso/progress/${scheduled.id}`}>
                                         <BarChart3 className="w-4 h-4 mr-1.5 text-indigo-600" /> Mi Progreso
@@ -150,13 +171,13 @@ export default function Detail({
                                         <FileSpreadsheet className="w-4 h-4 mr-1.5 text-amber-600" /> Calificaciones
                                     </Link>
                                 </Button>
-                            </>
+                            </div>
                         )}
                     </div>
                 </div>
 
                 {/* Course Header Banner */}
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 p-8 text-white shadow-xl">
+                <div data-tour="course-banner" className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 p-8 text-white shadow-xl">
                     <div className="relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
                         <div className="lg:col-span-2 space-y-4">
                             <div className="flex flex-wrap items-center gap-2">

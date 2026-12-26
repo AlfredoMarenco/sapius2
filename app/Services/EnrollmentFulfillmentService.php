@@ -67,6 +67,18 @@ class EnrollmentFulfillmentService
                 return $enrollment;
             }
 
+            // Do not overwrite an existing pending enrollment that already holds a distinct payment reference.
+            if (
+                $enrollment
+                && $enrollment->aceptado !== 'si'
+                && is_string($enrollment->referencia)
+                && trim($enrollment->referencia) !== ''
+            ) {
+                Log::warning("Intento de sobrescribir referencia pagada en inscripción {$enrollment->id}. Referencia actual: {$enrollment->referencia}, nueva ignorada: {$referencia}");
+
+                return $enrollment;
+            }
+
             // Never downgrade an already accepted enrollment back to 'no'.
             if ($enrollment && $enrollment->aceptado === 'si') {
                 app(MaterialDeliveryProvisionService::class)->provisionForEnrollment($enrollment);
@@ -126,7 +138,7 @@ class EnrollmentFulfillmentService
             DB::afterCommit(function () use ($user, $datosTarjeta, $enrollment): void {
                 try {
                     Mail::to($user->email)
-                        ->cc(config('mail.to_support', 'atencion@sapius.com.mx'))
+                        ->cc(config('mail.to_support') ?: 'atencion@sapius.com.mx')
                         ->send(new TarjetaEmail($datosTarjeta));
                 } catch (\Throwable $e) {
                     Log::error("Error al enviar TarjetaEmail para inscripción {$enrollment->id}: ".$e->getMessage());

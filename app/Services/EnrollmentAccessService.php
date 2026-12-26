@@ -23,8 +23,8 @@ class EnrollmentAccessService
             ->where('aceptado', 'si')
             ->first();
 
-        if (! $enrollment) {
-            abort(403, 'No cuentas con una inscripción activa y aprobada en este curso.');
+        if (! $enrollment || ! $this->isScheduledCourseAccessible($enrollment->scheduledCourse)) {
+            abort(403, 'No cuentas con una inscripción activa y vigente en este curso.');
         }
 
         return $enrollment;
@@ -39,15 +39,16 @@ class EnrollmentAccessService
 
         if ($preferredCohortId) {
             $preferred = (clone $query)->where('curso_programado_id', $preferredCohortId)->first();
-            if ($preferred) {
+            if ($preferred && $this->isScheduledCourseAccessible($preferred->scheduledCourse)) {
                 return $preferred;
             }
         }
 
-        $enrollment = $query->orderByDesc('id')->first();
+        $enrollment = $query->orderByDesc('id')->get()
+            ->first(fn (Enrollment $e) => $this->isScheduledCourseAccessible($e->scheduledCourse));
 
         if (! $enrollment) {
-            abort(403, 'No cuentas con una inscripción activa en este curso.');
+            abort(403, 'No cuentas con una inscripción activa y vigente en este curso.');
         }
 
         return $enrollment;
@@ -104,8 +105,13 @@ class EnrollmentAccessService
                 ->first();
         }
 
-        if (! $enrollment || ! $enrollment->scheduledCourse || (int) $enrollment->scheduledCourse->curso_id !== (int) $quiz->curso_id) {
-            abort(403, 'No tienes autorización para presentar esta evaluación.');
+        if (
+            ! $enrollment
+            || ! $enrollment->scheduledCourse
+            || (int) $enrollment->scheduledCourse->curso_id !== (int) $quiz->curso_id
+            || ! $this->isScheduledCourseAccessible($enrollment->scheduledCourse)
+        ) {
+            abort(403, 'No tienes autorización o tu cohorte no se encuentra vigente para presentar esta evaluación.');
         }
 
         return [
@@ -163,8 +169,11 @@ class EnrollmentAccessService
         $items = collect($contenidoRecord->contenido);
         $item = $items->firstWhere('id', $lessonOrModuleId);
 
-        if (! $item && $parentModuleId) {
-            $item = $items->firstWhere('id', $parentModuleId);
+        if ((! $item || (empty($item['fecha_inicial']) && empty($item['fecha_final']))) && $parentModuleId) {
+            $parentItem = $items->firstWhere('id', $parentModuleId);
+            if ($parentItem) {
+                $item = $parentItem;
+            }
         }
 
         $opensAt = null;
@@ -189,6 +198,8 @@ class EnrollmentAccessService
             $isAvailable = true;
         } elseif ($activeUnlock && (! $activeUnlock->until_date || $now->lte(Carbon::parse($activeUnlock->until_date)))) {
             $isAvailable = true;
+        } elseif (! $opensAt && ! $closesAt) {
+            $isAvailable = true;
         } elseif ($opensAt && $closesAt) {
             $isAvailable = $now->gte($opensAt) && $now->lte($closesAt);
         } elseif ($opensAt && ! $closesAt) {
@@ -206,6 +217,37 @@ class EnrollmentAccessService
             'closes_at' => $closesAt,
             'order' => $order !== null ? (int) $order : null,
         ];
+    }
+
+    protected function isScheduledCourseAccessible($scheduled): bool
+    {
+        if (! $scheduled) {
+            return false;
+        }
+
+        if ($scheduled->activo !== 'si') {
+            return false;
+        }
+
+        $course = $scheduled->relationLoaded('course') ? $scheduled->getRelation('course') : $scheduled->course;
+        if ($course && $course->activo !== 'si') {
+            return false;
+        }
+
+        if (method_exists($scheduled, 'isInReview') && $scheduled->isInReview()) {
+            return true;
+        }
+
+        $now = now();
+        if ($scheduled->fecha_inicio && $now->lt(Carbon::parse($scheduled->fecha_inicio)->startOfDay())) {
+            return false;
+        }
+
+        if ($scheduled->fecha_fin && $now->gt(Carbon::parse($scheduled->fecha_fin)->endOfDay())) {
+            return false;
+        }
+
+        return true;
     }
 
     protected function parseDateTime(?string $dateStr, ?string $timeStr, bool $isEnd): ?Carbon

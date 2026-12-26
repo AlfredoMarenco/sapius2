@@ -263,10 +263,40 @@ class UserPermanentDeletionService
                 'user_strike_histories',
                 'social_facebook_accounts',
                 'user_fiscal_profiles',
+                'material_shipments',
+                'student_shipping_addresses',
+                'user_devices',
+                'user_platform_licenses',
+                'device_slot_orders',
             ] as $table) {
                 if (Schema::hasTable($table)) {
                     DB::table($table)->where('user_id', $userId)->delete();
                 }
+            }
+
+            if (Schema::hasTable('support_conversations')) {
+                $conversationIds = DB::table('support_conversations')
+                    ->where('user_id', $userId)
+                    ->pluck('id')
+                    ->all();
+                if ($conversationIds !== [] && Schema::hasTable('support_messages')) {
+                    DB::table('support_messages')->whereIn('conversation_id', $conversationIds)->delete();
+                }
+                DB::table('support_conversations')->where('user_id', $userId)->delete();
+            }
+
+            if (Schema::hasTable('support_tickets')) {
+                $ticketIds = DB::table('support_tickets')
+                    ->where('user_id', $userId)
+                    ->pluck('id')
+                    ->all();
+                if ($ticketIds !== [] && Schema::hasTable('support_ticket_replies')) {
+                    DB::table('support_ticket_replies')->whereIn('ticket_id', $ticketIds)->delete();
+                }
+                if (Schema::hasTable('support_ticket_replies')) {
+                    DB::table('support_ticket_replies')->where('user_id', $userId)->delete();
+                }
+                DB::table('support_tickets')->where('user_id', $userId)->delete();
             }
 
             if (Schema::hasTable('sat_invoices')) {
@@ -329,6 +359,11 @@ class UserPermanentDeletionService
         });
 
         $filesDeleted = $this->deleteUserFiles($filesToDelete);
+
+        $constanciaPath = storage_path("app/fiscal/constancias/constancia-user-{$userId}.pdf");
+        if (is_file($constanciaPath) && @unlink($constanciaPath)) {
+            $filesDeleted++;
+        }
 
         $emailSent = false;
         if ($sendConfirmationEmail && $snapshot['email'] !== '' && filter_var($snapshot['email'], FILTER_VALIDATE_EMAIL)) {
@@ -432,7 +467,9 @@ class UserPermanentDeletionService
                 return DB::table('certificates')->where('user_id', $userId)->count();
             }
 
-            $sqlitePath = database_path('certificates.sqlite');
+            $sqlitePath = method_exists(Certificate::class, 'sqlitePath')
+                ? Certificate::sqlitePath()
+                : storage_path('app/certificates.sqlite');
             if (is_file($sqlitePath) && Schema::connection('certificates_sqlite')->hasTable('certificates')) {
                 return DB::connection('certificates_sqlite')->table('certificates')->where('user_id', $userId)->count();
             }
@@ -450,7 +487,9 @@ class UserPermanentDeletionService
                 DB::table('certificates')->where('user_id', $userId)->delete();
             }
 
-            $sqlitePath = database_path('certificates.sqlite');
+            $sqlitePath = method_exists(Certificate::class, 'sqlitePath')
+                ? Certificate::sqlitePath()
+                : storage_path('app/certificates.sqlite');
             if (is_file($sqlitePath) && Schema::connection('certificates_sqlite')->hasTable('certificates')) {
                 DB::connection('certificates_sqlite')->table('certificates')->where('user_id', $userId)->delete();
             }

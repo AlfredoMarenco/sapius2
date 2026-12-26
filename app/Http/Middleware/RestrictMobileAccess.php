@@ -16,8 +16,13 @@ class RestrictMobileAccess
         $rawUserAgent = (string) $request->header('User-Agent', '');
         $userAgent = strtolower($rawUserAgent);
 
-        // Permitir siempre la aplicación de escritorio Electron
-        if (str_contains($userAgent, 'electron') || $request->headers->has('X-Sapius-MAC')) {
+        // Permitir la aplicación de escritorio Electron (sin confiar en X-Sapius-MAC no validado ni móviles)
+        if (
+            str_contains($userAgent, 'electron')
+            && ! str_contains($userAgent, 'android')
+            && ! str_contains($userAgent, 'iphone')
+            && ! str_contains($userAgent, 'ipad')
+        ) {
             return $next($request);
         }
 

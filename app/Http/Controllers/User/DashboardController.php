@@ -59,7 +59,7 @@ class DashboardController extends Controller
 
                 $q->where(function ($qEnd) use ($now) {
                     $qEnd->whereNull('fecha_fin')
-                        ->orWhere('fecha_fin', '>=', $now);
+                        ->orWhere('fecha_fin', '>=', $now->copy()->startOfDay());
                 });
             })
             ->get();

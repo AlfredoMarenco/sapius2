@@ -44,10 +44,12 @@ deploy_app() {
 
     if [ "$IS_V2" = "true" ]; then
         for dir in public files images documentos uploads tareas config prides slider-index teachers; do
-            if [ -d "/home/wwsapi/SapiusProduction/storage/app/$dir" ]; then
-                rm -rf "$APP_DIR/storage/app/$dir"
-                ln -sfn "/home/wwsapi/SapiusProduction/storage/app/$dir" "$APP_DIR/storage/app/$dir"
+            mkdir -p "/home/wwsapi/SapiusProduction/storage/app/$dir"
+            if [ -d "$APP_DIR/storage/app/$dir" ] && [ ! -L "$APP_DIR/storage/app/$dir" ]; then
+                cp -rn "$APP_DIR/storage/app/$dir/." "/home/wwsapi/SapiusProduction/storage/app/$dir/" 2>/dev/null || true
             fi
+            rm -rf "$APP_DIR/storage/app/$dir"
+            ln -sfn "/home/wwsapi/SapiusProduction/storage/app/$dir" "$APP_DIR/storage/app/$dir"
         done
         ln -sfn /home/wwsapi/SapiusProduction/storage/app/public "$APP_DIR/public/storage"
         mkdir -p "$APP_DIR/public/updates"

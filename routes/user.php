@@ -39,6 +39,10 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
     Route::get('/check-status', [DashboardController::class, 'checkStatus'])->name('alumno.check-status');
     Route::post('/exams/{exam_id}/finish-imprevisto', [ExamController::class, 'finalizarImprevisto'])->name('alumno.exam.finish-imprevisto');
 
+    // Support (disponible incluso en cuenta bloqueada para leer respuestas de soporte)
+    Route::get('/soporte', [SupportController::class, 'index'])->name('alumno.soporte');
+    Route::post('/soporte', [SupportController::class, 'send'])->name('alumno.soporte-enviar');
+
     // Chatbot de Soporte y Tickets (disponible incluso en cuenta bloqueada)
     Route::get('/soporte/bot/state', [SupportChatbotController::class, 'state'])
         ->middleware('throttle:60,1')
@@ -77,11 +81,13 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
         Route::get('/inscripcion/{curso_id}', [CatalogController::class, 'inscripcion'])->name('inscripcion.form');
 
         // Checkout & Payment
-        Route::get('/checkout/{curso_id?}', [CheckoutController::class, 'createCheckout'])->name('alumno.checkout');
+        Route::get('/checkout/callback', [CheckoutController::class, 'callback'])->name('checkout.payout.callback');
+        Route::get('/checkout/{curso_id?}', [CheckoutController::class, 'createCheckout'])
+            ->whereNumber('curso_id')
+            ->name('alumno.checkout');
         Route::post('/payout', [CheckoutController::class, 'processPay'])
             ->middleware('throttle:10,1')
             ->name('checkout.processPayout');
-        Route::get('/checkout/callback', [CheckoutController::class, 'callback'])->name('checkout.payout.callback');
         Route::get('/payout/approved/{id}', [CheckoutController::class, 'chargeApproved'])->name('checkout.payout.approved');
         Route::get('/errorPayment', [CheckoutController::class, 'errorPayment'])->name('errors.payment');
         Route::post('/inscribir/{curso_id}', [CheckoutController::class, 'processPay'])
@@ -99,16 +105,18 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
         Route::get('/certificados', [CertificateController::class, 'index'])->name('alumno.certificados');
         Route::get('/certificados/{id}/descargar', [CertificateController::class, 'download'])->name('alumno.certificados.download');
 
-        // Facturación SAT (CFDI 4.0)
-        Route::get('/facturacion', [BillingController::class, 'index'])->name('alumno.facturacion.index');
-        Route::post('/facturacion/emitir', [BillingController::class, 'stamp'])->name('alumno.facturacion.stamp');
-        Route::get('/facturacion/{invoice}/pdf', [BillingController::class, 'downloadPdf'])->name('alumno.facturacion.pdf');
-        Route::get('/facturacion/{invoice}/xml', [BillingController::class, 'downloadXml'])->name('alumno.facturacion.xml');
-        Route::post('/facturacion/{invoice}/email', [BillingController::class, 'sendEmail'])->name('alumno.facturacion.email');
-
-        // Support
-        Route::get('/soporte', [SupportController::class, 'index'])->name('alumno.soporte');
-        Route::post('/soporte', [SupportController::class, 'send'])->name('alumno.soporte-enviar');
+        // Facturación SAT (CFDI 4.0) — deshabilitada en standby con INVOICING_ENABLED=false
+        Route::middleware(['invoicing.enabled'])->group(function () {
+            Route::get('/facturacion', [BillingController::class, 'index'])->name('alumno.facturacion.index');
+            Route::post('/facturacion/emitir', [BillingController::class, 'stamp'])
+                ->middleware('throttle:5,1')
+                ->name('alumno.facturacion.stamp');
+            Route::get('/facturacion/{invoice}/pdf', [BillingController::class, 'downloadPdf'])->name('alumno.facturacion.pdf');
+            Route::get('/facturacion/{invoice}/xml', [BillingController::class, 'downloadXml'])->name('alumno.facturacion.xml');
+            Route::post('/facturacion/{invoice}/email', [BillingController::class, 'sendEmail'])
+                ->middleware('throttle:5,1')
+                ->name('alumno.facturacion.email');
+        });
 
         // Student Opinion / Reviews
         Route::get('/tu-opinion', [OpinionController::class, 'index'])->name('tu.opinion');
@@ -160,7 +168,9 @@ Route::middleware(['auth', 'verified', 'role:alumno'])->prefix('alumno')->group(
         Route::get('/envios', [MaterialDeliveryController::class, 'index'])->name('alumno.envios.index');
         Route::post('/envios/{shipment}/confirm', [MaterialDeliveryController::class, 'confirm'])->name('alumno.envios.confirm');
         Route::post('/envios/{shipment}/request-local-exception', [MaterialDeliveryController::class, 'requestLocalException'])->name('alumno.envios.request-local-exception');
-        Route::post('/envios/{shipment}/pay-shipping', [MaterialDeliveryController::class, 'payShipping'])->name('alumno.envios.pay-shipping');
+        Route::post('/envios/{shipment}/pay-shipping', [MaterialDeliveryController::class, 'payShipping'])
+            ->middleware('throttle:10,1')
+            ->name('alumno.envios.pay-shipping');
         Route::get('/envios/payment/callback', [MaterialDeliveryController::class, 'paymentCallback'])->name('alumno.envios.payment.callback');
 
         // Apps Oficiales y Licencias de Dispositivos (permitido en móvil)

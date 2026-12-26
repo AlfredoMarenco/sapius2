@@ -78,7 +78,9 @@ Route::get('/simuladores-nutricion', function () {
 
 // Public Checkout Redirect / Auth-Protected Checkout (Paridad ../Sapius: exige login conservando url.intended)
 Route::middleware(['auth', 'verified', 'role:alumno', CheckStrikes::class])->group(function () {
-    Route::get('/checkout/{curso_id?}', [CheckoutController::class, 'createCheckout'])->name('checkout');
+    Route::get('/checkout/{curso_id?}', [CheckoutController::class, 'createCheckout'])
+        ->whereNumber('curso_id')
+        ->name('checkout');
     Route::post('/payout', [CheckoutController::class, 'processPay'])
         ->middleware('throttle:10,1')
         ->name('public.checkout.processPayout');

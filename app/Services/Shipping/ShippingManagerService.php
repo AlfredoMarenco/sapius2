@@ -10,6 +10,8 @@ use App\Models\ShippingPickup;
 use App\Notifications\ShippingAlertNotification;
 use App\Services\Shipping\Contracts\ShippingProviderInterface;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -118,59 +120,78 @@ class ShippingManagerService
             throw new RuntimeException("El proveedor {$providerName} no está configurado.");
         }
 
-        if (Schema::hasColumn('material_shipments', 'payment_settled') && $shipment->payment_settled === false) {
-            throw new RuntimeException('El curso del alumno aún tiene saldo pendiente; debe estar 100% liquidado para emitir la guía.');
+        $lock = Cache::lock("shipping:emit:{$shipment->id}", 30);
+        if (! $lock->get()) {
+            throw new RuntimeException('Ya se está emitiendo una guía para este envío. Espera unos segundos.');
         }
 
-        if (
-            in_array($shipment->status, [
-                MaterialShipment::STATUS_AWAITING_RESHIP_PAYMENT,
-                MaterialShipment::STATUS_AWAITING_EXCEPTION_PAYMENT,
-            ], true)
-            && $shipment->reship_paid_at === null
-        ) {
-            throw new RuntimeException('El alumno aún no ha cubierto el pago de envío/reenvío requerido.');
+        try {
+            $locked = DB::transaction(function () use ($shipment) {
+                $fresh = MaterialShipment::query()->lockForUpdate()->findOrFail($shipment->id);
+                if (! empty($fresh->tracking_number) || $fresh->status === MaterialShipment::STATUS_LABEL_CREATED) {
+                    throw new RuntimeException('Este envío ya cuenta con una guía generada.');
+                }
+
+                if (Schema::hasColumn('material_shipments', 'payment_settled') && $fresh->payment_settled === false) {
+                    throw new RuntimeException('El curso del alumno aún tiene saldo pendiente; debe estar 100% liquidado para emitir la guía.');
+                }
+
+                if (
+                    in_array($fresh->status, [
+                        MaterialShipment::STATUS_AWAITING_RESHIP_PAYMENT,
+                        MaterialShipment::STATUS_AWAITING_EXCEPTION_PAYMENT,
+                    ], true)
+                    && $fresh->reship_paid_at === null
+                ) {
+                    throw new RuntimeException('El alumno aún no ha cubierto el pago de envío/reenvío requerido.');
+                }
+
+                return $fresh;
+            });
+
+            $shipment = $locked;
+            $origin = $this->originService->getOrigin();
+            $destination = $this->resolveDestination($shipment);
+            $parcel = $this->resolveParcel($shipment);
+
+            $result = $provider->createShipment($rateId, $origin, $destination, $parcel, [
+                'shipment_id' => $shipment->id,
+                'quotation_id' => $quotationId,
+            ]);
+
+            $externalId = (string) ($result['external_shipment_id'] ?? '');
+            $labelUrl = (string) ($result['label_url'] ?? '');
+            $trackingNumber = (string) ($result['tracking_number'] ?? '');
+            $trackingUrl = (string) ($result['tracking_url'] ?? '');
+
+            $localPath = $this->downloadLabelPdf($shipment->id, $externalId, $labelUrl);
+
+            $shipment->update([
+                'delivery_mode' => MaterialShipment::MODE_HOME_SHIPPING,
+                'status' => MaterialShipment::STATUS_LABEL_CREATED,
+                'provider' => $provider->getName(),
+                'carrier' => $carrierName ?: $shipment->carrier,
+                'service_level' => $serviceName ?: $shipment->service_level,
+                'external_quotation_id' => $quotationId ?: $shipment->external_quotation_id,
+                'external_rate_id' => $rateId,
+                'external_shipment_id' => $externalId ?: $shipment->external_shipment_id,
+                'tracking_number' => $trackingNumber ?: $shipment->tracking_number,
+                'tracking_url' => $trackingUrl ?: $shipment->tracking_url,
+                'label_url' => $labelUrl ?: $shipment->label_url,
+                'label_local_path' => $localPath ?: $shipment->label_local_path,
+                'shipping_cost' => $quotedTotal ?? $shipment->shipping_cost,
+            ]);
+
+            $shipment->refresh();
+
+            if (! empty($shipment->tracking_number)) {
+                $this->sendDispatchedEmail($shipment);
+            }
+
+            return $shipment;
+        } finally {
+            $lock->release();
         }
-
-        $origin = $this->originService->getOrigin();
-        $destination = $this->resolveDestination($shipment);
-        $parcel = $this->resolveParcel($shipment);
-
-        $result = $provider->createShipment($rateId, $origin, $destination, $parcel, [
-            'shipment_id' => $shipment->id,
-            'quotation_id' => $quotationId,
-        ]);
-
-        $externalId = (string) ($result['external_shipment_id'] ?? '');
-        $labelUrl = (string) ($result['label_url'] ?? '');
-        $trackingNumber = (string) ($result['tracking_number'] ?? '');
-        $trackingUrl = (string) ($result['tracking_url'] ?? '');
-
-        $localPath = $this->downloadLabelPdf($shipment->id, $externalId, $labelUrl);
-
-        $shipment->update([
-            'delivery_mode' => MaterialShipment::MODE_HOME_SHIPPING,
-            'status' => MaterialShipment::STATUS_LABEL_CREATED,
-            'provider' => $provider->getName(),
-            'carrier' => $carrierName ?: $shipment->carrier,
-            'service_level' => $serviceName ?: $shipment->service_level,
-            'external_quotation_id' => $quotationId ?: $shipment->external_quotation_id,
-            'external_rate_id' => $rateId,
-            'external_shipment_id' => $externalId ?: $shipment->external_shipment_id,
-            'tracking_number' => $trackingNumber ?: $shipment->tracking_number,
-            'tracking_url' => $trackingUrl ?: $shipment->tracking_url,
-            'label_url' => $labelUrl ?: $shipment->label_url,
-            'label_local_path' => $localPath ?: $shipment->label_local_path,
-            'shipping_cost' => $quotedTotal ?? $shipment->shipping_cost,
-        ]);
-
-        $shipment->refresh();
-
-        if (! empty($shipment->tracking_number)) {
-            $this->sendDispatchedEmail($shipment);
-        }
-
-        return $shipment;
     }
 
     public function syncTracking(MaterialShipment $shipment): MaterialShipment
@@ -635,9 +656,9 @@ class ShippingManagerService
         }
 
         $combined = strtolower($rawStatus.' '.$latestDesc);
-        foreach (['intento', 'attempt', 'ausente', 'exception', 'incidencia', 'out_for_delivery', 'en reparto', 'en proceso de entrega'] as $kw) {
+        foreach (['intento', 'attempt', 'ausente', 'exception', 'incidencia'] as $kw) {
             if (str_contains($combined, $kw)) {
-                return $latestDesc !== '' ? $latestDesc : 'Tu paquete está en proceso de entrega o tuvo un intento fallido.';
+                return $latestDesc !== '' ? $latestDesc : 'Tu paquete tuvo una incidencia o intento de entrega fallido.';
             }
         }
 

@@ -100,7 +100,7 @@ class StudentSupportContextBuilder
                 ->where('scheduled_at', '>=', now()->subHours(2))
                 ->orderBy('scheduled_at')
                 ->take(3)
-                ->get(['title', 'scheduled_at', 'status'])
+                ->get(['title', 'scheduled_at', 'duration_minutes', 'is_active', 'status'])
                 ->map(fn (ZoomClass $zoom) => [
                     'title' => $zoom->title,
                     'scheduled_at' => $zoom->scheduled_at?->format('Y-m-d H:i'),

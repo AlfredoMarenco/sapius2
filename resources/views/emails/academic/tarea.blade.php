@@ -9,7 +9,7 @@ Se ha registrado una nueva entrega o actualización de tarea en la plataforma.
 **Tarea:** {{ $datos['tarea'] ?? '' }}
 </x-mail::panel>
 
-<x-mail::button :url="config('app.url') . '/admin'">
+<x-mail::button :url="config('app.url') . '/dashboard'">
 Ir a la plataforma
 </x-mail::button>
 

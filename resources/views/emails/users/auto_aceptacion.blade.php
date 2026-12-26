@@ -80,13 +80,15 @@ Te compartimos las instrucciones para ingresar a la plataforma y comenzar tus cl
 </x-mail::panel>
 @endif
 
+@if(config('invoicing.enabled'))
 ### 📌 Factura
-Si requieres factura, favor de enviarnos tu Constancia de Situación Fiscal antes del día 25 del mes en curso.
+Si requieres factura, solicita tu comprobante dentro del mismo mes en la sección de Facturación de tu panel.
 
 ---
+@endif
 
 ### 🔒 Normas importantes de la plataforma:
-- No debe abrirse en dispositivos móviles (tabletas o smartphones). En caso contrario, se negará el acceso de manera permanente.
+- Puedes acceder desde tu computadora o dispositivos compatibles usando únicamente tu sesión personal y las aplicaciones oficiales cuando correspondan.
 - Solo se permite un acceso por usuario y dispositivo. Compartir contraseña o permitir acceso a terceros ocasionará la suspensión definitiva.
 - Durante la presentación del simulador no se debe tener abierta ninguna otra página ni aplicación, incluyendo servicios de mensajería como WhatsApp.
 - Está prohibido realizar capturas de pantalla, grabaciones, fotografías, impresiones o copias del material. El incumplimiento implica la cancelación inmediata del acceso.

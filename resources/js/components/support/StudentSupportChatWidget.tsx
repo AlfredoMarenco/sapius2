@@ -219,6 +219,7 @@ export function StudentSupportChatWidget({
 
     const chatBody = (
         <div
+            data-anticheat-allow-input="true"
             className={
                 embedded
                     ? 'flex h-[540px] flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-800 dark:bg-neutral-950'

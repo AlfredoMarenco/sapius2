@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Enrollment;
 use App\Models\InteractivePdf;
 use App\Models\InteractivePdfAnswer;
 use App\Models\Lesson;
@@ -15,12 +16,33 @@ use Inertia\Inertia;
 
 class InteractivePdfController extends Controller
 {
+    private function authorizeLessonCourse(Lesson $lesson): void
+    {
+        $user = Auth::user();
+        if (! $user) {
+            abort(401);
+        }
+
+        if ($user->hasRole('admin')) {
+            return;
+        }
+
+        $isAssigned = ScheduledCourse::where('curso_id', $lesson->curso_id)
+            ->where('user_id', $user->id)
+            ->exists();
+
+        if (! $isAssigned) {
+            abort(403, 'No tienes autorización para acceder a este material.');
+        }
+    }
+
     /**
      * Display a listing of interactive PDFs for a given lesson or module.
      */
     public function index(Request $request, $leccion_id)
     {
         $lesson = Lesson::withoutGlobalScopes()->with('course')->findOrFail($leccion_id);
+        $this->authorizeLessonCourse($lesson);
         $isInstructor = $request->is('instructor/*');
         $prefix = $isInstructor ? '/instructor' : '/admin';
 
@@ -67,6 +89,9 @@ class InteractivePdfController extends Controller
             'allow_download' => 'nullable|boolean',
         ]);
 
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($request->leccion_id);
+        $this->authorizeLessonCourse($lesson);
+
         $file = $request->file('file');
         $path = $file->store('files/interactive_pdfs', 'local');
 
@@ -92,6 +117,8 @@ class InteractivePdfController extends Controller
         ]);
 
         $material = InteractivePdf::findOrFail($id);
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($material->leccion_id);
+        $this->authorizeLessonCourse($lesson);
         $material->titulo = $request->titulo;
         $material->allow_download = $request->boolean('allow_download');
         $material->save();
@@ -105,6 +132,8 @@ class InteractivePdfController extends Controller
     public function destroy($id)
     {
         $material = InteractivePdf::findOrFail($id);
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($material->leccion_id);
+        $this->authorizeLessonCourse($lesson);
         $filename = basename((string) $material->file_path);
 
         if ($filename !== '') {
@@ -124,6 +153,7 @@ class InteractivePdfController extends Controller
     {
         $material = InteractivePdf::findOrFail($id);
         $lesson = Lesson::withoutGlobalScopes()->with('course')->findOrFail($material->leccion_id);
+        $this->authorizeLessonCourse($lesson);
         $material->setRelation('lesson', $lesson);
 
         $prefix = $request->is('instructor/*') ? '/instructor' : '/admin';
@@ -144,6 +174,8 @@ class InteractivePdfController extends Controller
         ]);
 
         $material = InteractivePdf::findOrFail($id);
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($material->leccion_id);
+        $this->authorizeLessonCourse($lesson);
         $material->fields_config = $validated['fields_config'];
         $material->save();
 
@@ -157,12 +189,26 @@ class InteractivePdfController extends Controller
     {
         $material = InteractivePdf::findOrFail($id);
         $lesson = Lesson::withoutGlobalScopes()->with('course')->findOrFail($material->leccion_id);
+        $this->authorizeLessonCourse($lesson);
         $material->setRelation('lesson', $lesson);
 
         $prefix = $request->is('instructor/*') ? '/instructor' : '/admin';
         $material->setAttribute('file_url', "{$prefix}/material-pdfs/{$material->id}/stream");
 
         $user = User::findOrFail($user_id);
+        $authUser = Auth::user();
+        if ($authUser && ! $authUser->hasRole('admin')) {
+            $cohortIds = ScheduledCourse::where('curso_id', $lesson->curso_id)
+                ->where('user_id', $authUser->id)
+                ->pluck('id');
+            $studentEnrolled = Enrollment::whereIn('curso_programado_id', $cohortIds)
+                ->where('user_id', $user->id)
+                ->exists();
+            if (! $studentEnrolled) {
+                abort(403, 'Este alumno no pertenece a tus cohortes asignadas.');
+            }
+        }
+
         $answer = InteractivePdfAnswer::where('material_pdf_id', $id)
             ->where('user_id', $user_id)
             ->first();
@@ -174,7 +220,13 @@ class InteractivePdfController extends Controller
 
         return Inertia::render('Admin/InteractivePdfs/Review', [
             'material' => $material,
-            'student' => $user,
+            'student' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'nombre' => $user->nombre,
+                'apellido' => $user->apellido,
+                'email' => $user->email,
+            ],
             'answers' => $answer ? $answer->respuestas : null,
             'routePrefix' => $prefix,
             'backUrl' => $backUrl,
@@ -188,16 +240,7 @@ class InteractivePdfController extends Controller
     {
         $material = InteractivePdf::findOrFail($id);
         $lesson = Lesson::withoutGlobalScopes()->findOrFail($material->leccion_id);
-
-        $user = Auth::user();
-        if ($user && $user->hasRole('instructor') && ! $user->hasRole('admin')) {
-            $isAssigned = ScheduledCourse::where('curso_id', $lesson->curso_id)
-                ->where('user_id', $user->id)
-                ->exists();
-            if (! $isAssigned) {
-                abort(403, 'No tienes autorización para acceder a este material.');
-            }
-        }
+        $this->authorizeLessonCourse($lesson);
 
         $filename = basename((string) $material->file_path);
         if ($filename === '' || str_contains((string) $material->file_path, '..')) {

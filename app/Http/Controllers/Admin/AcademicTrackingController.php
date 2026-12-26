@@ -219,13 +219,25 @@ class AcademicTrackingController extends Controller
         if ($unlock) {
             if ($request->action === 'lock') {
                 $unlock->delete();
+                if ($request->header('X-Inertia') || ! $request->expectsJson()) {
+                    return back()->with('success', 'Desbloqueo eliminado correctamente.');
+                }
+
                 return response()->json(['status' => 'locked']);
             }
             $unlock->until_date = $untilDate ? \Carbon\Carbon::parse(str_replace('/', '-', $untilDate)) : null;
             $unlock->save();
+            if ($request->header('X-Inertia') || ! $request->expectsJson()) {
+                return back()->with('success', 'Desbloqueo actualizado correctamente.');
+            }
+
             return response()->json(['status' => 'unlocked', 'deadline' => $unlock->until_date ? $unlock->until_date->format('d/m/Y') : null]);
         } else {
             if ($request->action === 'lock') {
+                if ($request->header('X-Inertia') || ! $request->expectsJson()) {
+                    return back()->with('success', 'La lección ya se encuentra bloqueada.');
+                }
+
                 return response()->json(['status' => 'locked']);
             }
             $unlock = new LessonUnlock();
@@ -234,6 +246,10 @@ class AcademicTrackingController extends Controller
             $unlock->leccion_id = $lessonId;
             $unlock->until_date = $untilDate ? \Carbon\Carbon::parse(str_replace('/', '-', $untilDate)) : null;
             $unlock->save();
+            if ($request->header('X-Inertia') || ! $request->expectsJson()) {
+                return back()->with('success', 'Lección desbloqueada correctamente.');
+            }
+
             return response()->json(['status' => 'unlocked', 'deadline' => $unlock->until_date ? $unlock->until_date->format('d/m/Y') : null]);
         }
     }

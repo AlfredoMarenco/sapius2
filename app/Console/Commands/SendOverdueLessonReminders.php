@@ -10,6 +10,7 @@ use App\Models\Registro\LessonUnlock;
 use App\Notifications\OverdueLessonNotification;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -155,6 +156,10 @@ class SendOverdueLessonReminders extends Command
                         }
 
                         if ($moduleIsClosed && ! in_array($clase->id, $unlockedLessonIds)) {
+                            continue;
+                        }
+
+                        if (! Cache::add("overdue_lesson_reminder:{$user->id}:{$clase->id}", true, now()->addDays(7))) {
                             continue;
                         }
 

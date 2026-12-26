@@ -1,7 +1,7 @@
 import AppLayout from '@/layouts/app-layout';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import axios from 'axios';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
     AlertCircle,
@@ -75,6 +75,10 @@ export default function Support({ user, tickets: initialTickets = [] }: SupportP
     const [tickets, setTickets] = useState<StudentTicketItem[]>(initialTickets);
     const [replyMap, setReplyMap] = useState<Record<number, string>>({});
     const [sendingReplyId, setSendingReplyId] = useState<number | null>(null);
+
+    useEffect(() => {
+        setTickets(initialTickets);
+    }, [initialTickets]);
 
     const { data, setData, post, processing, reset, errors } = useForm({
         asunto: '',

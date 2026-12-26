@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\DeviceSlotOrder;
 use App\Models\Discount;
 use App\Models\Enrollment;
+use App\Models\MaterialShipment;
 use App\Models\ScheduledCourse;
 use App\Models\User;
+use App\Services\DeviceLicenseService;
 use App\Services\EnrollmentFulfillmentService;
 use App\Services\OpenPayInstallmentService;
 use Illuminate\Http\JsonResponse;
@@ -71,8 +74,12 @@ class OpenPayWebhookController extends Controller
 
         // 2. OpenPay Verification Handshake
         if ($eventType === 'verification') {
-            Log::info('OpenPay Webhook: Código de verificación recibido.', [
-                'code' => $payload['verification_code'] ?? null,
+            $verificationCode = (string) ($payload['verification_code'] ?? '');
+            if ($verificationCode !== '') {
+                Cache::put('openpay_last_verification_code', $verificationCode, now()->addHours(24));
+            }
+            Log::warning('OpenPay Webhook: Código de verificación recibido.', [
+                'code' => $verificationCode !== '' ? $verificationCode : null,
             ]);
 
             return response()->json([
@@ -152,6 +159,74 @@ class OpenPayWebhookController extends Controller
             return response()->json(['error' => 'Transaction currency mismatch'], 400);
         }
 
+        // Handle DeviceSlotOrder (DEV-*) payments
+        if (str_starts_with($orderId, 'DEV-')) {
+            return DB::transaction(function () use ($orderId, $transactionId, $amount): JsonResponse {
+                $order = DeviceSlotOrder::where('order_reference', $orderId)->lockForUpdate()->first();
+                if (! $order) {
+                    return response()->json(['error' => 'Device slot order not found'], 404);
+                }
+
+                if ($order->status === DeviceSlotOrder::STATUS_COMPLETED) {
+                    return response()->json(['status' => 'success', 'message' => 'Device slot order already completed'], 200);
+                }
+
+                if (round($amount, 2) !== round((float) $order->amount, 2)) {
+                    Log::warning("OpenPay Webhook: Discrepancia de monto para DEV order {$orderId}.", [
+                        'verified_amount' => $amount,
+                        'expected_amount' => $order->amount,
+                    ]);
+
+                    return response()->json(['error' => 'Verified amount mismatch'], 400);
+                }
+
+                $order->forceFill([
+                    'status' => DeviceSlotOrder::STATUS_COMPLETED,
+                    'openpay_charge_id' => $transactionId,
+                    'paid_at' => now(),
+                ])->save();
+
+                if ($order->user) {
+                    app(DeviceLicenseService::class)->grantExtraSlot($order->user, $order->platform, (int) $order->slots_added);
+                }
+
+                return response()->json(['status' => 'success', 'message' => 'Device slot order completed'], 200);
+            });
+        }
+
+        // Handle MaterialShipment (SHIP-{id}-{ts}) payments
+        if (preg_match('/^SHIP-(\d+)-/', $orderId, $shipMatch)) {
+            $shipmentId = (int) $shipMatch[1];
+
+            return DB::transaction(function () use ($shipmentId, $transactionId, $amount, $orderId): JsonResponse {
+                $shipment = MaterialShipment::where('id', $shipmentId)->lockForUpdate()->first();
+                if (! $shipment) {
+                    return response()->json(['error' => 'Material shipment not found'], 404);
+                }
+
+                if ($shipment->reship_paid_at !== null) {
+                    return response()->json(['status' => 'success', 'message' => 'Shipment payment already recorded'], 200);
+                }
+
+                if (round($amount, 2) !== round((float) ($shipment->reship_charge_amount ?? 0), 2)) {
+                    Log::warning("OpenPay Webhook: Discrepancia de monto para SHIP order {$orderId}.", [
+                        'verified_amount' => $amount,
+                        'expected_amount' => $shipment->reship_charge_amount,
+                    ]);
+
+                    return response()->json(['error' => 'Verified amount mismatch'], 400);
+                }
+
+                $shipment->update([
+                    'reship_paid_at' => now(),
+                    'reship_payment_reference' => $transactionId,
+                    'status' => MaterialShipment::STATUS_READY_TO_QUOTE,
+                ]);
+
+                return response()->json(['status' => 'success', 'message' => 'Shipment payment confirmed'], 200);
+            });
+        }
+
         // Parse order_id to resolve user_id and curso_programado_id
         $parsed = $this->parseOrderId($orderId);
         $userId = $parsed['user_id'];
@@ -215,26 +290,37 @@ class OpenPayWebhookController extends Controller
         $originalPrice = round((float) $scheduledCourse->precio, 2);
         $expectedAmount = $originalPrice;
         $couponCode = null;
+        $orderMeta = $orderId !== '' ? Cache::get("openpay_order_meta:{$orderId}") : null;
+        $matchedOrderMeta = is_array($orderMeta)
+            && (int) ($orderMeta['user_id'] ?? 0) === (int) $user->id
+            && (int) ($orderMeta['curso_programado_id'] ?? 0) === (int) $scheduledCourse->id
+            && round((float) ($orderMeta['expected_amount'] ?? -1), 2) === round($amount, 2);
 
-        $candidateCoupon = $verified['metadata']['cupon']
-            ?? $verified['metadata']['coupon']
-            ?? $verified['metadata']['clave']
-            ?? $existingEnrollment?->clave
-            ?? ($orderId !== '' ? Cache::get("openpay_order_coupon:{$orderId}") : null);
+        if ($matchedOrderMeta) {
+            $expectedAmount = round((float) $orderMeta['expected_amount'], 2);
+            $metaCoupon = $orderMeta['coupon_code'] ?? null;
+            $couponCode = is_string($metaCoupon) && trim($metaCoupon) !== '' ? strtoupper(trim($metaCoupon)) : null;
+        } else {
+            $candidateCoupon = $verified['metadata']['cupon']
+                ?? $verified['metadata']['coupon']
+                ?? $verified['metadata']['clave']
+                ?? $existingEnrollment?->clave
+                ?? ($orderId !== '' ? Cache::get("openpay_order_coupon:{$orderId}") : null);
 
-        if (is_string($candidateCoupon) && trim($candidateCoupon) !== '') {
-            $normalizedCoupon = strtoupper(trim($candidateCoupon));
-            $discount = Discount::where('clave', $normalizedCoupon)
-                ->where('curso_programado_id', $scheduledCourse->id)
-                ->first();
+            if (is_string($candidateCoupon) && trim($candidateCoupon) !== '') {
+                $normalizedCoupon = strtoupper(trim($candidateCoupon));
+                $discount = Discount::where('clave', $normalizedCoupon)
+                    ->where('curso_programado_id', $scheduledCourse->id)
+                    ->first();
 
-            $alreadyRegisteredWithSameRef = $existingEnrollment && $existingEnrollment->referencia === $transactionId;
+                $alreadyRegisteredWithSameRef = $existingEnrollment && $existingEnrollment->referencia === $transactionId;
 
-            if ($discount && ($alreadyRegisteredWithSameRef || ($discount->activo === 'si' && (int) $discount->limite > 0))) {
-                $percent = max(0, min(100, (float) $discount->descuento));
-                $discountAmount = round($originalPrice * ($percent / 100), 2);
-                $expectedAmount = round(max(0, $originalPrice - $discountAmount), 2);
-                $couponCode = $discount->clave;
+                if ($discount && ($alreadyRegisteredWithSameRef || ($discount->activo === 'si' && (int) $discount->limite > 0))) {
+                    $percent = max(0, min(100, (float) $discount->descuento));
+                    $discountAmount = round($originalPrice * ($percent / 100), 2);
+                    $expectedAmount = round(max(0, $originalPrice - $discountAmount), 2);
+                    $couponCode = $discount->clave;
+                }
             }
         }
 
@@ -324,6 +410,15 @@ class OpenPayWebhookController extends Controller
                 $enrollment->aceptado = 'no';
                 $enrollment->save();
                 Log::warning("OpenPay Webhook: Reembolso verificado. Inscripción {$enrollment->id} revocada (aceptado = 'no').");
+            }
+
+            $deviceOrder = DeviceSlotOrder::where('openpay_charge_id', $transactionId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($deviceOrder) {
+                $deviceOrder->forceFill(['status' => DeviceSlotOrder::STATUS_FAILED])->save();
+                Log::warning("OpenPay Webhook: Reembolso verificado para DeviceSlotOrder {$deviceOrder->id} (marcado failed; revisar revocación manual de cupo).");
             }
         });
 

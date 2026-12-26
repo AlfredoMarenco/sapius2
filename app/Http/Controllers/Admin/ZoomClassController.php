@@ -342,7 +342,15 @@ class ZoomClassController extends Controller
             $zoomClass->update(['status' => 'live']);
         }
 
-        $targetUrl = $zoomClass->start_url ?: "https://zoom.us/s/{$zoomClass->meeting_number}";
+        $freshStartUrl = null;
+        if ($zoomClass->meeting_number && $this->zoomService->isApiConfigured()) {
+            $freshStartUrl = $this->zoomService->getFreshStartUrl($zoomClass->meeting_number);
+            if ($freshStartUrl) {
+                $zoomClass->update(['start_url' => $freshStartUrl]);
+            }
+        }
+
+        $targetUrl = $freshStartUrl ?: ($zoomClass->start_url ?: "https://zoom.us/s/{$zoomClass->meeting_number}");
 
         return Inertia::location($targetUrl);
     }

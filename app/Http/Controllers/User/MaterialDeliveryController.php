@@ -107,9 +107,21 @@ class MaterialDeliveryController extends Controller
             MaterialShipment::STATUS_LABEL_CREATED,
             MaterialShipment::STATUS_IN_TRANSIT,
             MaterialShipment::STATUS_DELIVERED,
+            MaterialShipment::STATUS_AWAITING_RESHIP_PAYMENT,
+            MaterialShipment::STATUS_AWAITING_EXCEPTION_PAYMENT,
         ], true)) {
             return back()->withErrors([
-                'delivery_mode' => 'Este envío ya cuenta con guía generada o fue entregado y no puede modificarse.',
+                'delivery_mode' => 'Este envío no puede modificarse en su estado actual (tiene pago pendiente, guía generada o ya fue entregado).',
+            ]);
+        }
+
+        if (
+            $shipment->yucatan_university_id !== null
+            && in_array($request->input('delivery_mode'), [MaterialShipment::MODE_HOME_SHIPPING, 'home'], true)
+            && $shipment->reship_paid_at === null
+        ) {
+            return back()->withErrors([
+                'delivery_mode' => 'Los alumnos de universidades en Yucatán deben solicitar un envío excepcional para recibir material a domicilio.',
             ]);
         }
 
@@ -275,6 +287,10 @@ class MaterialDeliveryController extends Controller
             abort(403);
         }
 
+        if ($shipment->reship_paid_at !== null) {
+            return back()->withErrors(['payment' => 'Este envío ya se encuentra pagado.']);
+        }
+
         $amount = (float) ($shipment->reship_charge_amount ?? 0);
         if ($amount <= 0) {
             return back()->withErrors(['payment' => 'El monto de envío aún no está listo para cobro en línea.']);
@@ -286,13 +302,14 @@ class MaterialDeliveryController extends Controller
         ]);
 
         try {
+            $sandbox = filter_var(config('openpay.sandbox', true), FILTER_VALIDATE_BOOLEAN);
+            Openpay::setProductionMode(! $sandbox);
             $openpay = Openpay::getInstance(
                 (string) config('openpay.merchant_id'),
                 (string) config('openpay.private_key'),
                 (string) config('openpay.country', 'MX'),
                 $request->ip() ?: '127.0.0.1'
             );
-            Openpay::setProductionMode((bool) config('openpay.production', false));
 
             $orderId = 'SHIP-'.$shipment->id.'-'.time();
             $charge = $openpay->charges->create([
@@ -304,7 +321,7 @@ class MaterialDeliveryController extends Controller
                 'device_session_id' => $validated['device_session_id'],
                 'order_id' => $orderId,
                 'redirect_url' => route('alumno.envios.payment.callback'),
-                'use_3d_secure' => 'true',
+                'use_3d_secure' => true,
                 'customer' => [
                     'name' => $user->nombre_completo ?: $user->name ?: 'Estudiante',
                     'email' => $user->email,
@@ -315,6 +332,7 @@ class MaterialDeliveryController extends Controller
                 session([
                     'shipping_openpay_charge_id' => $charge->id,
                     'shipping_openpay_shipment_id' => $shipment->id,
+                    'shipping_openpay_order_id' => $orderId,
                     'shipping_openpay_amount' => $amount,
                 ]);
 
@@ -333,7 +351,11 @@ class MaterialDeliveryController extends Controller
 
             return back()->withErrors(['payment' => 'El pago no pudo ser completado.']);
         } catch (Throwable $e) {
-            return back()->withErrors(['payment' => 'Error procesando el pago: '.$e->getMessage()]);
+            $privateKey = (string) config('openpay.private_key', '');
+            $safeMsg = $privateKey !== '' ? str_replace($privateKey, '[REDACTED]', $e->getMessage()) : $e->getMessage();
+            Log::error("Error procesando pago de envío #{$shipment->id}: {$safeMsg}");
+
+            return back()->withErrors(['payment' => 'No se pudo procesar el pago del envío. Intenta nuevamente o usa otra tarjeta.']);
         }
     }
 
@@ -342,6 +364,8 @@ class MaterialDeliveryController extends Controller
         $chargeId = (string) $request->query('id', '');
         $sessionChargeId = (string) session('shipping_openpay_charge_id', '');
         $shipmentId = (int) session('shipping_openpay_shipment_id', 0);
+        $expectedOrderId = (string) session('shipping_openpay_order_id', '');
+        $expectedAmount = (float) session('shipping_openpay_amount', 0);
 
         if ($chargeId === '' || $sessionChargeId === '' || ! hash_equals($sessionChargeId, $chargeId) || $shipmentId <= 0) {
             return redirect()->route('alumno.envios.index')->with('error', 'No se pudo validar el pago de envío.');
@@ -353,22 +377,28 @@ class MaterialDeliveryController extends Controller
         }
 
         try {
+            $sandbox = filter_var(config('openpay.sandbox', true), FILTER_VALIDATE_BOOLEAN);
+            Openpay::setProductionMode(! $sandbox);
             $openpay = Openpay::getInstance(
                 (string) config('openpay.merchant_id'),
                 (string) config('openpay.private_key'),
                 (string) config('openpay.country', 'MX'),
                 $request->ip() ?: '127.0.0.1'
             );
-            Openpay::setProductionMode((bool) config('openpay.production', false));
 
             $charge = $openpay->charges->get($sessionChargeId);
-            if (($charge->status ?? null) === 'completed') {
-                $shipment->update([
-                    'reship_paid_at' => now(),
-                    'reship_payment_reference' => $charge->id,
-                    'status' => MaterialShipment::STATUS_READY_TO_QUOTE,
-                ]);
-                session()->forget(['shipping_openpay_charge_id', 'shipping_openpay_shipment_id', 'shipping_openpay_amount']);
+            $orderMatches = $expectedOrderId === '' || (string) ($charge->order_id ?? '') === $expectedOrderId;
+            $amountMatches = $expectedAmount <= 0 || round((float) ($charge->amount ?? 0), 2) === round($expectedAmount, 2);
+
+            if (($charge->status ?? null) === 'completed' && $orderMatches && $amountMatches) {
+                if ($shipment->reship_paid_at === null) {
+                    $shipment->update([
+                        'reship_paid_at' => now(),
+                        'reship_payment_reference' => $charge->id,
+                        'status' => MaterialShipment::STATUS_READY_TO_QUOTE,
+                    ]);
+                }
+                session()->forget(['shipping_openpay_charge_id', 'shipping_openpay_shipment_id', 'shipping_openpay_order_id', 'shipping_openpay_amount']);
 
                 return redirect()->route('alumno.envios.index')->with('success', 'Pago de envío confirmado correctamente.');
             }

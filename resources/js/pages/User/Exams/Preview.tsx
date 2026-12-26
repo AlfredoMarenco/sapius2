@@ -6,6 +6,7 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription }
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Clock, CheckCircle, AlertTriangle, Lock, XCircle, Award } from 'lucide-react';
+import { GuidedTour } from '@/components/GuidedTour';
 import MathHtml from '@/components/MathHtml';
 
 interface CriteriaRow {
@@ -122,15 +123,32 @@ export default function Preview({
                 <div className="w-full">
                     <Card className="shadow-lg border-t-4 border-t-indigo-500">
                         <CardHeader>
-                            <div className="flex items-center justify-between gap-2">
-                                <Badge variant="outline" className="text-indigo-700 border-indigo-200 bg-indigo-50">
-                                    {quiz.type || 'Evaluación'}
-                                </Badge>
-                                {typeof quiz.questions_count === 'number' && (
-                                    <span className="text-xs font-semibold text-gray-500">
-                                        {quiz.questions_count} reactivos
-                                    </span>
-                                )}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="text-indigo-700 border-indigo-200 bg-indigo-50">
+                                        {quiz.type || 'Evaluación'}
+                                    </Badge>
+                                    {typeof quiz.questions_count === 'number' && (
+                                        <span className="text-xs font-semibold text-gray-500">
+                                            {quiz.questions_count} reactivos
+                                        </span>
+                                    )}
+                                </div>
+                                <GuidedTour
+                                    storageKey="sapius_tour_exam_preview"
+                                    variant="outline"
+                                    steps={[
+                                        {
+                                            selector: '[data-tour="exam-metrics"]',
+                                            title: 'Tiempo límite e intentos',
+                                            description: 'Revisa cuánto tiempo dura el simulador y cuántos intentos disponibles te quedan antes de iniciar.',
+                                        },
+                                        {
+                                            title: 'Reglas durante el examen',
+                                            description: 'Evita cambiar de pestaña, minimizar o tomar capturas mientras presentas el examen para no acumular strikes.',
+                                        },
+                                    ]}
+                                />
                             </div>
                             <CardTitle className="text-2xl font-bold text-gray-800 mt-2">{quiz.title}</CardTitle>
                         </CardHeader>
@@ -142,7 +160,7 @@ export default function Preview({
                                 />
                             )}
 
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                            <div data-tour="exam-metrics" className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
                                 <div className="flex items-center p-4 bg-gray-50 rounded-xl border border-gray-100">
                                     <Clock className="w-6 h-6 text-indigo-500 mr-3 shrink-0" />
                                     <div>

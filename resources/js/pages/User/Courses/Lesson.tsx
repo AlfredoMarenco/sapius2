@@ -1,7 +1,7 @@
 import AppLayout from '@/layouts/app-layout';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     CheckCircle2,
     Circle,
@@ -25,6 +25,7 @@ import {
     Video,
     Radio,
 } from 'lucide-react';
+import { GuidedTour } from '@/components/GuidedTour';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -91,6 +92,11 @@ export default function Lesson({
 
     const [completed, setCompleted] = useState(lesson.is_completed);
     const [loadingToggle, setLoadingToggle] = useState(false);
+    const pdfOptions = useMemo(() => ({ withCredentials: true }), []);
+
+    useEffect(() => {
+        setCompleted(lesson.is_completed);
+    }, [lesson.id, lesson.is_completed]);
 
     // Visor protegido para materiales no descargables y archivo_pdf
     const [protectedViewer, setProtectedViewer] = useState<{
@@ -311,27 +317,52 @@ export default function Lesson({
                                 </div>
                             </div>
 
-                            <Button
-                                onClick={handleToggleCompletion}
-                                disabled={loadingToggle}
-                                variant={completed ? 'default' : 'outline'}
-                                className={`shrink-0 ${
-                                    completed
-                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
-                                        : 'border-neutral-300 hover:bg-neutral-50'
-                                }`}
-                            >
-                                {completed ? (
-                                    <><CheckCircle2 className="w-4 h-4 mr-2" /> Completada</>
-                                ) : (
-                                    <><Circle className="w-4 h-4 mr-2" /> Marcar como completada</>
-                                )}
-                            </Button>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <GuidedTour
+                                    storageKey="sapius_tour_lesson"
+                                    variant="outline"
+                                    steps={[
+                                        {
+                                            selector: '[data-tour="lesson-complete"]',
+                                            title: 'Marca tu avance',
+                                            description: 'Cuando termines de revisar la clase, presiona este botón para registrarla como completada.',
+                                        },
+                                        {
+                                            selector: '[data-tour="lesson-tabs"]',
+                                            title: 'Materiales, Exámenes y Tareas',
+                                            description: 'Usa estas pestañas para ver el resumen, abrir PDFs interactivos, presentar evaluaciones o subir tareas.',
+                                        },
+                                        {
+                                            selector: '[data-tour="lesson-syllabus"]',
+                                            title: 'Temario del curso',
+                                            description: 'Desde este panel lateral puedes navegar entre módulos y lecciones sin perder tu progreso.',
+                                            placement: 'left',
+                                        },
+                                    ]}
+                                />
+                                <Button
+                                    data-tour="lesson-complete"
+                                    onClick={handleToggleCompletion}
+                                    disabled={loadingToggle}
+                                    variant={completed ? 'default' : 'outline'}
+                                    className={`shrink-0 ${
+                                        completed
+                                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600'
+                                            : 'border-neutral-300 hover:bg-neutral-50'
+                                    }`}
+                                >
+                                    {completed ? (
+                                        <><CheckCircle2 className="w-4 h-4 mr-2" /> Completada</>
+                                    ) : (
+                                        <><Circle className="w-4 h-4 mr-2" /> Marcar como completada</>
+                                    )}
+                                </Button>
+                            </div>
                         </div>
 
                         {/* Lesson Content & Tabs */}
                         <Tabs defaultValue="content" className="space-y-6">
-                            <TabsList className="bg-slate-100/80 backdrop-blur-md dark:bg-slate-800/80 p-1.5 rounded-2xl flex w-full overflow-x-auto overflow-y-hidden hide-scrollbar gap-2 shadow-inner border border-slate-200/50 dark:border-slate-700/50">
+                            <TabsList data-tour="lesson-tabs" className="bg-slate-100/80 backdrop-blur-md dark:bg-slate-800/80 p-1.5 rounded-2xl flex w-full overflow-x-auto overflow-y-hidden hide-scrollbar gap-2 shadow-inner border border-slate-200/50 dark:border-slate-700/50">
                                 <TabsTrigger value="content" className="flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-900 dark:data-[state=active]:text-indigo-400">
                                     <BookOpen className="w-4 h-4 mr-2 hidden sm:block" />
                                     Resumen
@@ -704,7 +735,7 @@ export default function Lesson({
                     </div>
 
                     {/* Panel Derecho: Temario (Sidebar del Aula 30%) */}
-                    <div className="lg:w-[380px] shrink-0">
+                    <div className="lg:w-[380px] shrink-0" data-tour="lesson-syllabus">
                         <div className="sticky top-6 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden flex flex-col h-[calc(100vh-120px)] max-h-[800px]">
                             <div className="p-4 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-950 flex items-center gap-2 shrink-0">
                                 <LayoutList className="w-5 h-5 text-neutral-500" />
@@ -875,7 +906,7 @@ export default function Lesson({
                         {protectedViewer.kind === 'pdf' ? (
                             <Document
                                 file={protectedViewer.url}
-                                options={{ withCredentials: true }}
+                                options={pdfOptions}
                                 onLoadSuccess={({ numPages }) => setPdfNumPages(numPages)}
                             >
                                 <Page

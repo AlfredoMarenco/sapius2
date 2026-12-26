@@ -9,6 +9,7 @@ use App\Models\Exam;
 use App\Models\Quiz;
 use App\Models\ScheduledCourse;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
@@ -158,8 +159,18 @@ class ExamResultController extends Controller
     public function cambiarEstadoRetro(Request $request)
     {
         $examen = Exam::findOrFail($request->id);
-        $examen->retro_visualizado = ($examen->retro_visualizado === 'si') ? 'no' : 'si';
-        $examen->save();
+        $newValue = ($examen->retro_visualizado === 'si') ? 'no' : 'si';
+        $examen->retro_visualizado = $newValue;
+        if ($newValue === 'si') {
+            $examen->timestamps = false;
+            $examen->updated_at = Carbon::create(2000, 1, 1, 0, 0, 0);
+            $examen->save();
+            $examen->timestamps = true;
+        } else {
+            $examen->timestamps = true;
+            $examen->updated_at = now();
+            $examen->save();
+        }
 
         $statusLabel = $examen->retro_visualizado === 'si' ? 'Consumida' : 'Habilitada';
         $message = $examen->retro_visualizado === 'no'

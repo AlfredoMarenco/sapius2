@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { GuidedTour } from '@/components/GuidedTour';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -189,24 +190,42 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                         Los campos marcados con (*) son obligatorios
                                     </CardDescription>
                                 </div>
-                                {user.is_validated !== undefined && (
-                                    <Badge
-                                        className={
-                                            user.is_validated
-                                                ? 'bg-emerald-600 text-white'
-                                                : 'bg-amber-100 text-amber-800'
-                                        }
-                                    >
-                                        {user.is_validated
-                                            ? 'Expediente Validado'
-                                            : 'Validación Pendiente'}
-                                    </Badge>
-                                )}
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <GuidedTour
+                                        storageKey="sapius_tour_complete_profile"
+                                        variant="outline"
+                                        steps={[
+                                            {
+                                                selector: '[data-tour="profile-fields"]',
+                                                title: 'Tus datos personales y académicos',
+                                                description: 'Verifica tu nombre, teléfono, folio y universidad de procedencia para la validación de tu expediente.',
+                                            },
+                                            {
+                                                selector: '[data-tour="profile-docs"]',
+                                                title: 'Carga tus documentos oficiales',
+                                                description: 'Sube tu identificación oficial (INE) y pase de ingreso en formato PDF para agilizar tu aprobación.',
+                                            },
+                                        ]}
+                                    />
+                                    {user.is_validated !== undefined && (
+                                        <Badge
+                                            className={
+                                                user.is_validated
+                                                    ? 'bg-emerald-600 text-white'
+                                                    : 'bg-amber-100 text-amber-800'
+                                            }
+                                        >
+                                            {user.is_validated
+                                                ? 'Expediente Validado'
+                                                : 'Validación Pendiente'}
+                                        </Badge>
+                                    )}
+                                </div>
                             </div>
                         </CardHeader>
 
                         <CardContent className="space-y-6">
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-tour="profile-fields">
                                 <div className="space-y-1.5">
                                     <Label htmlFor="nombre">Nombre(s) *</Label>
                                     <Input
@@ -412,7 +431,7 @@ export default function CompleteProfile({ user, yucatanUniversities = [], hasSus
                                 </div>
 
                                 {/* Documento de Identificación (PDF) */}
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div data-tour="profile-docs" className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div className="space-y-2 rounded-xl border border-neutral-200/80 bg-neutral-50/50 p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
                                         <div className="flex items-center justify-between gap-2">
                                             <Label

@@ -184,7 +184,7 @@ class LandingController extends Controller
                         ->orWhere('fecha_inicio_venta', '<=', $now);
                 })->where(function ($q) use ($now) {
                     $q->whereNull('fecha_fin_venta')
-                        ->orWhere('fecha_fin_venta', '>=', $now);
+                        ->orWhere('fecha_fin_venta', '>=', $now->copy()->startOfDay());
                 });
             }
 

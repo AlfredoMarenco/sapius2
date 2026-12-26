@@ -6,9 +6,11 @@ use App\Mail\AccountBlockedEmail;
 use App\Models\Answer;
 use App\Models\Enrollment;
 use App\Models\Exam;
+use App\Models\Question;
 use App\Models\User;
 use App\Models\UserStrikeHistory;
 use App\Support\StrikeDetails;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -27,7 +29,7 @@ class StrikeService
     {
         $isFeedbackMode = $feedbackMode || $details === 'Feedback Mode' || stripos($details, 'Feedback Mode') !== false;
         $points = $this->calculateSeverityPoints($action);
-        $graveBlock = $isFeedbackMode && $points > 0;
+        $graveBlock = $isFeedbackMode && $points >= 34;
 
         if ($graveBlock) {
             $points = self::MAX_STRIKES;
@@ -91,7 +93,7 @@ class StrikeService
             try {
                 if ($user->email) {
                     Mail::to($user->email)
-                        ->cc(config('mail.to_support', 'atencion@sapius.com.mx'))
+                        ->cc(config('mail.to_support') ?: 'atencion@sapius.com.mx')
                         ->send(new AccountBlockedEmail($result['user'], $readableReason, $result['strikes']));
                 }
             } catch (\Throwable $e) {
@@ -178,9 +180,9 @@ class StrikeService
             ->filter(fn ($item) => is_array($item) && isset($item['name'], $item['value']))
             ->keyBy(fn ($item) => (string) $item['name']);
 
-        $quizType = $exam->quiz?->tipo ?? 'EXANI';
+        $quizType = strtoupper((string) ($exam->quiz?->tipo ?? 'EXANI'));
         $correctCount = 0;
-        $score = ($quizType === 'ENARM') ? 0.0 : 700.0;
+        $score = str_contains($quizType, 'ENARM') ? 0.0 : 700.0;
 
         if (Schema::hasTable('respuestas') && Schema::hasTable('preguntas')) {
             $correctAnswers = Answer::with('question')
@@ -200,10 +202,16 @@ class StrikeService
             }
         }
 
+        if (Schema::hasTable('preguntas')) {
+            $exam->total_preguntas = Question::where('prueba_id', $exam->prueba_id)->where('activo', 'si')->count();
+        }
         $exam->total_correctas = $correctCount;
-        $exam->score_total = $score;
+        $exam->score_total = round($score, 2);
         $exam->finalizado = 'si';
+        $exam->timestamps = false;
         $exam->retro_visualizado = 'si';
+        $exam->updated_at = Carbon::create(2000, 1, 1, 0, 0, 0);
         $exam->save();
+        $exam->timestamps = true;
     }
 }

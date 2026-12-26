@@ -63,6 +63,12 @@ class SupportChatbotController extends Controller
 
     public function sendMessage(Request $request, SupportBotOrchestrator $orchestrator): JsonResponse
     {
+        if (! (bool) config('support_bot.enabled', true)) {
+            return response()->json([
+                'message' => 'El asistente de soporte no está disponible en este momento. Crea un ticket para recibir ayuda.',
+            ], 503);
+        }
+
         $maxLen = max(200, (int) config('support_bot.max_message_length', 1200));
 
         $validated = $request->validate([
@@ -71,6 +77,7 @@ class SupportChatbotController extends Controller
         ]);
 
         $user = $request->user();
+        $messageText = trim($validated['message']);
         $conversation = null;
 
         if (! empty($validated['conversation_id'])) {
@@ -83,21 +90,24 @@ class SupportChatbotController extends Controller
         if (! $conversation) {
             $conversation = SupportConversation::query()->create([
                 'user_id' => $user->id,
-                'title' => mb_strimwidth($validated['message'], 0, 80, '...'),
+                'title' => mb_strimwidth($messageText, 0, 80, '...'),
                 'status' => 'active',
                 'last_message_at' => now(),
             ]);
         }
 
+        // Ejecutar guardrail y responder ANTES de persistir el mensaje del alumno
+        // para evitar duplicarlo en el historial enviado al LLM y bloquear bypass en 2 turnos.
+        $botResult = $orchestrator->respond($user, $conversation, $messageText);
+
         $studentMessage = SupportMessage::query()->create([
             'conversation_id' => $conversation->id,
             'sender_type' => 'student',
             'sender_user_id' => $user->id,
-            'content' => trim($validated['message']),
+            'content' => $messageText,
             'provider' => 'human',
+            'metadata' => $botResult['provider'] === 'guardrail' ? ['blocked_by_guardrail' => true] : null,
         ]);
-
-        $botResult = $orchestrator->respond($user, $conversation, trim($validated['message']));
 
         $botMessage = SupportMessage::query()->create([
             'conversation_id' => $conversation->id,
@@ -262,7 +272,9 @@ class SupportChatbotController extends Controller
 
         $prompts[] = '¿Cómo entro a mis clases en vivo por Zoom?';
         $prompts[] = '¿Cómo consulto el rastreo de mi envío?';
-        $prompts[] = '¿Cómo emito mi factura SAT (CFDI)?';
+        if ((bool) config('invoicing.enabled', false)) {
+            $prompts[] = '¿Cómo emito mi factura SAT (CFDI)?';
+        }
 
         return array_slice(array_values(array_unique($prompts)), 0, 4);
     }

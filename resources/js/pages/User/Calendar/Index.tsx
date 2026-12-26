@@ -129,7 +129,7 @@ export default function CalendarIndex({
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
 
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
-        enabled: true,
+        enabled: false,
         watermarkText: userEmail,
         allowTextInputs: true,
         context: {

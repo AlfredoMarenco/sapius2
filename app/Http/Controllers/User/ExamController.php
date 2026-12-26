@@ -7,11 +7,13 @@ use App\Models\Answer;
 use App\Models\Exam;
 use App\Models\Lesson;
 use App\Models\Question;
+use App\Models\Quiz;
 use App\Services\EnrollmentAccessService;
 use App\Services\ExamCriteriaService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
@@ -174,25 +176,44 @@ class ExamController extends Controller
                 }
             }
 
-            $attemptsCount = Exam::where('inscripcion_id', $enrollment->id)
-                ->where('prueba_id', $quiz->id)
-                ->where('finalizado', 'si')
-                ->count();
+            $exam = DB::transaction(function () use ($enrollment, $quiz) {
+                $existingActive = Exam::where('inscripcion_id', $enrollment->id)
+                    ->where('prueba_id', $quiz->id)
+                    ->where('finalizado', 'no')
+                    ->lockForUpdate()
+                    ->first();
 
-            $attemptsAllowed = (int) ($quiz->oportunidades ?? $quiz->attempts_allowed ?? 1);
-            if ($attemptsAllowed > 0 && $attemptsCount >= $attemptsAllowed) {
+                if ($existingActive) {
+                    return $existingActive;
+                }
+
+                $attemptsCount = Exam::where('inscripcion_id', $enrollment->id)
+                    ->where('prueba_id', $quiz->id)
+                    ->where('finalizado', 'si')
+                    ->lockForUpdate()
+                    ->count();
+
+                $attemptsAllowed = (int) ($quiz->oportunidades ?? $quiz->attempts_allowed ?? 1);
+                if ($attemptsAllowed > 0 && $attemptsCount >= $attemptsAllowed) {
+                    return null;
+                }
+
+                $newExam = new Exam;
+                $newExam->inscripcion_id = $enrollment->id;
+                $newExam->prueba_id = $quiz->id;
+                $newExam->total_preguntas = (int) ($quiz->questions_count ?? 0);
+                $newExam->finalizado = 'no';
+                $newExam->retro_visualizado = 'no';
+                $newExam->save();
+
+                return $newExam;
+            });
+
+            if (! $exam) {
                 return redirect()
                     ->route('alumno.exam.preview', ['quiz_id' => $quiz->id])
                     ->with('error', 'Has agotado tus intentos.');
             }
-
-            $exam = new Exam;
-            $exam->inscripcion_id = $enrollment->id;
-            $exam->prueba_id = $quiz->id;
-            $exam->total_preguntas = (int) ($quiz->questions_count ?? 0);
-            $exam->finalizado = 'no';
-            $exam->retro_visualizado = 'no';
-            $exam->save();
         }
 
         $orderedGroups = $this->buildOrderedQuestionGroups((int) $user->id, (int) $quiz->id);
@@ -268,30 +289,34 @@ class ExamController extends Controller
      */
     public function saveAnswer(Request $request, $exam_id)
     {
-        $exam = $this->accessService->requireExamOwnership($request->user(), (int) $exam_id);
-
-        if ($exam->finalizado === 'si') {
-            return response()->json(['success' => false, 'message' => 'Examen finalizado.'], 409);
-        }
-
-        if ($this->isTimeExpired($exam, 15)) {
-            return response()->json([
-                'success' => false,
-                'expired' => true,
-                'message' => 'El tiempo límite del examen ha expirado; no se aceptan nuevas respuestas.',
-            ], 422);
-        }
+        $examRef = $this->accessService->requireExamOwnership($request->user(), (int) $exam_id);
 
         $newAnswers = $request->input('answers', []);
         if (is_string($newAnswers)) {
             $newAnswers = json_decode($newAnswers, true) ?: [];
         }
 
-        $mergedAnswers = $this->mergeAndDeduplicateAnswers($exam, is_array($newAnswers) ? $newAnswers : []);
-        $exam->respuestas_json = json_encode($mergedAnswers);
-        $exam->save();
+        return DB::transaction(function () use ($examRef, $newAnswers) {
+            $exam = Exam::with(['quiz', 'enrollment'])->lockForUpdate()->findOrFail($examRef->id);
 
-        return response()->json(['success' => true]);
+            if ($exam->finalizado === 'si') {
+                return response()->json(['success' => false, 'message' => 'Examen finalizado.'], 409);
+            }
+
+            if ($this->isTimeExpired($exam, 15)) {
+                return response()->json([
+                    'success' => false,
+                    'expired' => true,
+                    'message' => 'El tiempo límite del examen ha expirado; no se aceptan nuevas respuestas.',
+                ], 422);
+            }
+
+            $mergedAnswers = $this->mergeAndDeduplicateAnswers($exam, is_array($newAnswers) ? $newAnswers : []);
+            $exam->respuestas_json = json_encode($mergedAnswers);
+            $exam->save();
+
+            return response()->json(['success' => true]);
+        });
     }
 
     /**
@@ -299,56 +324,59 @@ class ExamController extends Controller
      */
     public function advanceGroup(Request $request, $exam_id)
     {
-        $exam = $this->accessService->requireExamOwnership($request->user(), (int) $exam_id);
-        $exam->loadMissing(['quiz', 'enrollment']);
+        $examRef = $this->accessService->requireExamOwnership($request->user(), (int) $exam_id);
 
-        if ($exam->finalizado === 'si') {
-            return response()->json(['success' => false, 'message' => 'Examen finalizado.'], 409);
-        }
+        return DB::transaction(function () use ($request, $examRef) {
+            $exam = Exam::with(['quiz', 'enrollment'])->lockForUpdate()->findOrFail($examRef->id);
 
-        if ($this->isTimeExpired($exam, 15)) {
-            return response()->json([
-                'success' => false,
-                'expired' => true,
-                'message' => 'El tiempo límite del examen ha expirado; no se aceptan nuevas respuestas.',
-            ], 422);
-        }
-
-        if ($request->has('answers')) {
-            $newAnswers = $request->input('answers', []);
-            if (is_string($newAnswers)) {
-                $newAnswers = json_decode($newAnswers, true) ?: [];
+            if ($exam->finalizado === 'si') {
+                return response()->json(['success' => false, 'message' => 'Examen finalizado.'], 409);
             }
-            if (is_array($newAnswers)) {
-                $mergedAnswers = $this->mergeAndDeduplicateAnswers($exam, $newAnswers);
-                $exam->respuestas_json = json_encode($mergedAnswers);
+
+            if ($this->isTimeExpired($exam, 15)) {
+                return response()->json([
+                    'success' => false,
+                    'expired' => true,
+                    'message' => 'El tiempo límite del examen ha expirado; no se aceptan nuevas respuestas.',
+                ], 422);
             }
-        }
 
-        $orderedGroups = $this->buildOrderedQuestionGroups((int) $request->user()->id, (int) $exam->prueba_id);
-        $maxGroupIndex = max(0, $orderedGroups->count() - 1);
-        $currentIndex = max(0, (int) ($exam->current_group_index ?? 0));
-        $requestedNext = (int) $request->input('next_group_index', $currentIndex + 1);
+            if ($request->has('answers')) {
+                $newAnswers = $request->input('answers', []);
+                if (is_string($newAnswers)) {
+                    $newAnswers = json_decode($newAnswers, true) ?: [];
+                }
+                if (is_array($newAnswers)) {
+                    $mergedAnswers = $this->mergeAndDeduplicateAnswers($exam, $newAnswers);
+                    $exam->respuestas_json = json_encode($mergedAnswers);
+                }
+            }
 
-        if ($requestedNext < $currentIndex) {
+            $orderedGroups = $this->buildOrderedQuestionGroups((int) $request->user()->id, (int) $exam->prueba_id);
+            $maxGroupIndex = max(0, $orderedGroups->count() - 1);
+            $currentIndex = max(0, (int) ($exam->current_group_index ?? 0));
+            $requestedNext = (int) $request->input('next_group_index', $currentIndex + 1);
+
+            if ($requestedNext < $currentIndex) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No está permitido retroceder a reactivos anteriores.',
+                    'current_group_index' => $currentIndex,
+                ], 422);
+            }
+
+            $nextIndex = min($maxGroupIndex, max($currentIndex, min($currentIndex + 1, $requestedNext)));
+
+            if (Schema::hasColumn('examenes', 'current_group_index')) {
+                $exam->current_group_index = $nextIndex;
+            }
+            $exam->save();
+
             return response()->json([
-                'success' => false,
-                'message' => 'No está permitido retroceder a reactivos anteriores.',
-                'current_group_index' => $currentIndex,
-            ], 422);
-        }
-
-        $nextIndex = min($maxGroupIndex, max($currentIndex, min($currentIndex + 1, $requestedNext)));
-
-        if (Schema::hasColumn('examenes', 'current_group_index')) {
-            $exam->current_group_index = $nextIndex;
-        }
-        $exam->save();
-
-        return response()->json([
-            'success' => true,
-            'current_group_index' => $nextIndex,
-        ]);
+                'success' => true,
+                'current_group_index' => $nextIndex,
+            ]);
+        });
     }
 
     /**
@@ -356,24 +384,28 @@ class ExamController extends Controller
      */
     public function finish(Request $request, $exam_id)
     {
-        $exam = $this->accessService->requireExamOwnership($request->user(), (int) $exam_id);
+        $examRef = $this->accessService->requireExamOwnership($request->user(), (int) $exam_id);
 
-        if ($exam->finalizado === 'si') {
-            return redirect()->route('alumno.exam.preview', ['quiz_id' => $exam->prueba_id]);
-        }
+        $exam = DB::transaction(function () use ($request, $examRef) {
+            $locked = Exam::with(['quiz', 'enrollment'])->lockForUpdate()->findOrFail($examRef->id);
 
-        if ($request->has('answers') && ! $this->isTimeExpired($exam, 15)) {
-            $incoming = $request->input('answers', []);
-            if (is_string($incoming)) {
-                $incoming = json_decode($incoming, true) ?: [];
+            if ($locked->finalizado === 'si') {
+                return $locked;
             }
-            if (is_array($incoming)) {
-                $merged = $this->mergeAndDeduplicateAnswers($exam, $incoming);
-                $exam->respuestas_json = json_encode($merged);
-            }
-        }
 
-        $this->gradeExam($exam);
+            if ($request->has('answers') && ! $this->isTimeExpired($locked, 15)) {
+                $incoming = $request->input('answers', []);
+                if (is_string($incoming)) {
+                    $incoming = json_decode($incoming, true) ?: [];
+                }
+                if (is_array($incoming)) {
+                    $merged = $this->mergeAndDeduplicateAnswers($locked, $incoming);
+                    $locked->respuestas_json = json_encode($merged);
+                }
+            }
+
+            return $this->gradeExam($locked);
+        });
 
         if ($exam->retro_visualizado === 'si') {
             return redirect()
@@ -426,6 +458,7 @@ class ExamController extends Controller
 
         // Consumir bloqueo de retroalimentación la primera vez, actualizando updated_at al inicio de la revisión
         if ($exam->retro_visualizado !== 'si') {
+            $exam->timestamps = true;
             $exam->retro_visualizado = 'si';
             $exam->updated_at = now();
             $exam->save();
@@ -576,59 +609,67 @@ class ExamController extends Controller
      */
     public function finalizarImprevisto(Request $request, $exam_id)
     {
-        $exam = $this->accessService->requireExamOwnership($request->user(), (int) $exam_id);
+        $examRef = $this->accessService->requireExamOwnership($request->user(), (int) $exam_id);
 
-        if ($exam->finalizado === 'si') {
-            return response()->json(['success' => false, 'message' => 'Examen finalizado.']);
-        }
+        return DB::transaction(function () use ($request, $examRef) {
+            $exam = Exam::with(['quiz', 'enrollment'])->lockForUpdate()->findOrFail($examRef->id);
 
-        $observacion = (string) $request->input('observacion', 'Finalización por imprevisto (tiempo expirado o cierre forzoso)');
-        $tecla = (string) $request->input('tecla', '');
-
-        $events = is_array($exam->eventos) ? $exam->eventos : [];
-        $events[] = [
-            'fecha_hora' => now()->format('Y-m-d H:i:s'),
-            'observacion' => mb_substr($observacion, 0, 255),
-            'tecla' => mb_substr($tecla, 0, 100),
-            'lugar' => mb_substr((string) $request->input('lugar', 'Navegador Web'), 0, 100),
-        ];
-        $exam->eventos = $events;
-
-        if ($request->has('answers') && ! $this->isTimeExpired($exam, 15)) {
-            $answersInput = $request->input('answers', []);
-            if (is_string($answersInput)) {
-                $answersInput = json_decode($answersInput, true) ?: [];
+            if ($exam->finalizado === 'si') {
+                return response()->json(['success' => false, 'message' => 'Examen finalizado.']);
             }
-            if (is_array($answersInput)) {
-                $merged = $this->mergeAndDeduplicateAnswers($exam, $answersInput);
-                $exam->respuestas_json = json_encode($merged);
+
+            $observacion = (string) $request->input('observacion', 'Finalización por imprevisto (tiempo expirado o cierre forzoso)');
+            $tecla = (string) $request->input('tecla', '');
+
+            $events = is_array($exam->eventos) ? $exam->eventos : [];
+            $events[] = [
+                'fecha_hora' => now()->format('Y-m-d H:i:s'),
+                'observacion' => mb_substr($observacion, 0, 255),
+                'tecla' => mb_substr($tecla, 0, 100),
+                'lugar' => mb_substr((string) $request->input('lugar', 'Navegador Web'), 0, 100),
+            ];
+            $exam->eventos = $events;
+
+            if ($request->has('answers') && ! $this->isTimeExpired($exam, 15)) {
+                $answersInput = $request->input('answers', []);
+                if (is_string($answersInput)) {
+                    $answersInput = json_decode($answersInput, true) ?: [];
+                }
+                if (is_array($answersInput)) {
+                    $merged = $this->mergeAndDeduplicateAnswers($exam, $answersInput);
+                    $exam->respuestas_json = json_encode($merged);
+                }
             }
-        }
 
-        $user = $request->user();
-        $obsLower = mb_strtolower($observacion);
-        $isInfraction = $request->boolean('infraction')
-            || $request->boolean('infraccion')
-            || $request->boolean('is_infraction')
-            || $tecla !== ''
-            || (bool) $user->is_blocked
-            || (int) ($user->strikes ?? 0) >= 100
-            || str_contains($obsLower, 'infracc')
-            || str_contains($obsLower, 'normas')
-            || str_contains($obsLower, 'strike')
-            || str_contains($obsLower, 'bloque');
+            $user = $request->user();
+            $obsLower = mb_strtolower($observacion);
+            $isInfraction = $request->boolean('infraction')
+                || $request->boolean('infraccion')
+                || $request->boolean('is_infraction')
+                || $tecla !== ''
+                || (bool) $user->is_blocked
+                || (int) ($user->strikes ?? 0) >= 100
+                || str_contains($obsLower, 'infracc')
+                || str_contains($obsLower, 'normas')
+                || str_contains($obsLower, 'strike')
+                || str_contains($obsLower, 'bloque');
 
-        if ($isInfraction) {
-            $exam->retro_visualizado = 'si';
-        }
+            $this->gradeExam($exam);
 
-        $this->gradeExam($exam);
+            if ($isInfraction) {
+                $exam->timestamps = false;
+                $exam->retro_visualizado = 'si';
+                $exam->updated_at = Carbon::create(2000, 1, 1, 0, 0, 0);
+                $exam->save();
+                $exam->timestamps = true;
+            }
 
-        return response()->json([
-            'success' => true,
-            'score' => (float) $exam->score_total,
-            'total_correctas' => (int) $exam->total_correctas,
-        ]);
+            return response()->json([
+                'success' => true,
+                'score' => (float) $exam->score_total,
+                'total_correctas' => (int) $exam->total_correctas,
+            ]);
+        });
     }
 
     /**
@@ -681,7 +722,7 @@ class ExamController extends Controller
             ->where('activo', 'si')
             ->count();
         $exam->total_correctas = $correctCount;
-        $exam->score_total = $score;
+        $exam->score_total = round($score, 2);
         $exam->finalizado = 'si';
         $exam->is_late = $isLate ? 1 : 0;
         $exam->save();
@@ -792,14 +833,12 @@ class ExamController extends Controller
 
         $lockedQuestionIds = [];
         if ((bool) ($exam->quiz?->prevent_backtrack ?? false) && $exam->enrollment) {
-            $lockedBeforeIndex = max(0, (int) ($exam->current_group_index ?? 0));
-            if ($lockedBeforeIndex > 0) {
-                $orderedGroups = $this->buildOrderedQuestionGroups((int) $exam->enrollment->user_id, (int) $exam->prueba_id);
-                foreach ($orderedGroups as $groupIdx => $groupQuestions) {
-                    if ($groupIdx < $lockedBeforeIndex) {
-                        foreach ($groupQuestions as $q) {
-                            $lockedQuestionIds[(int) $q->id] = true;
-                        }
+            $activeGroupIndex = max(0, (int) ($exam->current_group_index ?? 0));
+            $orderedGroups = $this->buildOrderedQuestionGroups((int) $exam->enrollment->user_id, (int) $exam->prueba_id);
+            foreach ($orderedGroups as $groupIdx => $groupQuestions) {
+                if ($groupIdx !== $activeGroupIndex) {
+                    foreach ($groupQuestions as $q) {
+                        $lockedQuestionIds[(int) $q->id] = true;
                     }
                 }
             }
@@ -842,6 +881,10 @@ class ExamController extends Controller
         }
 
         $exam->loadMissing('quiz');
+        if ($exam->quiz && $exam->quiz->resolvedFeedbackScope() === Quiz::FEEDBACK_SCOPE_NONE) {
+            return ['available' => false, 'status' => 'disabled', 'time_left' => 0];
+        }
+
         $vigenciaRaw = $exam->quiz?->tiempo_vigencia;
         $vigenciaSeconds = ($vigenciaRaw !== null && trim((string) $vigenciaRaw) !== '')
             ? $this->parseDurationSeconds((string) $vigenciaRaw)

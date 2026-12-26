@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'enabled' => filter_var(env('INVOICING_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
     'provider' => 'facturapi',
 
     'facturapi' => [

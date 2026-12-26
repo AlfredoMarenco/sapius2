@@ -5,8 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Clase en Vivo Zoom - Sapius' }}</title>
-    <link type="text/css" rel="stylesheet" href="https://source.zoom.us/3.13.2/css/bootstrap.css" />
-    <link type="text/css" rel="stylesheet" href="https://source.zoom.us/3.13.2/css/react-select.css" />
     <style>
         html, body {
             margin: 0;
@@ -201,13 +199,19 @@
                 },
                 credentials: 'same-origin'
             })
-            .then(function (res) {
-                return res.json().then(function (data) {
-                    if (!res.ok) {
-                        throw new Error(data.message || ('Error HTTP ' + res.status));
+            .then(async function (res) {
+                var contentType = res.headers.get('content-type') || '';
+                if (!contentType.includes('application/json')) {
+                    if (res.status === 419) {
+                        throw new Error('Tu sesión ha expirado. Recarga la página e inicia sesión de nuevo.');
                     }
-                    return data;
-                });
+                    throw new Error('Respuesta inesperada del servidor (HTTP ' + res.status + '). Intenta recargar la página.');
+                }
+                var data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.message || ('Error HTTP ' + res.status));
+                }
+                return data;
             })
             .then(function (data) {
                 setStatus('2/3 Inicializando reproductor Zoom...');

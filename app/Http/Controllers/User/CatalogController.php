@@ -23,9 +23,15 @@ class CatalogController extends Controller
         $user = Auth::user();
         $now = Carbon::now();
 
-        // Get IDs of courses the user is already enrolled in
+        // Get IDs of courses the user is already enrolled in or has a pending payment reference
         $enrolledScheduledIds = Enrollment::where('user_id', $user->id)
-            ->where('aceptado', 'si')
+            ->where(function ($q) {
+                $q->where('aceptado', 'si')
+                    ->orWhere(function ($pq) {
+                        $pq->whereNotNull('referencia')
+                            ->where('referencia', '!=', '');
+                    });
+            })
             ->pluck('curso_programado_id')
             ->toArray();
 
@@ -55,7 +61,7 @@ class CatalogController extends Controller
         if (Schema::hasColumn('cursos_programados', 'fecha_fin_venta')) {
             $query->where(function ($q) use ($now) {
                 $q->whereNull('fecha_fin_venta')
-                    ->orWhere('fecha_fin_venta', '>=', $now);
+                    ->orWhere('fecha_fin_venta', '>=', $now->copy()->startOfDay());
             });
         }
 

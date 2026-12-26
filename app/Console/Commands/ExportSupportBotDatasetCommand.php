@@ -103,6 +103,9 @@ class ExportSupportBotDatasetCommand extends Command
     private function anonymize(string $text): string
     {
         $text = preg_replace('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', '[correo]', $text) ?? $text;
+        $text = preg_replace('/\b[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d\b/i', '[curp]', $text) ?? $text;
+        $text = preg_replace('/\b[A-Z&Ñ]{3,4}\d{6}[A-Z0-9]{3}\b/i', '[rfc]', $text) ?? $text;
+        $text = preg_replace('/\b(?:[0-9A-F]{2}[:-]){5}[0-9A-F]{2}\b/i', '[mac]', $text) ?? $text;
         $text = preg_replace('/\b(?:\+?52\s?)?\d{10}\b/', '[teléfono]', $text) ?? $text;
 
         return trim($text);

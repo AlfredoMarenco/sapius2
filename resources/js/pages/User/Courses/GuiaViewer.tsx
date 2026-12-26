@@ -29,7 +29,7 @@ interface GuiaViewerProps {
     };
     guia: {
         id: number;
-        url: string;
+        url?: string;
         stream_url: string;
     } | null;
 }
@@ -179,6 +179,7 @@ export default function GuiaViewer({ scheduled, guia }: GuiaViewerProps) {
                                 </Button>
 
                                 <form
+                                    data-anticheat-allow-input="true"
                                     onSubmit={(e) => {
                                         e.preventDefault();
                                         const parsed = parseInt(pageInput, 10);

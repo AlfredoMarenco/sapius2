@@ -225,7 +225,6 @@ class CourseLearningController extends Controller
             'is_guia' => $isGuia,
             'guia' => $fileGuia ? [
                 'id' => $fileGuia->id,
-                'url' => $fileGuia->url,
                 'viewer_url' => "/alumno/curso/{$scheduled->id}/guia",
             ] : null,
             'modules' => $modulesData,
@@ -598,7 +597,6 @@ class CourseLearningController extends Controller
             ],
             'guia' => $fileGuia ? [
                 'id' => $fileGuia->id,
-                'url' => $fileGuia->url,
                 'stream_url' => "/alumno/curso/{$scheduled->id}/guia?stream=1",
             ] : null,
         ]);
@@ -1056,7 +1054,6 @@ class CourseLearningController extends Controller
         $basename = basename($strippedFilename);
 
         $allowedRoots = [
-            storage_path('app/public'),
             storage_path('app/public/courses'),
             storage_path('app/public/modules'),
             storage_path('app/public/editor'),
@@ -1066,25 +1063,19 @@ class CourseLearningController extends Controller
             storage_path('app/public/simuladores'),
             storage_path('app/public/guias'),
             storage_path('app/public/calendars'),
-            storage_path('app/images'),
             storage_path('app/images/cursos'),
             storage_path('app/images/lecciones'),
-            storage_path('app/images/usuarios'),
             storage_path('app/images/slides'),
             storage_path('app/images/prides'),
             storage_path('app/images/teachers'),
         ];
 
         $candidatePaths = [
-            storage_path('app/public/'.$cleanFilename),
             storage_path('app/public/'.$strippedFilename),
-            storage_path('app/images/'.$cleanFilename),
-            storage_path('app/images/'.$strippedFilename),
         ];
 
         foreach ($this->getReadOnlyProductionBasePaths() as $prodBase) {
             $prodRoots = [
-                $prodBase.'/storage/app/public',
                 $prodBase.'/storage/app/public/courses',
                 $prodBase.'/storage/app/public/modules',
                 $prodBase.'/storage/app/public/editor',
@@ -1097,15 +1088,20 @@ class CourseLearningController extends Controller
                 $prodBase.'/storage/app/prides',
                 $prodBase.'/storage/app/slider-index',
                 $prodBase.'/storage/app/teachers',
-                $prodBase.'/storage/app/images',
                 $prodBase.'/storage/app/images/cursos',
                 $prodBase.'/storage/app/images/lecciones',
-                $prodBase.'/storage/app/images/usuarios',
                 $prodBase.'/storage/app/images/slides',
                 $prodBase.'/storage/app/images/prides',
                 $prodBase.'/storage/app/images/teachers',
-                $prodBase.'/public/storage',
-                $prodBase.'/storage',
+                $prodBase.'/public/storage/courses',
+                $prodBase.'/public/storage/modules',
+                $prodBase.'/public/storage/editor',
+                $prodBase.'/public/storage/slider-index',
+                $prodBase.'/public/storage/prides',
+                $prodBase.'/public/storage/teachers',
+                $prodBase.'/public/storage/simuladores',
+                $prodBase.'/public/storage/guias',
+                $prodBase.'/public/storage/calendars',
             ];
 
             foreach ($prodRoots as $prodRoot) {
@@ -1113,9 +1109,7 @@ class CourseLearningController extends Controller
             }
 
             $candidatePaths[] = $prodBase.'/storage/app/public/'.$strippedFilename;
-            $candidatePaths[] = $prodBase.'/storage/app/images/'.$strippedFilename;
             $candidatePaths[] = $prodBase.'/public/storage/'.$strippedFilename;
-            $candidatePaths[] = $prodBase.'/storage/'.$strippedFilename;
         }
 
         foreach ($allowedRoots as $dir) {
@@ -1135,52 +1129,6 @@ class CourseLearningController extends Controller
                 'Content-Type' => mime_content_type($resolved) ?: 'image/png',
                 'Cache-Control' => 'public, max-age=86400',
             ]);
-        }
-
-        // Respaldo remoto de solo lectura hacia producción (sin modificar nada en producción)
-        if (preg_match('/^[a-zA-Z0-9_\-\/\.]+\.(jpg|jpeg|png|webp|gif)$/i', $strippedFilename)) {
-            $remoteUrls = [
-                'https://sapius.com.mx/storage/'.$strippedFilename,
-                'https://sapius.com.mx/cursos/image/'.$basename,
-            ];
-            if (! str_contains((string) request()->getHost(), 'test.sapius.com.mx')) {
-                $remoteUrls[] = 'https://test.sapius.com.mx/media/stream/'.$strippedFilename;
-            }
-
-            foreach ($remoteUrls as $remoteUrl) {
-                try {
-                    $resp = Http::timeout(5)->get($remoteUrl);
-                    $contentType = strtolower((string) $resp->header('Content-Type'));
-                    $body = $resp->body();
-
-                    if ($resp->successful() && str_starts_with($contentType, 'image/') && strlen($body) > 100) {
-                        $cachePath = storage_path('app/public/'.$strippedFilename);
-                        $cacheDir = dirname($cachePath);
-
-                        if (! is_dir($cacheDir)) {
-                            @mkdir($cacheDir, 0775, true);
-                        }
-
-                        if (@file_put_contents($cachePath, $body) !== false && is_file($cachePath)) {
-                            $this->closeSessionForStream();
-
-                            return response()->file($cachePath, [
-                                'Content-Type' => mime_content_type($cachePath) ?: $contentType,
-                                'Cache-Control' => 'public, max-age=86400',
-                            ]);
-                        }
-
-                        $this->closeSessionForStream();
-
-                        return response($body, 200, [
-                            'Content-Type' => $contentType,
-                            'Cache-Control' => 'public, max-age=86400',
-                        ]);
-                    }
-                } catch (\Throwable $e) {
-                    // Continuar al siguiente origen o fallback
-                }
-            }
         }
 
         $fallbackImage = public_path('img/brand2026/card-simuladores.png');
@@ -1214,6 +1162,16 @@ class CourseLearningController extends Controller
 
         $basename = basename($cleanFilename);
 
+        // Bloquear servicio directo de FileGuia por esta ruta (usar siempre viewGuia?stream=1)
+        $isGuiaFile = FileGuia::where(function ($q) use ($cleanFilename, $basename) {
+            $q->where('url', $cleanFilename)
+                ->orWhere('url', $basename);
+        })->exists();
+
+        if ($isGuiaFile) {
+            abort(403, 'Las guías deben visualizarse desde el visor protegido.');
+        }
+
         if ($user->hasRole('alumno') && ! $user->hasRole('admin') && ! $user->hasRole('instructor')) {
             $acceptedEnrollments = Enrollment::with('scheduledCourse:id,curso_id')
                 ->where('user_id', $user->id)
@@ -1226,17 +1184,11 @@ class CourseLearningController extends Controller
                 ->unique()
                 ->values();
 
-            $enrolledCohortIds = $acceptedEnrollments
-                ->pluck('curso_programado_id')
-                ->filter()
-                ->unique()
-                ->values();
-
             if ($enrolledCourseIds->isEmpty()) {
                 abort(403, 'No cuentas con una inscripción activa aprobada.');
             }
 
-            // Si el archivo corresponde a un registro Media en BD, exigir pertenencia a un curso inscrito
+            // Fail-closed: exigir coincidencia con un Media o archivo_pdf de lección perteneciente a un curso inscrito
             $matchingMedias = Media::with('lesson:id,curso_id')
                 ->where(function ($q) use ($cleanFilename, $basename) {
                     $q->where('ruta', $cleanFilename)
@@ -1244,30 +1196,24 @@ class CourseLearningController extends Controller
                 })
                 ->get();
 
-            if ($matchingMedias->isNotEmpty()) {
-                $belongsToEnrolledCourse = $matchingMedias->contains(function (Media $media) use ($enrolledCourseIds) {
-                    $lesson = $media->lesson ?? Lesson::withoutGlobalScopes()->find($media->leccion_id);
+            $authorized = $matchingMedias->contains(function (Media $media) use ($enrolledCourseIds) {
+                $lesson = $media->lesson ?? Lesson::withoutGlobalScopes()->find($media->leccion_id);
 
-                    return $lesson && $enrolledCourseIds->contains($lesson->curso_id);
-                });
+                return $lesson && $enrolledCourseIds->contains($lesson->curso_id);
+            });
 
-                if (! $belongsToEnrolledCourse) {
-                    abort(403, 'No tienes autorización para acceder a este recurso multimedia.');
-                }
-            } else {
-                $matchingGuias = FileGuia::where(function ($q) use ($cleanFilename, $basename) {
-                    $q->where('url', $cleanFilename)
-                        ->orWhere('url', $basename);
-                })->get();
+            if (! $authorized) {
+                $authorized = Lesson::withoutGlobalScopes()
+                    ->whereIn('curso_id', $enrolledCourseIds)
+                    ->where(function ($q) use ($cleanFilename, $basename) {
+                        $q->where('archivo_pdf', $cleanFilename)
+                            ->orWhere('archivo_pdf', $basename);
+                    })
+                    ->exists();
+            }
 
-                if ($matchingGuias->isNotEmpty()) {
-                    $belongsToCohort = $matchingGuias->contains(
-                        fn (FileGuia $g) => $enrolledCohortIds->contains($g->curso_programado_id)
-                    );
-                    if (! $belongsToCohort) {
-                        abort(403, 'No tienes autorización para acceder a esta guía.');
-                    }
-                }
+            if (! $authorized) {
+                abort(403, 'No tienes autorización para acceder a este recurso multimedia.');
             }
         }
 
@@ -1275,7 +1221,8 @@ class CourseLearningController extends Controller
             storage_path('app/uploads'),
             storage_path('app/files/medias'),
             storage_path('app/images/medias'),
-            storage_path('app/public'),
+            storage_path('app/public/files/medias'),
+            storage_path('app/public/medias'),
         ];
 
         $candidatePaths = [
@@ -1285,15 +1232,18 @@ class CourseLearningController extends Controller
             storage_path('app/files/medias/'.$basename),
             storage_path('app/images/medias/'.$cleanFilename),
             storage_path('app/images/medias/'.$basename),
-            storage_path('app/public/'.$cleanFilename),
-            storage_path('app/public/courses/'.$basename),
+            storage_path('app/public/files/medias/'.$cleanFilename),
+            storage_path('app/public/files/medias/'.$basename),
+            storage_path('app/public/medias/'.$cleanFilename),
+            storage_path('app/public/medias/'.$basename),
         ];
 
         foreach ($this->getReadOnlyProductionBasePaths() as $prodBase) {
             $allowedRoots[] = $prodBase.'/storage/app/uploads';
             $allowedRoots[] = $prodBase.'/storage/app/files/medias';
             $allowedRoots[] = $prodBase.'/storage/app/images/medias';
-            $allowedRoots[] = $prodBase.'/storage/app/public';
+            $allowedRoots[] = $prodBase.'/storage/app/public/files/medias';
+            $allowedRoots[] = $prodBase.'/storage/app/public/medias';
 
             $candidatePaths[] = $prodBase.'/storage/app/uploads/'.$cleanFilename;
             $candidatePaths[] = $prodBase.'/storage/app/uploads/'.$basename;
@@ -1301,8 +1251,10 @@ class CourseLearningController extends Controller
             $candidatePaths[] = $prodBase.'/storage/app/files/medias/'.$basename;
             $candidatePaths[] = $prodBase.'/storage/app/images/medias/'.$cleanFilename;
             $candidatePaths[] = $prodBase.'/storage/app/images/medias/'.$basename;
-            $candidatePaths[] = $prodBase.'/storage/app/public/'.$cleanFilename;
-            $candidatePaths[] = $prodBase.'/storage/app/public/courses/'.$basename;
+            $candidatePaths[] = $prodBase.'/storage/app/public/files/medias/'.$cleanFilename;
+            $candidatePaths[] = $prodBase.'/storage/app/public/files/medias/'.$basename;
+            $candidatePaths[] = $prodBase.'/storage/app/public/medias/'.$cleanFilename;
+            $candidatePaths[] = $prodBase.'/storage/app/public/medias/'.$basename;
         }
 
         $resolved = $this->resolveSafeFile($candidatePaths, $allowedRoots);
@@ -1312,6 +1264,8 @@ class CourseLearningController extends Controller
 
             return response()->file($resolved, [
                 'Content-Type' => $mimeType,
+                'Accept-Ranges' => 'bytes',
+                'Cache-Control' => 'private, no-store, no-cache, must-revalidate',
             ]);
         }
 

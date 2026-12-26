@@ -96,7 +96,13 @@ export default function StudentProgress({
     const handleOpenUnlockModal = (lesson: { id: number; title: string }) => {
         setActiveLesson(lesson);
         const existingUnlock = unlocks[lesson.id];
-        setUntilDate(existingUnlock?.until_date ? existingUnlock.until_date.split(' ')[0] : '');
+        let normalizedDate = '';
+        if (existingUnlock?.until_date) {
+            const raw = String(existingUnlock.until_date).split(' ')[0];
+            const dmyMatch = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            normalizedDate = dmyMatch ? `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}` : raw.split('T')[0];
+        }
+        setUntilDate(normalizedDate);
         setUnlockModalOpen(true);
     };
 

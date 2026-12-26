@@ -1,5 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { GuidedTour } from '@/components/GuidedTour';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -33,11 +34,39 @@ export default function Login({
         <>
             <Head title="Iniciar Sesión | Sapius" />
 
-            <div className="mb-6 space-y-1">
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-[#101E33] tracking-tight">Iniciar Sesión</h2>
-                <p className="text-sm font-medium text-slate-500">
-                    Ingresa tus credenciales para acceder a tus cursos y materiales.
-                </p>
+            <div className="mb-6 flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-[#101E33] tracking-tight">Iniciar Sesión</h2>
+                    <p className="text-sm font-medium text-slate-500">
+                        Ingresa tus credenciales para acceder a tus cursos y materiales.
+                    </p>
+                </div>
+                <GuidedTour
+                    storageKey="sapius_tour_login"
+                    variant="outline"
+                    autoStart={false}
+                    steps={[
+                        {
+                            title: '¡Bienvenido a Sapius!',
+                            description: 'Te mostramos rápidamente cómo acceder a tu cuenta y tus programas de preparación.',
+                        },
+                        {
+                            selector: '[data-tour="login-username"]',
+                            title: 'Usuario o correo',
+                            description: 'Ingresa el correo electrónico o nombre de usuario con el que te registraste.',
+                        },
+                        {
+                            selector: '[data-tour="login-password"]',
+                            title: 'Contraseña y recuperación',
+                            description: 'Escribe tu contraseña. Si la olvidaste, puedes restablecerla con el enlace "¿Olvidaste tu contraseña?".',
+                        },
+                        {
+                            selector: '[data-test="login-button"]',
+                            title: 'Entrar a tu cuenta',
+                            description: 'Presiona este botón para ingresar a tu panel de alumno con tus cursos, guías y simuladores.',
+                        },
+                    ]}
+                />
             </div>
 
             <Form
@@ -54,7 +83,7 @@ export default function Login({
                         <input type="hidden" name="g-recaptcha-response" value={captchaToken} />
 
                         <div className="grid gap-4">
-                            <div className="grid gap-1.5">
+                            <div className="grid gap-1.5" data-tour="login-username">
                                 <Label htmlFor="username" className="text-xs font-bold text-slate-700 ml-0.5">
                                     Usuario o Correo Electrónico
                                 </Label>
@@ -72,7 +101,7 @@ export default function Login({
                                 <InputError message={errors.username} />
                             </div>
 
-                            <div className="grid gap-1.5">
+                            <div className="grid gap-1.5" data-tour="login-password">
                                 <div className="flex items-center justify-between ml-0.5">
                                     <Label htmlFor="password" title="Contraseña" className="text-xs font-bold text-slate-700">
                                         Contraseña

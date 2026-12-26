@@ -1,5 +1,6 @@
 import { Form, Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import { GuidedTour } from '@/components/GuidedTour';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -22,6 +23,34 @@ export default function Register() {
             <Head title="Registro de Alumno" />
 
             <div className="mb-7 text-center space-y-1.5">
+                <div className="flex justify-center pb-1">
+                    <GuidedTour
+                        storageKey="sapius_tour_register"
+                        variant="outline"
+                        autoStart={false}
+                        steps={[
+                            {
+                                title: 'Crea tu cuenta Sapius',
+                                description: 'Completa este registro en menos de un minuto para explorar cursos, guías y simuladores.',
+                            },
+                            {
+                                selector: '[data-tour="register-personal"]',
+                                title: 'Datos personales y usuario',
+                                description: 'Usa tu nombre real, ya que aparecerá en tus constancias, expediente y clases en vivo.',
+                            },
+                            {
+                                selector: '[data-tour="register-password"]',
+                                title: 'Crea una contraseña segura',
+                                description: 'Elige una contraseña de al menos 8 caracteres y confírmala para proteger tu acceso.',
+                            },
+                            {
+                                selector: '[data-test="register-user-button"]',
+                                title: 'Finalizar registro',
+                                description: 'Acepta los términos y privacidad y pulsa "Crear Mi Cuenta" para ingresar.',
+                            },
+                        ]}
+                    />
+                </div>
                 <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#101E33] tracking-tight">
                     Crear cuenta
                 </h2>
@@ -45,9 +74,7 @@ export default function Register() {
                         <input type="hidden" name="g-recaptcha-response" value={captchaToken} />
 
                         <div className="grid gap-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="first_name" className="text-[10px] font-black uppercase tracking-widest text-brand-navy/60 ml-1">Nombre</Label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-tour="register-personal"> className="text-[10px] font-black uppercase tracking-widest text-brand-navy/60 ml-1">Nombre</Label>
                                     <Input
                                         id="first_name"
                                         type="text"
@@ -108,9 +135,7 @@ export default function Register() {
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="grid gap-1.5">
-                                    <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest text-brand-navy/60 ml-1">Contraseña</Label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-tour="register-password"> className="text-[10px] font-black uppercase tracking-widest text-brand-navy/60 ml-1">Contraseña</Label>
                                     <PasswordInput
                                         id="password"
                                         required

@@ -100,7 +100,11 @@ export function NavMain({
                                                 tooltip={{ children: item.title }}
                                                 className="text-neutral-200 hover:text-white hover:bg-white/10 data-[active=true]:bg-blue-600 data-[active=true]:text-white font-medium"
                                             >
-                                                <Link href={item.href} prefetch>
+                                                <Link
+                                                    href={item.href}
+                                                    prefetch
+                                                    data-tour={`nav-${typeof item.href === 'string' ? item.href : item.href.url}`}
+                                                >
                                                     {item.icon && (
                                                         <item.icon className="w-4 h-4 mr-2 shrink-0" />
                                                     )}
@@ -156,7 +160,11 @@ export function NavMain({
                                                     tooltip={{ children: item.title }}
                                                     className="text-neutral-200 hover:text-white hover:bg-white/10 data-[active=true]:bg-blue-600 data-[active=true]:text-white font-medium"
                                                 >
-                                                    <Link href={item.href} prefetch>
+                                                    <Link
+                                                        href={item.href}
+                                                        prefetch
+                                                        data-tour={`nav-${typeof item.href === 'string' ? item.href : item.href.url}`}
+                                                    >
                                                         {item.icon && (
                                                             <item.icon className="w-4 h-4 mr-2 shrink-0" />
                                                         )}

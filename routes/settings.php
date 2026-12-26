@@ -26,8 +26,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
 
-    Route::get('settings/fiscal', [FiscalProfileController::class, 'edit'])->name('fiscal.edit');
-    Route::put('settings/fiscal', [FiscalProfileController::class, 'update'])->name('fiscal.update');
-    Route::post('settings/fiscal/parse-constancia', [FiscalProfileController::class, 'parseConstancia'])->name('fiscal.parse-constancia');
-    Route::get('settings/fiscal/constancia', [FiscalProfileController::class, 'downloadConstancia'])->name('fiscal.constancia.download');
+    Route::middleware(['invoicing.enabled'])->group(function () {
+        Route::get('settings/fiscal', [FiscalProfileController::class, 'edit'])->name('fiscal.edit');
+        Route::put('settings/fiscal', [FiscalProfileController::class, 'update'])->name('fiscal.update');
+        Route::post('settings/fiscal/parse-constancia', [FiscalProfileController::class, 'parseConstancia'])
+            ->middleware('throttle:10,1')
+            ->name('fiscal.parse-constancia');
+        Route::get('settings/fiscal/constancia', [FiscalProfileController::class, 'downloadConstancia'])->name('fiscal.constancia.download');
+    });
 });

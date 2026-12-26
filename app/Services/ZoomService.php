@@ -19,12 +19,49 @@ class ZoomService
 
     public function getSdkKey(): string
     {
-        return (string) (config('services.zoom.sdk_key') ?: config('services.zoom.client_id') ?: '');
+        return (string) (config('services.zoom.sdk_key') ?: '');
     }
 
     public function getSdkSecret(): string
     {
-        return (string) (config('services.zoom.sdk_secret') ?: config('services.zoom.client_secret') ?: '');
+        return (string) (config('services.zoom.sdk_secret') ?: '');
+    }
+
+    public function getFreshStartUrl(string $meetingNumber): ?string
+    {
+        if (! $this->isApiConfigured() || $meetingNumber === '') {
+            return null;
+        }
+
+        try {
+            $token = $this->getAccessToken();
+            $response = Http::withToken($token)
+                ->timeout(10)
+                ->get("https://api.zoom.us/v2/meetings/{$meetingNumber}");
+
+            if (! $response->successful()) {
+                $freshToken = $this->getAccessToken(true);
+                $response = Http::withToken($freshToken)
+                    ->timeout(10)
+                    ->get("https://api.zoom.us/v2/meetings/{$meetingNumber}");
+            }
+
+            if ($response->successful()) {
+                $url = $response->json('start_url');
+
+                return is_string($url) && $url !== '' ? $url : null;
+            }
+
+            Log::warning('Zoom getFreshStartUrl failed', [
+                'meeting' => $meetingNumber,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Zoom getFreshStartUrl exception', ['meeting' => $meetingNumber, 'error' => $e->getMessage()]);
+        }
+
+        return null;
     }
 
     public function isSdkConfigured(): bool
@@ -210,7 +247,7 @@ class ZoomService
 
         try {
             $token = $this->getAccessToken();
-            Http::withToken($token)
+            $response = Http::withToken($token)
                 ->timeout(15)
                 ->patch("https://api.zoom.us/v2/meetings/{$meetingNumber}", [
                     'topic' => $payload['title'],
@@ -219,6 +256,13 @@ class ZoomService
                     'timezone' => config('app.timezone', 'America/Mexico_City'),
                     'agenda' => (string) ($payload['description'] ?? ''),
                 ]);
+            if (! $response->successful()) {
+                Log::warning('Zoom updateMeeting non-2xx', [
+                    'meeting' => $meetingNumber,
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+            }
         } catch (\Throwable $e) {
             Log::warning('Zoom updateMeeting failed', ['meeting' => $meetingNumber, 'error' => $e->getMessage()]);
         }
@@ -232,9 +276,16 @@ class ZoomService
 
         try {
             $token = $this->getAccessToken();
-            Http::withToken($token)
+            $response = Http::withToken($token)
                 ->timeout(15)
                 ->delete("https://api.zoom.us/v2/meetings/{$meetingNumber}");
+            if (! $response->successful()) {
+                Log::warning('Zoom deleteMeeting non-2xx', [
+                    'meeting' => $meetingNumber,
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+            }
         } catch (\Throwable $e) {
             Log::warning('Zoom deleteMeeting failed', ['meeting' => $meetingNumber, 'error' => $e->getMessage()]);
         }

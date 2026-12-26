@@ -129,6 +129,7 @@ return img;
     const [prideFormNotice, setPrideFormNotice] = useState(false);
     const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
     const [submittingPride, setSubmittingPride] = useState(false);
+    const [prideErrors, setPrideErrors] = useState<Record<string, string>>({});
     const [prideForm, setPrideForm] = useState({
         name: '',
         headline: '',
@@ -139,9 +140,21 @@ return img;
     });
     const [prideImage, setPrideImage] = useState<File | null>(null);
 
+    useEffect(() => {
+        if (!isSubmitModalOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setIsSubmitModalOpen(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isSubmitModalOpen]);
+
     const handlePrideSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setSubmittingPride(true);
+        setPrideErrors({});
         const fd = new FormData();
         fd.append('name', prideForm.name);
         fd.append('headline', prideForm.headline);
@@ -156,8 +169,12 @@ return img;
             onSuccess: () => {
                 setIsSubmitModalOpen(false);
                 setPrideFormNotice(true);
+                setPrideErrors({});
                 setPrideForm({ name: '', headline: '', testimonial: '', email: '', phone: '', rating: 5 });
                 setPrideImage(null);
+            },
+            onError: (errs) => {
+                setPrideErrors(errs as Record<string, string>);
             },
             onFinish: () => setSubmittingPride(false),
         });
@@ -561,8 +578,14 @@ return img;
             </section>
 
             {isSubmitModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
-                    <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+                <div
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+                    onClick={() => setIsSubmitModalOpen(false)}
+                >
+                    <div
+                        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl sm:p-8"
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <div className="flex items-center justify-between">
                             <h3 className="font-display text-xl font-extrabold text-[#101E33]">
                                 Comparte tu logro en Orgullo Sapius
@@ -576,6 +599,11 @@ return img;
                             </button>
                         </div>
                         <form onSubmit={handlePrideSubmit} className="mt-4 space-y-3.5 text-left">
+                            {Object.keys(prideErrors).length > 0 && (
+                                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+                                    {Object.values(prideErrors)[0]}
+                                </div>
+                            )}
                             <div>
                                 <label className="text-xs font-bold text-[#101E33]">Nombre completo *</label>
                                 <input

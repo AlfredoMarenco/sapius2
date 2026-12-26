@@ -81,16 +81,52 @@ class YucatanDeliveryUniversity extends Model
             ->where('is_local_delivery', true)
             ->get();
 
+        $yucatanUniqueKeywords = [
+            'uady',
+            'autonoma de yucatan',
+            'anahuac mayab',
+            'marista de merida',
+            'universidad modelo',
+            'modelo merida',
+            'uvm merida',
+            'vizcaya de las americas merida',
+            'latino de merida',
+            'iunis',
+            'cert merida',
+            'republica de mexico',
+            'tecnologico de merida',
+            'itmerida',
+            'utm merida',
+        ];
+        $yucatanLocations = ['merida', 'yucatan', 'mayab', 'ticul', 'valladolid', 'progreso'];
+        $hasYucatanQualifier = false;
+        foreach ($yucatanLocations as $loc) {
+            if (str_contains($needle, $loc)) {
+                $hasYucatanQualifier = true;
+                break;
+            }
+        }
+
         foreach ($universities as $uni) {
             $nameNorm = self::normalize($uni->name);
             $shortNorm = self::normalize($uni->short_name);
 
-            if ($needle === $nameNorm || $needle === $shortNorm) {
+            if ($needle === $nameNorm || (strlen($shortNorm) >= 4 && $needle === $shortNorm)) {
                 return $uni;
             }
 
-            if ($shortNorm !== '' && (str_contains($needle, $shortNorm) || str_contains($nameNorm, $needle))) {
-                return $uni;
+            foreach ($yucatanUniqueKeywords as $kw) {
+                if (str_contains($needle, $kw) && (str_contains($nameNorm, $kw) || str_contains($shortNorm, $kw))) {
+                    return $uni;
+                }
+            }
+
+            if ($hasYucatanQualifier) {
+                $baseName = trim((string) preg_replace('/\b(merida|yucatan|mayab|campus|plantel|de|la|el|universidad)\b/', '', $nameNorm));
+                $baseName = trim(preg_replace('/\s+/', ' ', $baseName) ?? '');
+                if (strlen($baseName) >= 5 && str_contains($needle, $baseName)) {
+                    return $uni;
+                }
             }
         }
 

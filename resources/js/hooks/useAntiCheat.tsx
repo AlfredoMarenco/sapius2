@@ -234,7 +234,10 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
     } = options;
 
     const contextRef = useRef<AntiCheatContext | undefined>(context);
-    contextRef.current = context;
+
+    useEffect(() => {
+        contextRef.current = context;
+    }, [context]);
 
     const page = usePage();
     const authUser = (page.props as { auth?: { user?: AntiCheatAuthUser | null } })?.auth?.user;
@@ -581,8 +584,15 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
             return 'Intento de captura de pantalla (ImprPant)';
         };
 
+        const isAllowedInputContainer = (target: EventTarget | null): boolean =>
+            target instanceof HTMLElement &&
+            Boolean(target.closest('[data-anticheat-allow-input="true"]'));
+
         // 1. Deshabilitar Click Derecho
         const handleContextMenu = (e: MouseEvent) => {
+            if (isAllowedInputContainer(e.target)) {
+                return;
+            }
             e.preventDefault();
             e.stopPropagation();
             activateInstantDomShield();
@@ -592,7 +602,8 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         // 2. Bloqueo de teclas de captura, DevTools y modificadores (fase capture)
         const handleKeyDown = (e: KeyboardEvent) => {
             const keyLower = (e.key || '').toLowerCase();
-            const editable = allowTextInputs && isEditableTarget(e.target);
+            const inAllowedContainer = isAllowedInputContainer(e.target);
+            const editable = inAllowedContainer || (allowTextInputs && isEditableTarget(e.target));
             const isAltGraph =
                 (typeof e.getModifierState === 'function' && e.getModifierState('AltGraph')) ||
                 (e.ctrlKey && e.altKey);
@@ -830,6 +841,10 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         };
 
         const handleBlur = () => {
+            if (document.activeElement?.tagName === 'IFRAME') {
+                return;
+            }
+
             if (focusTimeoutRef.current) {
                 clearTimeout(focusTimeoutRef.current);
                 focusTimeoutRef.current = null;
@@ -867,6 +882,9 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
 
         // 4. Prevenir copiar, cortar, pegar, seleccionar y arrastrar
         const handleCopyOrCut = (e: ClipboardEvent) => {
+            if (isAllowedInputContainer(e.target)) {
+                return;
+            }
             e.preventDefault();
             e.stopPropagation();
             activateInstantDomShield();
@@ -879,7 +897,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         };
 
         const handlePaste = (e: ClipboardEvent) => {
-            if (allowTextInputs && isEditableTarget(e.target)) {
+            if (isAllowedInputContainer(e.target) || (allowTextInputs && isEditableTarget(e.target))) {
                 return;
             }
 
@@ -891,7 +909,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         };
 
         const handleSelectStart = (e: Event) => {
-            if (allowTextInputs && isEditableTarget(e.target)) {
+            if (isAllowedInputContainer(e.target) || (allowTextInputs && isEditableTarget(e.target))) {
                 return;
             }
 
@@ -899,7 +917,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         };
 
         const handleDragStart = (e: DragEvent) => {
-            if (allowTextInputs && isEditableTarget(e.target)) {
+            if (isAllowedInputContainer(e.target) || (allowTextInputs && isEditableTarget(e.target))) {
                 return;
             }
 

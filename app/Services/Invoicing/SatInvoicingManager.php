@@ -7,6 +7,7 @@ use App\Models\SatInvoiceItem;
 use App\Models\User;
 use App\Models\UserFiscalProfile;
 use App\Support\SatCatalogs;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -34,119 +35,129 @@ class SatInvoicingManager
             throw new RuntimeException('El alumno no tiene un Perfil Fiscal SAT guardado. Completa los datos fiscales primero.');
         }
 
-        $purchase = $this->purchases->findStudentPurchase($student, $sourceType, $sourceId);
-        if (! $purchase) {
-            throw new RuntimeException('No se encontró una compra pagada elegible para facturar.');
-        }
-
-        if ($purchase['invoiced']) {
-            throw new RuntimeException('Esta compra ya cuenta con una factura vigente.');
-        }
-
-        if (! $bypassMonthWindow && ! $purchase['can_student_invoice']) {
-            throw new RuntimeException('El periodo de autofacturación (mes calendario de la compra) ha cerrado. Solicita apoyo en Soporte o con Administración.');
-        }
-
-        $cfdiUse = (string) ($overrides['cfdi_use'] ?? $profile->default_cfdi_use ?? 'G03');
-        $paymentForm = (string) ($overrides['payment_form'] ?? $profile->default_payment_form ?? '04');
-
-        if (! SatCatalogs::isValidUsoCfdiForRegimen($cfdiUse, $profile->tax_regime)) {
-            throw new RuntimeException("El Uso de CFDI ({$cfdiUse}) no es compatible con el Régimen Fiscal ({$profile->tax_regime}).");
-        }
-
-        $taxMode = (string) config('invoicing.defaults.tax_mode', 'iva_16');
-        $total = (float) $purchase['amount'];
-        [$subtotal, $taxAmount] = $this->calculateTaxBreakdown($total, $taxMode, true);
-
-        $payload = [
-            'type' => 'I',
-            'customer' => [
-                'legal_name' => $profile->legal_name,
-                'tax_id' => $profile->rfc,
-                'tax_system' => $profile->tax_regime,
-                'email' => $overrides['email'] ?? $profile->billing_email ?: $student->email,
-                'address' => [
-                    'zip' => $profile->postal_code,
-                ],
-            ],
-            'payment_form' => $paymentForm,
-            'payment_method' => 'PUE',
-            'use' => $cfdiUse,
-            'currency' => 'MXN',
-            'items' => [
-                [
-                    'quantity' => 1,
-                    'product' => $this->buildFacturapiProduct(
-                        $purchase['description'],
-                        $purchase['product_key'],
-                        $total,
-                        $taxMode,
-                        true
-                    ),
-                ],
-            ],
-        ];
-
-        $response = $this->facturapi->createInvoice($payload);
-
-        return DB::transaction(function () use (
+        return Cache::lock("sat_stamp:{$sourceType}:{$sourceId}", 30)->block(5, function () use (
             $student,
+            $sourceType,
+            $sourceId,
+            $overrides,
             $actor,
-            $profile,
-            $purchase,
-            $cfdiUse,
-            $paymentForm,
-            $subtotal,
-            $taxAmount,
-            $total,
-            $taxMode,
-            $response
+            $bypassMonthWindow,
+            $profile
         ): SatInvoice {
-            $invoice = SatInvoice::create([
-                'user_id' => $student->id,
-                'issued_by_user_id' => $actor?->id ?? $student->id,
-                'invoice_scope' => SatInvoice::SCOPE_INDIVIDUAL,
-                'source_type' => $purchase['source_type'],
-                'source_id' => $purchase['source_id'],
-                'provider' => 'facturapi',
-                'is_live' => $this->facturapi->isLiveMode(),
-                'facturapi_invoice_id' => $response['id'] ?? null,
-                'uuid' => $response['uuid'] ?? null,
-                'series' => $response['series'] ?? null,
-                'folio_number' => isset($response['folio_number']) ? (string) $response['folio_number'] : null,
-                'status' => $response['status'] ?? SatInvoice::STATUS_VALID,
-                'receiver_rfc' => $profile->rfc,
-                'receiver_legal_name' => $profile->legal_name,
-                'receiver_tax_regime' => $profile->tax_regime,
-                'receiver_postal_code' => $profile->postal_code,
-                'cfdi_use' => $cfdiUse,
+            $purchase = $this->purchases->findStudentPurchase($student, $sourceType, $sourceId);
+            if (! $purchase) {
+                throw new RuntimeException('No se encontró una compra pagada elegible para facturar.');
+            }
+
+            if ($purchase['invoiced']) {
+                throw new RuntimeException('Esta compra ya cuenta con una factura vigente.');
+            }
+
+            if (! $bypassMonthWindow && ! $purchase['can_student_invoice']) {
+                throw new RuntimeException('El periodo de autofacturación (mes calendario de la compra) ha cerrado. Solicita apoyo en Soporte o con Administración.');
+            }
+
+            $cfdiUse = (string) ($overrides['cfdi_use'] ?? $profile->default_cfdi_use ?? 'G03');
+            $paymentForm = (string) ($overrides['payment_form'] ?? $profile->default_payment_form ?? '04');
+
+            if (! SatCatalogs::isValidUsoCfdiForRegimen($cfdiUse, $profile->tax_regime)) {
+                throw new RuntimeException("El Uso de CFDI ({$cfdiUse}) no es compatible con el Régimen Fiscal ({$profile->tax_regime}).");
+            }
+
+            $taxMode = (string) config('invoicing.defaults.tax_mode', 'iva_16');
+            $total = (float) $purchase['amount'];
+            [$subtotal, $taxAmount] = $this->calculateTaxBreakdown($total, $taxMode, true);
+
+            $payload = [
+                'type' => 'I',
+                'customer' => [
+                    'legal_name' => $profile->legal_name,
+                    'tax_id' => $profile->rfc,
+                    'tax_system' => $profile->tax_regime,
+                    'email' => $overrides['email'] ?? $profile->billing_email ?: $student->email,
+                    'address' => [
+                        'zip' => $profile->postal_code,
+                    ],
+                ],
                 'payment_form' => $paymentForm,
                 'payment_method' => 'PUE',
+                'use' => $cfdiUse,
                 'currency' => 'MXN',
-                'subtotal' => $subtotal,
-                'tax_amount' => $taxAmount,
-                'total' => $total,
-                'tax_mode' => $taxMode,
-                'concept_description' => $purchase['description'],
-                'product_key' => $purchase['product_key'],
-                'raw_response' => $response,
-                'stamped_at' => now(),
-            ]);
+                'items' => [
+                    [
+                        'quantity' => 1,
+                        'product' => $this->buildFacturapiProduct(
+                            $purchase['description'],
+                            $purchase['product_key'],
+                            $total,
+                            $taxMode,
+                            true
+                        ),
+                    ],
+                ],
+            ];
 
-            SatInvoiceItem::create([
-                'sat_invoice_id' => $invoice->id,
-                'source_type' => $purchase['source_type'],
-                'source_id' => $purchase['source_id'],
-                'description' => $purchase['description'],
-                'product_key' => $purchase['product_key'],
-                'unit_key' => (string) config('invoicing.defaults.unit_key', 'E48'),
-                'quantity' => 1,
-                'unit_price' => $total,
-                'total_amount' => $total,
-                'tax_mode' => $taxMode,
-            ]);
+            $response = $this->facturapi->createInvoice($payload);
 
-            return $invoice;
+            return DB::transaction(function () use (
+                $student,
+                $actor,
+                $profile,
+                $purchase,
+                $cfdiUse,
+                $paymentForm,
+                $subtotal,
+                $taxAmount,
+                $total,
+                $taxMode,
+                $response
+            ): SatInvoice {
+                $invoice = SatInvoice::create([
+                    'user_id' => $student->id,
+                    'issued_by_user_id' => $actor?->id ?? $student->id,
+                    'invoice_scope' => SatInvoice::SCOPE_INDIVIDUAL,
+                    'source_type' => $purchase['source_type'],
+                    'source_id' => $purchase['source_id'],
+                    'provider' => 'facturapi',
+                    'is_live' => $this->facturapi->isLiveMode(),
+                    'facturapi_invoice_id' => $response['id'] ?? null,
+                    'uuid' => $response['uuid'] ?? null,
+                    'series' => $response['series'] ?? null,
+                    'folio_number' => isset($response['folio_number']) ? (string) $response['folio_number'] : null,
+                    'status' => $response['status'] ?? SatInvoice::STATUS_VALID,
+                    'receiver_rfc' => $profile->rfc,
+                    'receiver_legal_name' => $profile->legal_name,
+                    'receiver_tax_regime' => $profile->tax_regime,
+                    'receiver_postal_code' => $profile->postal_code,
+                    'cfdi_use' => $cfdiUse,
+                    'payment_form' => $paymentForm,
+                    'payment_method' => 'PUE',
+                    'currency' => 'MXN',
+                    'subtotal' => $subtotal,
+                    'tax_amount' => $taxAmount,
+                    'total' => $total,
+                    'tax_mode' => $taxMode,
+                    'concept_description' => $purchase['description'],
+                    'product_key' => $purchase['product_key'],
+                    'raw_response' => $response,
+                    'stamped_at' => now(),
+                ]);
+
+                SatInvoiceItem::create([
+                    'sat_invoice_id' => $invoice->id,
+                    'source_type' => $purchase['source_type'],
+                    'source_id' => $purchase['source_id'],
+                    'description' => $purchase['description'],
+                    'product_key' => $purchase['product_key'],
+                    'unit_key' => (string) config('invoicing.defaults.unit_key', 'E48'),
+                    'quantity' => 1,
+                    'unit_price' => $total,
+                    'total_amount' => $total,
+                    'tax_mode' => $taxMode,
+                ]);
+
+                return $invoice;
+            });
         });
     }
 

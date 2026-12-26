@@ -1,6 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import { BookOpen, Clock, ArrowRight, Sparkles } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { GuidedTour } from '@/components/GuidedTour';
 import { AppsPromoShowcase } from '@/components/student/AppsPromoShowcase';
 import type { AppsSummary } from '@/components/student/AppsPromoShowcase';
 import { Badge } from '@/components/ui/badge';
@@ -49,7 +50,7 @@ export default function Dashboard({ enrolledCourses = [], appsSummary = null }: 
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
 
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
-        enabled: true,
+        enabled: false,
         watermarkText: userEmail,
         allowTextInputs: true,
         context: {
@@ -70,22 +71,66 @@ export default function Dashboard({ enrolledCourses = [], appsSummary = null }: 
                 }`}
             >
                 {/* Header Banner */}
-                <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 p-8 text-white shadow-xl">
-                    <div className="relative z-10 max-w-2xl space-y-3">
-                        <Badge
-                            variant="secondary"
-                            className="border-none bg-white/10 text-white backdrop-blur-md"
-                        >
-                            <Sparkles className="mr-1 h-3.5 w-3.5 text-yellow-400" />{' '}
-                            Plataforma Alumno
-                        </Badge>
-                        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-                            ¡Bienvenido a tu espacio de estudio!
-                        </h1>
-                        <p className="text-sm leading-relaxed text-blue-100/80 sm:text-base">
-                            Aquí tienes acceso directo a tus cursos activos, simuladores y
-                            material de preparación para tus evaluaciones.
-                        </p>
+                <div
+                    data-tour="dashboard-welcome"
+                    className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 p-8 text-white shadow-xl"
+                >
+                    <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="max-w-2xl space-y-3">
+                            <Badge
+                                variant="secondary"
+                                className="border-none bg-white/10 text-white backdrop-blur-md"
+                            >
+                                <Sparkles className="mr-1 h-3.5 w-3.5 text-yellow-400" />{' '}
+                                Plataforma Alumno
+                            </Badge>
+                            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                                ¡Bienvenido a tu espacio de estudio!
+                            </h1>
+                            <p className="text-sm leading-relaxed text-blue-100/80 sm:text-base">
+                                Aquí tienes acceso directo a tus cursos activos, simuladores y
+                                material de preparación para tus evaluaciones.
+                            </p>
+                        </div>
+                        <div className="shrink-0">
+                            <GuidedTour
+                                storageKey="sapius_tour_dashboard"
+                                steps={[
+                                    {
+                                        title: '¡Bienvenido a tu Panel Sapius!',
+                                        description: 'En este breve recorrido verás dónde encontrar tus cursos, apps oficiales, calendario, envíos y soporte.',
+                                    },
+                                    {
+                                        selector: '[data-tour="nav-/alumno/cursos"]',
+                                        title: 'Catálogo de Cursos, Guías y Simuladores',
+                                        description: 'En el menú lateral puedes explorar cursos disponibles, guías digitales y simuladores.',
+                                        placement: 'right',
+                                    },
+                                    {
+                                        selector: '[data-tour="nav-/alumno/calendario"]',
+                                        title: 'Mi Calendario y Clases en Vivo',
+                                        description: 'Consulta las fechas de apertura y cierre de tus lecciones, exámenes y sesiones de Zoom.',
+                                        placement: 'right',
+                                    },
+                                    {
+                                        selector: '[data-tour="dashboard-apps"]',
+                                        title: 'Apps Oficiales y Dispositivos',
+                                        description: 'Descarga las aplicaciones de Sapius y administra tus dispositivos autorizados desde aquí.',
+                                    },
+                                    {
+                                        selector: '[data-tour="dashboard-courses"]',
+                                        title: 'Tus Cursos Activos',
+                                        description: 'Aquí aparecen todos los programas en los que estás inscrito con tu avance actual y acceso directo a continuar.',
+                                    },
+                                    {
+                                        selector: '[data-tour="nav-/alumno/soporte"]',
+                                        title: 'Soporte Técnico y Asistente IA',
+                                        description: '¿Tienes dudas sobre tu cuenta, MAC, envíos o exámenes? Escríbenos desde Soporte Técnico o usa el chat inferior.',
+                                        placement: 'right',
+                                    },
+                                ]}
+                            />
+                        </div>
                     </div>
                     <div className="pointer-events-none absolute right-0 bottom-0 translate-x-10 translate-y-10 opacity-10">
                         <BookOpen size={300} />
@@ -93,10 +138,12 @@ export default function Dashboard({ enrolledCourses = [], appsSummary = null }: 
                 </div>
 
                 {/* Official Apps & Licensing Promo */}
-                <AppsPromoShowcase summary={appsSummary} />
+                <div data-tour="dashboard-apps">
+                    <AppsPromoShowcase summary={appsSummary} />
+                </div>
 
                 {/* Courses Section */}
-                <div className="space-y-4">
+                <div className="space-y-4" data-tour="dashboard-courses">
                     <div className="flex items-center justify-between">
                         <div>
                             <h2 className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-neutral-100">

@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Mail\AutoAceptacionEmail;
 use App\Models\Registro\Inscripcion;
+use App\Services\Shipping\MaterialDeliveryProvisionService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -35,14 +36,22 @@ class AutoAprobarInscripciones extends Command
         $ventanaBusqueda = now()->startOfYear()->subDays(7);
 
         $inscripciones = Inscripcion::where('aceptado', 'no')
+            ->whereNotNull('referencia')
+            ->where('referencia', '!=', '')
             ->where('created_at', '>=', $ventanaBusqueda)
             ->where('created_at', '<=', $dosHorasAtras)
             ->whereColumn('created_at', 'updated_at') // Solo inscripciones no modificadas por un admin
             ->whereHas('User', function ($query) {
-                $query->where('activo', 'si');
+                $query->where('activo', 'si')
+                    ->where(function ($sub) {
+                        $sub->where('is_blocked', 0)->orWhereNull('is_blocked');
+                    });
             })
             ->whereHas('CursoProgramado', function ($query) {
-                $query->where('fecha_fin', '>=', now()->startOfDay());
+                $query->where(function ($sub) {
+                    $sub->whereNull('fecha_fin')
+                        ->orWhere('fecha_fin', '>=', now()->startOfDay());
+                });
             })
             ->with(['User', 'CursoProgramado.category', 'CursoProgramado.Curso'])
             ->get();
@@ -65,10 +74,17 @@ class AutoAprobarInscripciones extends Command
             $inscripcion->aceptado = 'si';
             $inscripcion->save();
 
+            // Provisionar envío físico si la cohorte incluye material didáctico
+            try {
+                app(MaterialDeliveryProvisionService::class)->provisionForEnrollment($inscripcion);
+            } catch (\Throwable $e) {
+                Log::warning("Error provisionando envío en auto-aprobación {$inscripcion->id}: ".$e->getMessage());
+            }
+
             // Enviar correo de notificación
             try {
                 Mail::to($user->email)
-                    ->cc(config('mail.to_support', 'atencion@sapius.com.mx'))
+                    ->cc(config('mail.to_support') ?: 'atencion@sapius.com.mx')
                     ->send(new AutoAceptacionEmail($inscripcion));
 
                 $this->info("Correo enviado a {$user->email}");

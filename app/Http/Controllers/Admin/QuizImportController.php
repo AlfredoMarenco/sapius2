@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Answer;
+use App\Models\Lesson;
 use App\Models\Question;
 use App\Models\Quiz;
+use App\Models\ScheduledCourse;
+use App\Traits\SanitizesRichHtml;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -21,8 +25,36 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class QuizImportController extends Controller
 {
+    use SanitizesRichHtml;
+
+    private function authorizeQuizAccess(Quiz $quiz): void
+    {
+        $user = Auth::user();
+        if (! $user) {
+            abort(401);
+        }
+
+        if ($user->hasRole('admin')) {
+            return;
+        }
+
+        $cursoId = Lesson::withoutGlobalScopes()
+            ->where('id', $quiz->leccion_id)
+            ->value('curso_id');
+
+        $isAssigned = $cursoId && ScheduledCourse::where('curso_id', $cursoId)
+            ->where('user_id', $user->id)
+            ->exists();
+
+        if (! $isAssigned) {
+            abort(403, 'No tienes autorización para gestionar preguntas de este curso.');
+        }
+    }
+
     public function import(Request $request, Quiz $quiz)
     {
+        $this->authorizeQuizAccess($quiz);
+
         $request->validate([
             'file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
         ]);
@@ -118,10 +150,16 @@ class QuizImportController extends Controller
                         $imagen = $cellImg !== '' ? basename($cellImg) : null;
                     }
 
+                    $preguntaSanitized = $this->sanitizeRichHtml($preguntaText) ?? '';
+                    if ($preguntaSanitized === '') {
+                        continue;
+                    }
+                    $retroSanitized = $retro !== '' ? $this->sanitizeRichHtml($retro, true) : null;
+
                     $questionData = [
                         'quiz_id' => $quiz->id,
-                        'text' => $preguntaText,
-                        'explanation' => $retro !== '' ? $retro : null,
+                        'text' => $preguntaSanitized,
+                        'explanation' => $retroSanitized,
                         'points' => $score,
                         'image' => $imagen,
                         'is_active' => 'si',
@@ -136,13 +174,16 @@ class QuizImportController extends Controller
                     foreach ($answerColumnIndices as $colIdx) {
                         $respuestaText = trim((string) ($row[$colIdx] ?? ''));
                         if ($respuestaText !== '') {
-                            Answer::create([
-                                'question_id' => $question->id,
-                                'text' => $respuestaText,
-                                'is_correct' => ($correctaNumber === $answerPosition),
-                                'position' => $answerPosition,
-                                'is_active' => 'si',
-                            ]);
+                            $respuestaSanitized = $this->sanitizeRichHtml($respuestaText) ?? '';
+                            if ($respuestaSanitized !== '') {
+                                Answer::create([
+                                    'question_id' => $question->id,
+                                    'text' => $respuestaSanitized,
+                                    'is_correct' => ($correctaNumber === $answerPosition),
+                                    'position' => $answerPosition,
+                                    'is_active' => 'si',
+                                ]);
+                            }
                         }
                         $answerPosition++;
                     }
@@ -166,6 +207,8 @@ class QuizImportController extends Controller
      */
     public function export(Quiz $quiz)
     {
+        $this->authorizeQuizAccess($quiz);
+
         $quiz->load(['questions' => function ($q) {
             $q->where('activo', 'si')
                 ->orderBy('id', 'asc')

@@ -326,6 +326,20 @@ class ElectronPanelController extends Controller
             return response()->json(['success' => false, 'message' => 'Lección no encontrada.'], 404);
         }
 
+        $isModule = empty($leccion->leccion_id) || (int) $leccion->leccion_id === 0;
+        $scheduleCheck = $this->accessService()->evaluateSchedule(
+            $cohortId,
+            (int) $user->id,
+            (int) $leccion->id,
+            $isModule ? null : (int) $leccion->leccion_id
+        );
+        if (! ($scheduleCheck['is_available'] ?? true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Esta lección no se encuentra disponible según tu calendario programado.',
+            ], 403);
+        }
+
         if ($leccion->materialPdfs) {
             $leccion->materialPdfs->each(function ($mat) {
                 $mat->setAttribute('allow_download', $this->isMaterialDownloadAllowed($mat));
@@ -575,11 +589,33 @@ class ElectronPanelController extends Controller
         $context = $this->accessService()->requireLessonInCohort($user, $leccion_id, $curso_programado_id);
         $leccion = $context['lesson'];
         $curso_programado = $context['scheduled'];
+        $isModule = empty($leccion->leccion_id) || (int) $leccion->leccion_id === 0;
+        $scheduleCheck = $this->accessService()->evaluateSchedule(
+            $curso_programado_id,
+            (int) $user->id,
+            (int) $leccion->id,
+            $isModule ? null : (int) $leccion->leccion_id
+        );
+        if (! ($scheduleCheck['is_available'] ?? true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Esta tarea no se encuentra abierta según tu calendario programado.',
+            ], 403);
+        }
+
+        if (Homework::where('leccion_id', $leccion->id)->where('user_id', $user->id)->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ya enviaste tu tarea para esta lección.',
+            ], 422);
+        }
+
         $instructor = $curso_programado ? User::find($curso_programado->user_id) : null;
 
         $file = $request->file('documento');
         SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf', 'doc', 'docx'], 'documento');
-        Storage::disk('local')->put('tareas', $file);
+        $storedPath = Storage::disk('local')->put('tareas', $file);
+        $physicalPath = $storedPath ? Storage::disk('local')->path($storedPath) : null;
 
         $datos = [
             'nombre' => $user->nombre_completo ?: $user->username,
@@ -588,10 +624,13 @@ class ElectronPanelController extends Controller
         ];
 
         try {
-            if ($instructor && $instructor->email) {
-                $copia = $user->email;
-                Mail::to($instructor->email)->cc([$copia, 'tareas@sapius.com.mx'])->send(new TareaEmail($datos));
+            $recipient = ($instructor && $instructor->email) ? $instructor->email : 'tareas@sapius.com.mx';
+            $cc = array_values(array_unique(array_filter([$user->email, 'tareas@sapius.com.mx'])));
+            $mail = Mail::to($recipient);
+            if ($cc !== []) {
+                $mail->cc($cc);
             }
+            $mail->send(new TareaEmail($datos, $physicalPath));
         } catch (\Exception $e) {
             // Log warning but continue process as mail service might fail
         }
@@ -642,7 +681,27 @@ class ElectronPanelController extends Controller
         $this->validateMacAddress($request);
 
         $user = $request->user();
-        $this->accessService()->requireQuizAccess($user, (int) $prueba_id, (int) $inscripcion_id);
+        $access = $this->accessService()->requireQuizAccess($user, (int) $prueba_id, (int) $inscripcion_id);
+        $quiz = $access['quiz'];
+        $enrollment = $access['enrollment'];
+        if ($quiz->leccion_id) {
+            $lesson = Leccion::withoutGlobalScopes()->find($quiz->leccion_id);
+            if ($lesson) {
+                $isModule = empty($lesson->leccion_id) || (int) $lesson->leccion_id === 0;
+                $scheduleCheck = $this->accessService()->evaluateSchedule(
+                    (int) $enrollment->curso_programado_id,
+                    (int) $user->id,
+                    (int) $lesson->id,
+                    $isModule ? null : (int) $lesson->leccion_id
+                );
+                if (! ($scheduleCheck['is_available'] ?? true)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Esta evaluación no se encuentra disponible según el calendario programado.',
+                    ], 403);
+                }
+            }
+        }
 
         $examen = Prueba::withCount(['Examenes' => function ($q) use ($inscripcion_id) {
             $q->where('inscripcion_id', (int) $inscripcion_id)->where('finalizado', 'si');
@@ -674,7 +733,8 @@ class ElectronPanelController extends Controller
         $inscripcion_id = (int) $request->inscripcion_id;
         $prueba_id = (int) $request->prueba_id;
 
-        $this->accessService()->requireQuizAccess($user, $prueba_id, $inscripcion_id);
+        $access = $this->accessService()->requireQuizAccess($user, $prueba_id, $inscripcion_id);
+        $enrollment = $access['enrollment'];
 
         $prueba = Prueba::withCount(['Preguntas' => function ($q) {
             $q->where('activo', 'si');
@@ -682,6 +742,25 @@ class ElectronPanelController extends Controller
 
         if (! $prueba) {
             return response()->json(['success' => false, 'message' => 'Prueba no encontrada.'], 404);
+        }
+
+        if ($prueba->leccion_id) {
+            $lesson = Leccion::withoutGlobalScopes()->find($prueba->leccion_id);
+            if ($lesson) {
+                $isModule = empty($lesson->leccion_id) || (int) $lesson->leccion_id === 0;
+                $scheduleCheck = $this->accessService()->evaluateSchedule(
+                    (int) $enrollment->curso_programado_id,
+                    (int) $user->id,
+                    (int) $lesson->id,
+                    $isModule ? null : (int) $lesson->leccion_id
+                );
+                if (! ($scheduleCheck['is_available'] ?? true)) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Esta evaluación no se encuentra disponible según el calendario programado.',
+                    ], 403);
+                }
+            }
         }
 
         $examen = Examen::with(['Inscripcion', 'Prueba'])
@@ -692,36 +771,59 @@ class ElectronPanelController extends Controller
             ->first();
 
         if ($examen === null) {
-            $finishedAttempts = Examen::where('inscripcion_id', $inscripcion_id)
-                ->where('prueba_id', $prueba_id)
-                ->where('finalizado', 'si')
-                ->count();
+            $createdResult = DB::transaction(function () use ($inscripcion_id, $prueba_id, $prueba) {
+                $existingActive = Examen::where('inscripcion_id', $inscripcion_id)
+                    ->where('prueba_id', $prueba_id)
+                    ->where('finalizado', 'no')
+                    ->lockForUpdate()
+                    ->orderByDesc('id')
+                    ->first();
+                if ($existingActive) {
+                    return $existingActive;
+                }
 
-            if ($finishedAttempts >= (int) ($prueba->oportunidades ?? 1)) {
+                $finishedAttempts = Examen::where('inscripcion_id', $inscripcion_id)
+                    ->where('prueba_id', $prueba_id)
+                    ->where('finalizado', 'si')
+                    ->lockForUpdate()
+                    ->count();
+
+                if ($finishedAttempts >= (int) ($prueba->oportunidades ?? 1)) {
+                    return null;
+                }
+
+                $newExam = new Examen;
+                $newExam->inscripcion_id = $inscripcion_id;
+                $newExam->prueba_id = $prueba_id;
+                $newExam->total_preguntas = $prueba->preguntas_count;
+                $newExam->finalizado = 'no';
+                $newExam->retro_visualizado = 'no';
+                $newExam->save();
+
+                return $newExam;
+            });
+
+            if ($createdResult === null) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Has agotado todas las oportunidades para este examen.',
                 ], 403);
             }
-
-            $examen = new Examen;
-            $examen->inscripcion_id = $inscripcion_id;
-            $examen->prueba_id = $prueba_id;
-            $examen->total_preguntas = $prueba->preguntas_count;
-            $examen->finalizado = 'no';
-            $examen->retro_visualizado = 'no';
-            $examen->save();
+            $examen = $createdResult;
             $examen->load(['Inscripcion', 'Prueba']);
         } else {
             $timeLimitSeconds = $this->resolveTimeLimitSeconds($prueba);
             if ($timeLimitSeconds > 0 && $examen->created_at) {
                 $expiresAt = Carbon::parse($examen->created_at)->addSeconds($timeLimitSeconds);
                 if (now()->gt($expiresAt)) {
+                    $graded = $this->autoGradeElectronExam($examen);
+
                     return response()->json([
                         'success' => false,
-                        'message' => 'El tiempo límite para este examen ha expirado.',
+                        'message' => 'El tiempo límite para este examen ha expirado y tu intento fue calificado automáticamente.',
                         'expired' => true,
-                    ], 403);
+                        'data' => $graded,
+                    ], 409);
                 }
             }
         }
@@ -740,8 +842,15 @@ class ElectronPanelController extends Controller
         }
 
         // Obtener slugs ordenados determinísticamente para poder validar qué preguntas pertenecen a $minAllowedPage
+        $validQuizQuestionIds = Pregunta::where('prueba_id', $prueba_id)
+            ->where('activo', 'si')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->flip()
+            ->all();
+
         $currentAllowedQuestionIds = null;
-        if ($preventBacktrack && $minAllowedPage > 1) {
+        if ($preventBacktrack && $minAllowedPage >= 1) {
             $currentPageSlug = Pregunta::where('activo', 'si')
                 ->where('prueba_id', $prueba_id)
                 ->select('slug')
@@ -785,6 +894,9 @@ class ElectronPanelController extends Controller
                     $itemObj = is_array($item1) ? (object) $item1 : $item1;
                     if (is_object($itemObj) && isset($itemObj->name)) {
                         $qId = (int) $itemObj->name;
+                        if (! isset($validQuizQuestionIds[$qId])) {
+                            continue;
+                        }
                         if ($currentAllowedQuestionIds !== null && ! isset($currentAllowedQuestionIds[$qId])) {
                             continue;
                         }
@@ -878,101 +990,101 @@ class ElectronPanelController extends Controller
 
         $this->accessService()->requireExamOwnership($user, $examen_id);
 
-        $examen = Examen::with('Prueba')->find($examen_id);
-        if (! $examen) {
-            return response()->json(['success' => false, 'message' => 'Examen no encontrado.'], 404);
-        }
-
-        if ($examen->finalizado === 'si') {
-            return response()->json(['success' => false, 'message' => 'Este examen ya ha sido finalizado.'], 400);
-        }
-
-        $timeLimitSeconds = $this->resolveTimeLimitSeconds($examen->Prueba);
-        if ($timeLimitSeconds > 0 && $examen->created_at) {
-            $deadline = Carbon::parse($examen->created_at)->addSeconds($timeLimitSeconds + 30);
-            if (now()->gt($deadline)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'La ventana de tiempo para finalizar el examen ha expirado.',
-                ], 403);
+        return DB::transaction(function () use ($examen_id) {
+            $examen = Examen::with('Prueba')->lockForUpdate()->find($examen_id);
+            if (! $examen) {
+                return response()->json(['success' => false, 'message' => 'Examen no encontrado.'], 404);
             }
-        }
 
-        $examen->total_correctas = 0;
-        $examen->score_total = ($examen->Prueba && $examen->Prueba->tipo == 'ENARM') ? 0 : 700;
+            if ($examen->finalizado === 'si') {
+                return response()->json(['success' => false, 'message' => 'Este examen ya ha sido finalizado.'], 400);
+            }
 
-        $rawAnswers = json_decode($examen->respuestas_json ?? '[]');
-        $respuestas = collect(is_array($rawAnswers) ? $rawAnswers : [])
-            ->filter(fn ($item) => is_object($item) && isset($item->name, $item->value))
-            ->keyBy(fn ($item) => (string) $item->name);
+            $timeLimitSeconds = $this->resolveTimeLimitSeconds($examen->Prueba);
+            $wasExpired = false;
+            if ($timeLimitSeconds > 0 && $examen->created_at) {
+                $deadline = Carbon::parse($examen->created_at)->addSeconds($timeLimitSeconds + 30);
+                $wasExpired = now()->gt($deadline);
+            }
 
-        $respuestas_db = Respuesta::whereHas('Pregunta', function ($q1) use ($examen) {
-            $q1->where('prueba_id', $examen->prueba_id)->where('activo', 'si');
-        })
-            ->with('Pregunta')
-            ->where('correcto', 1)
-            ->where('activo', 'si')
-            ->get()
-            ->keyBy(function ($item) {
-                return $item->pregunta_id.'-'.$item->id;
+            $examen = $this->autoGradeElectronExam($examen);
+
+            return response()->json([
+                'success' => true,
+                'expired' => $wasExpired,
+                'message' => $wasExpired
+                    ? 'El tiempo límite expiró y tu examen fue calificado automáticamente.'
+                    : 'Examen finalizado correctamente.',
+                'data' => $examen,
+            ]);
+        });
+    }
+
+    private function autoGradeElectronExam(Examen $examen): Examen
+    {
+        return DB::transaction(function () use ($examen) {
+            $locked = Examen::with('Prueba')->lockForUpdate()->findOrFail($examen->id);
+            if ($locked->finalizado === 'si') {
+                return $locked;
+            }
+
+            $locked->total_correctas = 0;
+            $quizType = strtoupper((string) ($locked->Prueba?->tipo ?? 'EXANI'));
+            $score = str_contains($quizType, 'ENARM') ? 0.0 : 700.0;
+
+            $rawAnswers = json_decode($locked->respuestas_json ?? '[]');
+            $respuestas = collect(is_array($rawAnswers) ? $rawAnswers : [])
+                ->filter(fn ($item) => is_object($item) && isset($item->name, $item->value))
+                ->keyBy(fn ($item) => (string) $item->name);
+
+            $respuestas_db = Respuesta::whereHas('Pregunta', function ($q1) use ($locked) {
+                $q1->where('prueba_id', $locked->prueba_id)->where('activo', 'si');
+            })
+                ->with('Pregunta')
+                ->where('correcto', 1)
+                ->where('activo', 'si')
+                ->get()
+                ->keyBy(fn ($item) => $item->pregunta_id.'-'.$item->id);
+
+            $respuestas->each(function ($r) use ($respuestas_db, $locked, &$score) {
+                $busqueda = $r->name.'-'.$r->value;
+                if ($respuestas_db->has($busqueda)) {
+                    $r_db = $respuestas_db->get($busqueda);
+                    $locked->total_correctas++;
+                    if (isset($r_db->Pregunta->score)) {
+                        $score += (float) $r_db->Pregunta->score;
+                    }
+                }
             });
 
-        $respuestas->each(function ($r) use ($respuestas_db, $examen) {
-            $busqueda = $r->name.'-'.$r->value;
-            if ($respuestas_db->has($busqueda)) {
-                $r_db = $respuestas_db->get($busqueda);
-                $examen->total_correctas++;
-                if (isset($r_db->Pregunta->score)) {
-                    $examen->score_total += $r_db->Pregunta->score;
+            $isLate = false;
+            $inscripcion = Inscripcion::find($locked->inscripcion_id);
+            if ($inscripcion && $locked->Prueba && $locked->Prueba->leccion_id) {
+                $lesson = Leccion::withoutGlobalScopes()->find($locked->Prueba->leccion_id);
+                if ($lesson) {
+                    $isModule = empty($lesson->leccion_id) || (int) $lesson->leccion_id === 0;
+                    $schedule = $this->accessService()->evaluateSchedule(
+                        (int) $inscripcion->curso_programado_id,
+                        (int) $inscripcion->user_id,
+                        (int) $lesson->id,
+                        $isModule ? null : (int) $lesson->leccion_id,
+                        null,
+                        $locked->created_at ? Carbon::parse($locked->created_at) : now()
+                    );
+                    $isLate = (bool) ($schedule['is_late'] ?? false);
                 }
             }
+
+            $locked->total_preguntas = Pregunta::where('prueba_id', $locked->prueba_id)
+                ->where('activo', 'si')
+                ->count();
+            $locked->score_total = round($score, 2);
+            $locked->finalizado = 'si';
+            $locked->is_late = $isLate;
+            $locked->save();
+
+            return $locked;
         });
-
-        $isLate = false;
-        $inscripcion = Inscripcion::find($examen->inscripcion_id);
-        if ($inscripcion && $examen->Prueba) {
-            $contenidoProgramado = ContenidoProgramado::where('curso_programado_id', $inscripcion->curso_programado_id)->first();
-            if ($contenidoProgramado && $contenidoProgramado->contenido) {
-                $schedule = collect($contenidoProgramado->contenido);
-                $leccionId = $examen->Prueba->leccion_id;
-                $scheduleItem = $schedule->firstWhere('id', $leccionId);
-                if (! $scheduleItem) {
-                    $leccion = Leccion::find($leccionId);
-                    if ($leccion) {
-                        $scheduleItem = $schedule->firstWhere('id', $leccion->leccion_id);
-                    }
-                }
-
-                if ($scheduleItem && isset($scheduleItem['fecha_final'])) {
-                    try {
-                        $endFormat = 'd/m/Y';
-                        $endStr = $scheduleItem['fecha_final'];
-                        if (isset($scheduleItem['hora_final'])) {
-                            $endFormat .= ' H:i';
-                            $endStr .= ' '.$scheduleItem['hora_final'];
-                        }
-                        $fechaFinal = Carbon::createFromFormat($endFormat, $endStr);
-                        if (! isset($scheduleItem['hora_final'])) {
-                            $fechaFinal->setTime(23, 59, 59);
-                        }
-                        if ($examen->created_at && Carbon::parse($examen->created_at)->gt($fechaFinal)) {
-                            $isLate = true;
-                        }
-                    } catch (\Exception $e) {
-                    }
-                }
-            }
-        }
-
-        $examen->finalizado = 'si';
-        $examen->is_late = $isLate;
-        $examen->save();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Examen finalizado correctamente.',
-            'data' => $examen,
-        ]);
     }
 
     public function examFeedback(Request $request, $examen_id)
@@ -991,6 +1103,13 @@ class ElectronPanelController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'El examen debe estar finalizado para consultar la retroalimentación.',
+            ], 403);
+        }
+
+        if (($examen->Prueba->feedback_scope ?? null) === 'none') {
+            return response()->json([
+                'success' => false,
+                'message' => 'La retroalimentación no está habilitada para esta evaluación.',
             ], 403);
         }
 
@@ -1030,10 +1149,10 @@ class ElectronPanelController extends Controller
         }
 
         if ($examen->retro_visualizado == 'no') {
-            $examen->timestamps = false;
-            $examen->retro_visualizado = 'si';
-            $examen->save();
             $examen->timestamps = true;
+            $examen->retro_visualizado = 'si';
+            $examen->updated_at = now();
+            $examen->save();
         }
 
         $rawAnswers = json_decode($examen->respuestas_json ?? '[]');
@@ -1181,7 +1300,17 @@ class ElectronPanelController extends Controller
             }
 
             $preferredCohortId = $request->query('curso_programado_id') ? (int) $request->query('curso_programado_id') : null;
-            $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id, $preferredCohortId);
+            $enrollment = $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id, $preferredCohortId);
+            $isModule = empty($leccion->leccion_id) || (int) $leccion->leccion_id === 0;
+            $scheduleCheck = $this->accessService()->evaluateSchedule(
+                (int) $enrollment->curso_programado_id,
+                (int) $user->id,
+                (int) $leccion->id,
+                $isModule ? null : (int) $leccion->leccion_id
+            );
+            if (! ($scheduleCheck['is_available'] ?? true)) {
+                return response()->json(['success' => false, 'message' => 'Este material no está disponible según tu calendario programado.'], 403);
+            }
 
             $path = $this->resolveSafePathInDirs((string) $leccion->archivo_pdf, [
                 storage_path('app/public'),
@@ -1203,25 +1332,71 @@ class ElectronPanelController extends Controller
 
     public function streamMedia(Request $request, string $path)
     {
-        $this->validateMacAddress($request);
+        $user = $this->validateMacAddress($request);
 
-        $decodedPath = urldecode($path);
-        $resolved = $this->resolveSafePathInDirs($decodedPath, [
+        $decodedPath = ltrim(str_replace('\\', '/', urldecode($path)), '/');
+        if ($decodedPath === '' || str_contains($decodedPath, '..') || str_contains($decodedPath, "\0")) {
+            return response()->json(['success' => false, 'message' => 'Ruta inválida.'], 404);
+        }
+
+        $basename = basename($decodedPath);
+        $allowedMediaDirs = [
             storage_path('app/files/medias'),
             storage_path('app/images/medias'),
             storage_path('app/uploads'),
             storage_path('app/public/files/medias'),
             storage_path('app/public/medias'),
-            storage_path('app/public'),
-            storage_path('app'),
-        ], false) ?? $this->resolveSafePathInDirs($decodedPath, [
-            storage_path('app/files/medias'),
-            storage_path('app/images/medias'),
-            storage_path('app/uploads'),
-            storage_path('app/public/files/medias'),
-            storage_path('app/public/medias'),
-            storage_path('app/public'),
-        ], true);
+        ];
+
+        $isGuiaFile = FileGuia::where(function ($q) use ($decodedPath, $basename) {
+            $q->where('url', $decodedPath)->orWhere('url', $basename);
+        })->exists();
+        if ($isGuiaFile) {
+            return response()->json(['success' => false, 'message' => 'Las guías deben abrirse desde el visor seguro de PDF.'], 403);
+        }
+
+        if ($user && $user->hasRole('alumno') && ! $user->hasRole('admin') && ! $user->hasRole('instructor')) {
+            $enrolledCourseIds = Enrollment::with('scheduledCourse:id,curso_id')
+                ->where('user_id', $user->id)
+                ->where('aceptado', 'si')
+                ->get()
+                ->pluck('scheduledCourse.curso_id')
+                ->filter()
+                ->unique()
+                ->values();
+
+            if ($enrolledCourseIds->isEmpty()) {
+                return response()->json(['success' => false, 'message' => 'No cuentas con una inscripción activa aprobada.'], 403);
+            }
+
+            $matchingMedias = Media::with('lesson:id,curso_id')
+                ->where(function ($q) use ($decodedPath, $basename) {
+                    $q->where('ruta', $decodedPath)->orWhere('ruta', $basename);
+                })
+                ->get();
+
+            $authorized = $matchingMedias->contains(function (Media $media) use ($enrolledCourseIds) {
+                $lesson = $media->lesson ?? Lesson::withoutGlobalScopes()->find($media->leccion_id);
+
+                return $lesson && $enrolledCourseIds->contains($lesson->curso_id);
+            });
+
+            if (! $authorized) {
+                $authorized = Lesson::withoutGlobalScopes()
+                    ->whereIn('curso_id', $enrolledCourseIds)
+                    ->where(function ($q) use ($decodedPath, $basename) {
+                        $q->where('archivo_pdf', $decodedPath)->orWhere('archivo_pdf', $basename);
+                    })
+                    ->exists();
+            }
+
+            if (! $authorized) {
+                return response()->json(['success' => false, 'message' => 'No tienes autorización para acceder a este recurso multimedia.'], 403);
+            }
+        }
+
+        $resolved = $this->resolveSafePathInDirs($decodedPath, $allowedMediaDirs, false)
+            ?? $this->resolveSafePathInDirs($decodedPath, $allowedMediaDirs, true);
 
         if (! $resolved || ! file_exists($resolved)) {
             return response()->json(['success' => false, 'message' => 'Archivo multimedia no encontrado.'], 404);
@@ -1241,7 +1416,10 @@ class ElectronPanelController extends Controller
             'webp' => 'image/webp',
             'gif' => 'image/gif',
         ];
-        $mime = $mimeMap[$ext] ?? (mime_content_type($resolved) ?: 'application/octet-stream');
+        if (! array_key_exists($ext, $mimeMap)) {
+            return response()->json(['success' => false, 'message' => 'Tipo de archivo no permitido.'], 403);
+        }
+        $mime = $mimeMap[$ext];
 
         return Response::file($resolved, [
             'Content-Type' => $mime,
@@ -1832,12 +2010,22 @@ class ElectronPanelController extends Controller
             return response()->json(['success' => false, 'message' => 'PDF interactivo no encontrado.'], 404);
         }
 
-        $leccion = Leccion::withoutGlobalScopes()->find($material->leccion_id);
+        $leccion = Leccion::withoutGlobalScopes()->where('id', $material->leccion_id)->where('activo', 'si')->first();
         if (! $leccion) {
-            return response()->json(['success' => false, 'message' => 'Lección asociada no encontrada.'], 404);
+            return response()->json(['success' => false, 'message' => 'Lección asociada no encontrada o inactiva.'], 404);
         }
 
-        $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id);
+        $enrollment = $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id);
+        $isModule = empty($leccion->leccion_id) || (int) $leccion->leccion_id === 0;
+        $scheduleCheck = $this->accessService()->evaluateSchedule(
+            (int) $enrollment->curso_programado_id,
+            (int) $user->id,
+            (int) $leccion->id,
+            $isModule ? null : (int) $leccion->leccion_id
+        );
+        if (! ($scheduleCheck['is_available'] ?? true)) {
+            return response()->json(['success' => false, 'message' => 'Este PDF interactivo no se encuentra disponible según tu calendario programado.'], 403);
+        }
         $material->setRelation('leccion', $leccion);
         $material->setAttribute('allow_download', $this->isMaterialDownloadAllowed($material));
         if (is_string($material->fields_config)) {
@@ -1868,16 +2056,40 @@ class ElectronPanelController extends Controller
             return response()->json(['success' => false, 'message' => 'PDF interactivo no encontrado.'], 404);
         }
 
-        $leccion = Leccion::withoutGlobalScopes()->find($material->leccion_id);
+        $leccion = Leccion::withoutGlobalScopes()->where('id', $material->leccion_id)->where('activo', 'si')->first();
         if (! $leccion) {
-            return response()->json(['success' => false, 'message' => 'Lección asociada no encontrada.'], 404);
+            return response()->json(['success' => false, 'message' => 'Lección asociada no encontrada o inactiva.'], 404);
         }
 
-        $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id);
+        $enrollment = $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id);
+        $isModule = empty($leccion->leccion_id) || (int) $leccion->leccion_id === 0;
+        $scheduleCheck = $this->accessService()->evaluateSchedule(
+            (int) $enrollment->curso_programado_id,
+            (int) $user->id,
+            (int) $leccion->id,
+            $isModule ? null : (int) $leccion->leccion_id
+        );
+        if (! ($scheduleCheck['is_available'] ?? true)) {
+            return response()->json(['success' => false, 'message' => 'Este PDF interactivo no se encuentra disponible según tu calendario programado.'], 403);
+        }
 
-        $respuestas = $request->input('respuestas', []);
-        if (! is_array($respuestas)) {
-            $respuestas = [];
+        $rawRespuestas = $request->input('respuestas');
+        if (is_string($rawRespuestas)) {
+            $decoded = json_decode($rawRespuestas, true);
+            if (! is_array($decoded)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'El formato de respuestas no es válido.',
+                ], 422);
+            }
+            $respuestas = $decoded;
+        } elseif (is_array($rawRespuestas)) {
+            $respuestas = $rawRespuestas;
+        } else {
+            return response()->json([
+                'success' => false,
+                'message' => 'No se recibieron respuestas válidas.',
+            ], 422);
         }
 
         AlumnoPdfRespuesta::updateOrCreate(
@@ -1906,12 +2118,22 @@ class ElectronPanelController extends Controller
             return response()->json(['success' => false, 'message' => 'PDF interactivo no encontrado.'], 404);
         }
 
-        $leccion = Leccion::withoutGlobalScopes()->find($material->leccion_id);
+        $leccion = Leccion::withoutGlobalScopes()->where('id', $material->leccion_id)->where('activo', 'si')->first();
         if (! $leccion) {
-            return response()->json(['success' => false, 'message' => 'Lección asociada no encontrada.'], 404);
+            return response()->json(['success' => false, 'message' => 'Lección asociada no encontrada o inactiva.'], 404);
         }
 
-        $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id);
+        $enrollment = $this->accessService()->requireCourseEnrollment($user, (int) $leccion->curso_id);
+        $isModule = empty($leccion->leccion_id) || (int) $leccion->leccion_id === 0;
+        $scheduleCheck = $this->accessService()->evaluateSchedule(
+            (int) $enrollment->curso_programado_id,
+            (int) $user->id,
+            (int) $leccion->id,
+            $isModule ? null : (int) $leccion->leccion_id
+        );
+        if (! ($scheduleCheck['is_available'] ?? true)) {
+            return response()->json(['success' => false, 'message' => 'Este PDF interactivo no se encuentra disponible según tu calendario programado.'], 403);
+        }
 
         $isStream = $request->boolean('stream') || $request->query('stream') === '1';
         $allowDownload = $this->isMaterialDownloadAllowed($material);

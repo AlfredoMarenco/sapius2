@@ -1,7 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { BookOpen, Edit, Plus, Send, Ticket, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import AppLayout from '@/layouts/app-layout';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -49,6 +49,18 @@ export default function AdminSupportIndex({
     );
     const [replyMessage, setReplyMessage] = useState('');
     const [replyStatus, setReplyStatus] = useState('answered');
+    const [sendingReply, setSendingReply] = useState(false);
+
+    useEffect(() => {
+        if (!selectedTicket) {
+            if (tickets.length > 0) {
+                setSelectedTicket(tickets[0]);
+            }
+            return;
+        }
+        const updated = tickets.find((t) => t.id === selectedTicket.id);
+        setSelectedTicket(updated ?? tickets[0] ?? null);
+    }, [tickets]);
     const [search, setSearch] = useState(filters.search || '');
     const [statusFilter, setStatusFilter] = useState(filters.status || 'all');
 
@@ -74,13 +86,15 @@ export default function AdminSupportIndex({
 
     const sendReply = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!selectedTicket || !replyMessage.trim()) return;
+        if (!selectedTicket || !replyMessage.trim() || sendingReply) return;
+        setSendingReply(true);
         router.post(
             `/admin/soporte/tickets/${selectedTicket.id}/reply`,
             { message: replyMessage, status: replyStatus },
             {
                 preserveScroll: true,
                 onSuccess: () => setReplyMessage(''),
+                onFinish: () => setSendingReply(false),
             },
         );
     };
@@ -295,9 +309,9 @@ export default function AdminSupportIndex({
                                                             </SelectItem>
                                                         </SelectContent>
                                                     </Select>
-                                                    <Button type="submit">
+                                                    <Button type="submit" disabled={sendingReply}>
                                                         <Send className="mr-2 h-4 w-4" />
-                                                        Enviar Respuesta
+                                                        {sendingReply ? 'Enviando...' : 'Enviar Respuesta'}
                                                     </Button>
                                                 </div>
                                             </form>

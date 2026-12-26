@@ -7,6 +7,7 @@ use App\Models\Cursos\Leccion;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 
 class TrackingExamController extends Controller
 {
@@ -27,7 +28,16 @@ class TrackingExamController extends Controller
     {
         $newValue = ($exam->retro_visualizado === 'si') ? 'no' : 'si';
         $exam->retro_visualizado = $newValue;
-        $exam->save();
+        if ($newValue === 'si') {
+            $exam->timestamps = false;
+            $exam->updated_at = Carbon::create(2000, 1, 1, 0, 0, 0);
+            $exam->save();
+            $exam->timestamps = true;
+        } else {
+            $exam->timestamps = true;
+            $exam->updated_at = now();
+            $exam->save();
+        }
 
         return back()->with(
             'success',

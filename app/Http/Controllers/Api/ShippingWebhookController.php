@@ -13,8 +13,14 @@ class ShippingWebhookController extends Controller
 {
     public function handle(Request $request, string $provider, ShippingManagerService $manager): JsonResponse
     {
-        $expectedSecret = (string) config('shipping.webhook_secret', env('SHIPPING_WEBHOOK_SECRET', ''));
-        if ($expectedSecret !== '') {
+        $expectedSecret = (string) config('shipping.webhook_secret', '');
+        if ($expectedSecret === '') {
+            if (! app()->environment('testing')) {
+                Log::critical('Shipping Webhook: SHIPPING_WEBHOOK_SECRET no configurado en entorno no-testing.');
+
+                return response()->json(['message' => 'Shipping webhook secret not configured.'], 500);
+            }
+        } else {
             $providedSecret = (string) ($request->header('X-Shipping-Webhook-Secret') ?? $request->header('X-Webhook-Secret') ?? '');
             $providedHmac = (string) ($request->header('X-Soloenvios-Hmac-Sha256') ?? $request->header('X-Skydropx-Hmac-Sha256') ?? '');
             $hmacValid = false;
@@ -45,6 +51,10 @@ class ShippingWebhookController extends Controller
             ?? data_get($payload, 'tracking_number')
             ?? ''
         );
+
+        if ($externalShipmentId === '' && $trackingNumber === '') {
+            return response()->json(['message' => 'Missing shipment identifier.'], 400);
+        }
 
         $shipment = MaterialShipment::query()
             ->where('provider', $normalizedProvider)

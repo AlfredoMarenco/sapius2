@@ -126,6 +126,7 @@ class HandleInertiaRequests extends Middleware
                 'msi_fallback_suggested' => (bool) $request->session()->get('msi_fallback_suggested', false),
             ],
             'recaptcha_site_key' => config('elearning.captcha_data_sitekey'),
+            'invoicingEnabled' => (bool) config('invoicing.enabled', false),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'miniTestConfig' => fn (): array => app(MiniTestConfigService::class)->getConfig(),
             'publicSiteContact' => fn (): array => app(PublicSiteSettingsService::class)->getGroup('contact'),

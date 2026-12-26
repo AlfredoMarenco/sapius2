@@ -1,12 +1,10 @@
 import { Link, usePage } from '@inertiajs/react';
 import { AlertCircle, ArrowRight, FileCheck2 } from 'lucide-react';
-import { useEffect } from 'react';
 import { AppContent } from '@/components/app-content';
 import { AppShell } from '@/components/app-shell';
 import { AppSidebar } from '@/components/app-sidebar';
 import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { StudentSupportChatWidget } from '@/components/support/StudentSupportChatWidget';
-import { enforceDesktopDevicePolicy } from '@/hooks/useAntiCheat';
 import type { AppLayoutProps, Auth } from '@/types';
 
 interface SidebarAuthUser {
@@ -22,12 +20,6 @@ export default function AppSidebarLayout({
     const page = usePage<{ auth?: Auth }>();
     const user = page.props.auth?.user as SidebarAuthUser | undefined;
     const userRole = user?.role?.toLowerCase();
-
-    useEffect(() => {
-        if (userRole === 'alumno' || userRole === 'instructor') {
-            enforceDesktopDevicePolicy();
-        }
-    }, [userRole]);
 
     const isStudent = userRole === 'alumno';
     const profileIncomplete = Boolean(user?.profile_incomplete);

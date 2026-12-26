@@ -508,8 +508,8 @@ export const DEFAULT_MINI_TEST_CONFIG: MiniTestConfig = {
             active: true,
             badge: 'EGEL Medicina · Práctica intensiva',
             title: 'Paquete de 5 Simuladores — EGEL Medicina',
-            price: '$2,495 MXN',
-            oldPrice: '',
+            price: '$1,999 MXN',
+            oldPrice: '$2,499 MXN',
             paymentNote: 'Un solo pago',
             summary:
                 'Entrena resistencia, velocidad diagnóstica y manejo del tiempo con el conjunto completo de simuladores.',
@@ -523,7 +523,7 @@ export const DEFAULT_MINI_TEST_CONFIG: MiniTestConfig = {
             purchaseMode: 'buy',
             scheduledCourseId: null,
             whatsappMessage:
-                'Hola Sapius, hice el Mini-Test y me recomendó el Paquete de 5 Simuladores de EGEL Medicina ($2,495 MXN).',
+                'Hola Sapius, hice el Mini-Test y me recomendó el Paquete de 5 Simuladores de EGEL Medicina ($1,999 MXN).',
         },
         {
             id: 'medicina_duo_2027',
@@ -532,8 +532,8 @@ export const DEFAULT_MINI_TEST_CONFIG: MiniTestConfig = {
             active: true,
             badge: 'EGEL Medicina · Promoción 2027',
             title: 'Guía Digital + Paquete de 5 Simuladores',
-            price: '$2,999 MXN',
-            oldPrice: '$3,494 MXN',
+            price: '$2,499 MXN',
+            oldPrice: '$3,249 MXN',
             paymentNote: 'Un solo pago',
             summary:
                 'La combinación más completa de lectura estructurada y batería de 5 simuladores para dominar el EGEL Medicina.',
@@ -547,14 +547,14 @@ export const DEFAULT_MINI_TEST_CONFIG: MiniTestConfig = {
             purchaseMode: 'presale',
             scheduledCourseId: null,
             whatsappMessage:
-                'Hola Sapius, hice el Mini-Test y me interesa la preventa de Guía Digital + Paquete de 5 Simuladores EGEL Medicina ($2,999 MXN).',
+                'Hola Sapius, hice el Mini-Test y me interesa la preventa de Guía Digital + Paquete de 5 Simuladores EGEL Medicina ($2,499 MXN).',
         },
         {
             id: 'medicina_guia_digital',
             area: 'medicina',
             priority: 4,
             active: true,
-            badge: 'EGEL Medicina · Muy pronto',
+            badge: 'EGEL Medicina · PREVENTA 2027',
             title: 'Guía Digital — EGEL Medicina',
             price: '$999 MXN',
             oldPrice: '',
@@ -867,6 +867,23 @@ export function MiniTestModal({
             }
         }
 
+        if (
+            recommendation.purchaseMode === 'whatsapp' ||
+            recommendation.purchaseMode === 'waitlist' ||
+            recommendation.purchaseMode === 'presale'
+        ) {
+            return {
+                href: whatsappHref,
+                isExternal: true,
+                label:
+                    recommendation.purchaseMode === 'waitlist'
+                        ? 'Anotarme por WhatsApp'
+                        : recommendation.purchaseMode === 'presale'
+                          ? 'Apartar por WhatsApp'
+                          : 'Consultar por WhatsApp',
+            };
+        }
+
         const matchedTarget = resolvePurchaseTarget(
             scheduledCourses,
             recommendation.keywords ?? [],
@@ -882,9 +899,9 @@ export function MiniTestModal({
         }
 
         return {
-            href: '/login',
-            isExternal: false,
-            label: 'Comprar',
+            href: whatsappHref,
+            isExternal: true,
+            label: 'Consultar por WhatsApp',
         };
     }, [scheduledCourses, recommendation, whatsappHref]);
 

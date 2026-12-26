@@ -12,7 +12,8 @@ import {
     AlertCircle,
     CheckCircle2,
 } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
+import { GuidedTour } from '@/components/GuidedTour';
 import MathHtml from '@/components/MathHtml';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -103,7 +104,7 @@ export default function Checkout({ course, coupon, user, openpay, msi }: Checkou
     const [openpayReady, setOpenpayReady] = useState(false);
     const [selectedInstallments, setSelectedInstallments] = useState<number>(1);
 
-    const eligiblePlans = msi?.plans ?? [];
+    const eligiblePlans = useMemo(() => msi?.plans ?? [], [msi?.plans]);
     const selectedPlan = eligiblePlans.find((p) => p.months === selectedInstallments) ?? null;
 
     useEffect(() => {
@@ -272,12 +273,32 @@ return;
             <Head title={`Inscripción - ${course.title}`} />
 
             <div className="py-8 px-4 sm:px-6 lg:px-8 w-full space-y-8">
-                <div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
                     <Button asChild variant="ghost" size="sm" className="-ml-3 text-neutral-600 dark:text-neutral-400">
                         <Link href="/alumno/cursos">
                             <ArrowLeft className="w-4 h-4 mr-1.5" /> Volver al Catálogo
                         </Link>
                     </Button>
+                    <GuidedTour
+                        storageKey="sapius_tour_checkout"
+                        variant="outline"
+                        steps={[
+                            {
+                                title: 'Pago seguro en Sapius',
+                                description: 'Aceptamos tarjeta de crédito y débito, además de Meses Sin Intereses en programas participantes.',
+                            },
+                            {
+                                selector: '[data-tour="checkout-card"]',
+                                title: 'Datos de tu tarjeta',
+                                description: 'Tus datos se tokenizan de forma segura con OpenPay y nunca se almacenan en nuestros servidores.',
+                            },
+                            {
+                                selector: '[data-tour="checkout-summary"]',
+                                title: 'Resumen y cupones',
+                                description: 'Revisa el total de tu orden y aplica aquí tu código de descuento antes de confirmar el pago.',
+                            },
+                        ]}
+                    />
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -368,7 +389,7 @@ return;
 
                                     {/* Tokenized Card Form */}
                                     {!isFree && (
-                                        <div className="space-y-4">
+                                        <div className="space-y-4" data-tour="checkout-card">
                                             <div className="flex items-center justify-between">
                                                 <h3 className="text-sm font-semibold uppercase tracking-wider text-neutral-500 flex items-center gap-2">
                                                     <CreditCard className="w-4 h-4" /> Datos de la Tarjeta
@@ -621,7 +642,7 @@ return;
                     </div>
 
                     {/* Right Column: Order Summary */}
-                    <div className="lg:col-span-5 space-y-6">
+                    <div className="lg:col-span-5 space-y-6" data-tour="checkout-summary">
                         <Card className="border-neutral-200/80 dark:border-neutral-800 shadow-sm overflow-hidden">
                             <div className="relative aspect-video w-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
                                 {course.image ? (

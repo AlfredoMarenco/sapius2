@@ -52,6 +52,11 @@ class AuthController extends Controller
                 } catch (\Throwable $e) {
                     // Ignore if session handler store is not persistent (e.g. array driver in tests)
                 }
+            }
+
+            if (config('elearning.enforce_single_session', true)) {
+                $user->session_id = '__api_session_'.Str::random(16);
+            } else {
                 $user->session_id = null;
             }
         }

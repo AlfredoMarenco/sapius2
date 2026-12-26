@@ -5,6 +5,7 @@ use App\Http\Middleware\ApiTokenAuth;
 use App\Http\Middleware\AuthenticateWebOrElectron;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\CheckUserSession;
+use App\Http\Middleware\EnsureInvoicingEnabled;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\RestrictMobileAccess;
@@ -45,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'api_token_auth' => ApiTokenAuth::class,
             'auth.media' => AuthenticateWebOrElectron::class,
+            'invoicing.enabled' => EnsureInvoicingEnabled::class,
             'role' => CheckRole::class,
             'restrict.mobile' => RestrictMobileAccess::class,
         ]);

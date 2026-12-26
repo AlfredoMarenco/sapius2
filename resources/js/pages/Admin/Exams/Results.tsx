@@ -67,9 +67,17 @@ interface Props {
     enrollment: EnrollmentInfo;
     exams: ExamItem[];
     notPresentedQuizzes?: NotPresentedQuiz[];
+    isInstructorView?: boolean;
+    backUrl?: string | null;
 }
 
-export default function Results({ enrollment, exams = [], notPresentedQuizzes = [] }: Props) {
+export default function Results({
+    enrollment,
+    exams = [],
+    notPresentedQuizzes = [],
+    isInstructorView = false,
+    backUrl = null,
+}: Props) {
     const [confirmModalId, setConfirmModalId] = useState<number | null>(null);
     const [eventsModalExam, setEventsModalExam] = useState<ExamItem | null>(null);
 
@@ -118,7 +126,7 @@ export default function Results({ enrollment, exams = [], notPresentedQuizzes = 
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <Link
-                            href={`/admin/curso/${enrollment.cohort_id}`}
+                            href={backUrl || (isInstructorView ? '/instructor/cursos' : `/admin/curso/${enrollment.cohort_id}`)}
                             className="inline-flex size-10 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                         >
                             <ChevronLeft className="size-5" />
@@ -140,13 +148,15 @@ export default function Results({ enrollment, exams = [], notPresentedQuizzes = 
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <a
-                            href={`/admin/exportCalificaciones/${enrollment.id}`}
-                            className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-muted transition-all"
-                        >
-                            <Download className="size-4 text-rose-600" />
-                            Descargar Calificaciones (PDF)
-                        </a>
+                        {!isInstructorView && (
+                            <a
+                                href={`/admin/exportCalificaciones/${enrollment.id}`}
+                                className="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-sm hover:bg-muted transition-all"
+                            >
+                                <Download className="size-4 text-rose-600" />
+                                Descargar Calificaciones (PDF)
+                            </a>
+                        )}
                     </div>
                 </div>
 
@@ -244,51 +254,91 @@ export default function Results({ enrollment, exams = [], notPresentedQuizzes = 
                                                 </td>
 
                                                 <td className="px-6 py-4 text-center whitespace-nowrap">
-                                                    <button
-                                                        onClick={() => handleToggleFinished(exam.id)}
-                                                        title="Clic para cambiar estado de finalizado"
-                                                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
-                                                            exam.finished === 'si'
-                                                                ? 'bg-green-500/10 text-green-700 hover:bg-green-500/20'
-                                                                : 'bg-amber-500/10 text-amber-700 hover:bg-amber-500/20'
-                                                        }`}
-                                                    >
-                                                        {exam.finished === 'si' ? (
-                                                            <>
-                                                                <CheckCircle2 className="size-3.5" /> Finalizado
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <Clock className="size-3.5" /> En Progreso
-                                                            </>
-                                                        )}
-                                                    </button>
+                                                    {isInstructorView ? (
+                                                        <span
+                                                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                                                exam.finished === 'si'
+                                                                    ? 'bg-green-500/10 text-green-700'
+                                                                    : 'bg-amber-500/10 text-amber-700'
+                                                            }`}
+                                                        >
+                                                            {exam.finished === 'si' ? (
+                                                                <>
+                                                                    <CheckCircle2 className="size-3.5" /> Finalizado
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Clock className="size-3.5" /> En Progreso
+                                                                </>
+                                                            )}
+                                                        </span>
+                                                    ) : (
+                                                        <button
+                                                            onClick={() => handleToggleFinished(exam.id)}
+                                                            title="Clic para cambiar estado de finalizado"
+                                                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                                                                exam.finished === 'si'
+                                                                    ? 'bg-green-500/10 text-green-700 hover:bg-green-500/20'
+                                                                    : 'bg-amber-500/10 text-amber-700 hover:bg-amber-500/20'
+                                                            }`}
+                                                        >
+                                                            {exam.finished === 'si' ? (
+                                                                <>
+                                                                    <CheckCircle2 className="size-3.5" /> Finalizado
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Clock className="size-3.5" /> En Progreso
+                                                                </>
+                                                            )}
+                                                        </button>
+                                                    )}
                                                 </td>
 
                                                 <td className="px-6 py-4 text-center whitespace-nowrap">
-                                                    <button
-                                                        onClick={() => handleToggleRetro(exam.id)}
-                                                        title={
-                                                            isFeedbackEnabled
-                                                                ? 'Habilitada: el alumno puede ver la retroalimentación. Clic para marcar como Consumida.'
-                                                                : 'Consumida/bloqueada: el alumno ya no puede abrir la retroalimentación. Clic para volver a Habilitar.'
-                                                        }
-                                                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
-                                                            isFeedbackEnabled
-                                                                ? 'bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20'
-                                                                : 'bg-amber-500/10 text-amber-800 hover:bg-amber-500/20'
-                                                        }`}
-                                                    >
-                                                        {isFeedbackEnabled ? (
-                                                            <>
-                                                                <Eye className="size-3.5" /> Habilitada
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                <EyeOff className="size-3.5" /> Consumida
-                                                            </>
-                                                        )}
-                                                    </button>
+                                                    {isInstructorView ? (
+                                                        <span
+                                                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                                                isFeedbackEnabled
+                                                                    ? 'bg-emerald-500/10 text-emerald-700'
+                                                                    : 'bg-amber-500/10 text-amber-800'
+                                                            }`}
+                                                        >
+                                                            {isFeedbackEnabled ? (
+                                                                <>
+                                                                    <Eye className="size-3.5" /> Habilitada
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <EyeOff className="size-3.5" /> Consumida
+                                                                </>
+                                                            )}
+                                                        </span>
+                                                    ) : (
+                                                        <button
+                                                            onClick={() => handleToggleRetro(exam.id)}
+                                                            title={
+                                                                isFeedbackEnabled
+                                                                    ? 'Habilitada: el alumno puede ver la retroalimentación. Clic para marcar como Consumida.'
+                                                                    : 'Consumida/bloqueada: el alumno ya no puede abrir la retroalimentación. Clic para volver a Habilitar.'
+                                                            }
+                                                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors ${
+                                                                isFeedbackEnabled
+                                                                    ? 'bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20'
+                                                                    : 'bg-amber-500/10 text-amber-800 hover:bg-amber-500/20'
+                                                            }`}
+                                                        >
+                                                            {isFeedbackEnabled ? (
+                                                                <>
+                                                                    <Eye className="size-3.5" /> Habilitada
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <EyeOff className="size-3.5" /> Consumida
+                                                                </>
+                                                            )}
+                                                        </button>
+                                                    )}
                                                 </td>
 
                                                 <td className="px-6 py-4 text-center whitespace-nowrap">
@@ -310,14 +360,18 @@ export default function Results({ enrollment, exams = [], notPresentedQuizzes = 
                                                 </td>
 
                                                 <td className="px-6 py-4 text-right whitespace-nowrap">
-                                                    <button
-                                                        onClick={() => setConfirmModalId(exam.id)}
-                                                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/50 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors shadow-sm"
-                                                        title="Reiniciar intento de examen para el alumno"
-                                                    >
-                                                        <RotateCcw className="size-3.5" />
-                                                        Reiniciar
-                                                    </button>
+                                                    {!isInstructorView ? (
+                                                        <button
+                                                            onClick={() => setConfirmModalId(exam.id)}
+                                                            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/50 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-100 hover:text-red-700 transition-colors shadow-sm"
+                                                            title="Reiniciar intento de examen para el alumno"
+                                                        >
+                                                            <RotateCcw className="size-3.5" />
+                                                            Reiniciar
+                                                        </button>
+                                                    ) : (
+                                                        <span className="text-xs text-muted-foreground">Solo lectura</span>
+                                                    )}
                                                 </td>
                                             </tr>
                                         );

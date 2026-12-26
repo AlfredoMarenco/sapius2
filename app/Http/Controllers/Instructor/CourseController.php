@@ -352,6 +352,8 @@ class CourseController extends Controller
                 'course_title' => $course ? $course->title : 'Curso',
             ],
             'exams' => $examenes,
+            'isInstructorView' => ! $isAdmin,
+            'backUrl' => ! $isAdmin && $course ? "/instructor/cursos/{$course->id}/view" : null,
         ]);
     }
 }

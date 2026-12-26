@@ -72,8 +72,11 @@ class UserController extends Controller
             ];
         });
 
+        $roles = Role::orderBy('id')->get(['id', 'name', 'slug']);
+
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,
+            'roles' => $roles,
             'activeFilter' => $activo,
             'searchTerm' => $request->input('search', ''),
         ]);

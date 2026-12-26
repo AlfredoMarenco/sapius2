@@ -5,9 +5,9 @@ Ejecutar en Google Colab (GPU T4 gratuita) o GPU local con Unsloth.
 1. Exporta el dataset desde Laravel:
    php artisan support-bot:export-dataset
 2. Sube `sapius_support_dataset.jsonl` junto a este script.
-3. Ejecuta este script para generar `sapius-soporte-lora-q4_k_m.gguf`.
+3. Ejecuta este script para generar el archivo `.gguf` en `./sapius-soporte-gguf/`.
 4. Sube el `.gguf` a `/home/ollama/` en sapius-vps y actualiza el Modelfile:
-   FROM /root/.ollama/sapius-soporte-lora-q4_k_m.gguf
+   FROM /root/.ollama/unsloth.Q4_K_M.gguf
 """
 
 from datasets import load_dataset
@@ -60,7 +60,7 @@ trainer = SFTTrainer(
     args=TrainingArguments(
         per_device_train_batch_size=2,
         gradient_accumulation_steps=4,
-        warmup_steps=10,
+        warmup_ratio=0.1,
         num_train_epochs=3,
         learning_rate=2e-4,
         fp16=not is_bfloat16_supported(),

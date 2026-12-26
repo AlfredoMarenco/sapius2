@@ -346,7 +346,7 @@ export const PROGRESSIVE_FAQ_GROUPS: ProgressiveGroup[] = [
                     {
                         "id": "faq-54",
                         "question": "¿Cuál es el horario de atención?",
-                        "answer": "Nuestro horario de atención es:"
+                        "answer": "Nuestro horario de atención es de lunes a viernes de 9:00 a 18:00 h y sábados de 9:00 a 14:00 h (hora del centro de México), a través de nuestros canales oficiales y WhatsApp."
                     },
                     {
                         "id": "faq-55",

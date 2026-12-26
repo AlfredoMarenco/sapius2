@@ -2,7 +2,7 @@
 
 return [
     'enabled' => (bool) env('SUPPORT_BOT_ENABLED', true),
-    'primary_provider' => env('SUPPORT_BOT_PRIMARY_PROVIDER', 'gemini'),
+    'primary_provider' => env('SUPPORT_BOT_PRIMARY_PROVIDER', 'ollama'),
 
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
@@ -15,7 +15,7 @@ return [
         'enabled' => (bool) env('OLLAMA_SUPPORT_ENABLED', true),
         'base_url' => env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'),
         'model' => env('OLLAMA_SUPPORT_MODEL', 'sapius-soporte:v1'),
-        'timeout' => (int) env('OLLAMA_TIMEOUT', 10),
+        'timeout' => (int) env('OLLAMA_TIMEOUT', 25),
         'max_server_load' => (float) env('OLLAMA_MAX_SERVER_LOAD', 5.0),
     ],
 

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
+import { GuidedTour } from '@/components/GuidedTour';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -127,7 +128,23 @@ export default function Catalog({
                             Explora los programas disponibles para inscripción inmediata
                         </p>
                     </div>
-                    <div className="inline-flex rounded-2xl border border-neutral-200 bg-neutral-100/80 p-1">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <GuidedTour
+                            storageKey="sapius_tour_catalog"
+                            variant="outline"
+                            steps={[
+                                {
+                                    selector: '[data-tour="catalog-tabs"]',
+                                    title: 'Elige tu tipo de programa',
+                                    description: 'Alterna fácilmente entre Cursos completos, Guías de estudio digitales y Simuladores.',
+                                },
+                                {
+                                    title: 'Filtra y elige tu cohorte',
+                                    description: 'Busca por nombre o categoría y haz clic en cualquier tarjeta para ver el detalle o inscribirte con tarjeta o MSI.',
+                                },
+                            ]}
+                        />
+                        <div data-tour="catalog-tabs" className="inline-flex rounded-2xl border border-neutral-200 bg-neutral-100/80 p-1">
                         <Link
                             href="/alumno/cursos"
                             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-black tracking-wider uppercase transition-all ${

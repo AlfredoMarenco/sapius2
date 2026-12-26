@@ -38,7 +38,11 @@ import {
 import type { NavItem, NavGroup, Auth } from '@/types';
 
 export function AppSidebar() {
-    const { auth } = usePage<{ auth: Auth }>().props;
+    const { auth, invoicingEnabled } = usePage<{
+        auth: Auth;
+        invoicingEnabled?: boolean;
+    }>().props;
+    const isInvoicingEnabled = Boolean(invoicingEnabled);
     const userRole = auth.user?.role?.toLowerCase();
     const isAdmin = userRole === 'admin' || userRole === 'administrador';
     const isInstructor = userRole === 'instructor';
@@ -244,11 +248,21 @@ export function AppSidebar() {
         },
     ];
 
-    const groups = isAdmin
-        ? adminGroups
-        : isInstructor
-          ? instructorGroups
-          : studentGroups;
+    const groups = (
+        isAdmin
+            ? adminGroups
+            : isInstructor
+              ? instructorGroups
+              : studentGroups
+    ).map((group) => ({
+        ...group,
+        items: group.items.filter(
+            (item) =>
+                isInvoicingEnabled ||
+                (item.href !== '/admin/facturacion' &&
+                    item.href !== '/alumno/facturacion'),
+        ),
+    }));
 
     const footerNavItems: NavItem[] = [
         {

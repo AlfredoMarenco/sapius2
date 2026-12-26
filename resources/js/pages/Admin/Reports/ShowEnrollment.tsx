@@ -195,8 +195,8 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
     );
 }
 
-ShowEnrollment.layout = (page: any, props?: any) => {
-    const enrollmentId = props?.enrollment?.id ?? page?.props?.enrollment?.id;
+ShowEnrollment.layout = (page: React.ReactElement<{ enrollment?: { id?: number } }>) => {
+    const enrollmentId = page.props?.enrollment?.id;
 
     return (
         <AppLayout

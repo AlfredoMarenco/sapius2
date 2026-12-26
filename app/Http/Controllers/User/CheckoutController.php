@@ -70,11 +70,17 @@ class CheckoutController extends Controller
 
         $alreadyEnrolled = Enrollment::where('curso_programado_id', $scheduled->id)
             ->where('user_id', $user->id)
-            ->where('aceptado', 'si')
+            ->where(function ($q) {
+                $q->where('aceptado', 'si')
+                    ->orWhere(function ($pq) {
+                        $pq->whereNotNull('referencia')
+                            ->where('referencia', '!=', '');
+                    });
+            })
             ->exists();
 
         if ($alreadyEnrolled) {
-            return redirect()->route('alumno.home')->with('info', 'Ya estás inscrito en este curso.');
+            return redirect()->route('alumno.home')->with('info', 'Ya cuentas con una inscripción o pago en validación para este curso.');
         }
 
         $pricing = $this->resolveCouponPricing($scheduled);
@@ -196,11 +202,17 @@ class CheckoutController extends Controller
 
         $alreadyEnrolled = Enrollment::where('curso_programado_id', $scheduled->id)
             ->where('user_id', $user->id)
-            ->where('aceptado', 'si')
+            ->where(function ($q) {
+                $q->where('aceptado', 'si')
+                    ->orWhere(function ($pq) {
+                        $pq->whereNotNull('referencia')
+                            ->where('referencia', '!=', '');
+                    });
+            })
             ->exists();
 
         if ($alreadyEnrolled) {
-            return redirect()->route('alumno.home')->with('info', 'Ya estás inscrito en este curso.');
+            return redirect()->route('alumno.home')->with('info', 'Ya cuentas con una inscripción o pago en validación para este curso.');
         }
 
         $pricing = $this->resolveCouponPricing($scheduled);
@@ -257,6 +269,11 @@ class CheckoutController extends Controller
             return redirect()->back()->with('error', $e->getMessage());
         }
 
+        $lock = Cache::lock("checkout_pay:{$user->id}:{$scheduled->id}", 30);
+        if (! $lock->get()) {
+            return redirect()->back()->with('error', 'Ya estamos procesando tu pago. Espera unos segundos antes de intentar de nuevo.');
+        }
+
         try {
             $openpay = $this->getOpenPayClient($request);
 
@@ -281,7 +298,7 @@ class CheckoutController extends Controller
                 'device_session_id' => $request->device_session_id,
                 'order_id' => $orderId,
                 'redirect_url' => route('checkout.payout.callback'),
-                'use_3d_secure' => 'true',
+                'use_3d_secure' => true,
                 'customer' => $customer,
             ];
 
@@ -303,6 +320,14 @@ class CheckoutController extends Controller
                 'identificador' => $scheduled->identificador,
                 'title' => $scheduled->course->title,
             ];
+
+            Cache::put("openpay_order_meta:{$orderId}", [
+                'expected_amount' => round((float) $finalPrice, 2),
+                'coupon_code' => $cuponCode,
+                'installments' => $installments,
+                'user_id' => $user->id,
+                'curso_programado_id' => $scheduled->id,
+            ], now()->addDays(7));
 
             if ($cuponCode !== null) {
                 Cache::put("openpay_order_coupon:{$orderId}", $cuponCode, now()->addDay());
@@ -359,9 +384,8 @@ class CheckoutController extends Controller
                     ->with('msi_fallback_suggested', true);
             }
 
-            $rawDescription = method_exists($e, 'getDescription') ? (string) $e->getDescription() : '';
-            $msg = ($rawDescription !== '' && ! $this->containsSensitiveData($rawDescription))
-                ? $rawDescription
+            $msg = ($safeMessage !== '' && ! $this->containsSensitiveData($safeMessage) && ! str_contains($safeMessage, 'SQLSTATE') && ! str_contains($safeMessage, 'cURL'))
+                ? $safeMessage
                 : 'Error en el servicio de pago. Por favor intenta más tarde.';
 
             return redirect()->back()->with('error', $msg);
@@ -369,6 +393,8 @@ class CheckoutController extends Controller
             Log::error('OpenPay Exception: '.$this->sanitizeSensitiveMessage($e->getMessage()));
 
             return redirect()->back()->with('error', 'Ocurrió un error al conectar con el procesador de pagos. Por favor intenta más tarde.');
+        } finally {
+            optional($lock)->release();
         }
     }
 
@@ -529,7 +555,7 @@ class CheckoutController extends Controller
             return 'El periodo de venta para este curso aún no ha iniciado.';
         }
 
-        if ($scheduled->fecha_fin_venta && $now->gt(Carbon::parse($scheduled->fecha_fin_venta))) {
+        if ($scheduled->fecha_fin_venta && $now->gt(Carbon::parse($scheduled->fecha_fin_venta)->endOfDay())) {
             return 'El periodo de venta para este curso ha finalizado.';
         }
 

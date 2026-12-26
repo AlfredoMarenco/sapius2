@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     Package,
     Truck,
@@ -91,7 +91,27 @@ interface Props {
     };
 }
 
+const SHIPMENT_STATUS_LABELS: Record<string, string> = {
+    pending_confirmation: 'Pendiente de confirmación',
+    confirmed: 'Confirmado',
+    awaiting_reship_payment: 'Pendiente pago de reenvío',
+    awaiting_exception_payment: 'Pendiente pago de envío',
+    awaiting_shipping_payment: 'Pendiente pago de envío',
+    ready_for_label: 'Listo para generar guía',
+    label_created: 'Guía generada',
+    in_transit: 'En tránsito',
+    out_for_delivery: 'En reparto',
+    delivered: 'Entregado',
+    classroom_pending: 'Entrega en aula pendiente',
+    classroom_delivered: 'Entregado en aula',
+    returned_to_origin: 'Devuelto al remitente',
+    cancelled: 'Cancelado',
+};
+
 export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddress = null, openpay }: Props) {
+    const pageProps = usePage<{ flash?: { success?: string; error?: string }; errors?: Record<string, string> }>().props;
+    const flash = pageProps.flash;
+    const validationErrors = pageProps.errors || {};
     const safeShipments: StudentShipment[] = Array.isArray(shipments) ? shipments : [];
     const needsShippingPayment = safeShipments.some(
         (s) => s.requires_shipping_payment && Number(s.shipping_payment_amount || 0) > 0,
@@ -295,6 +315,22 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                     </p>
                 </div>
 
+                {flash?.success && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                        {flash.success}
+                    </div>
+                )}
+                {flash?.error && (
+                    <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                        {flash.error}
+                    </div>
+                )}
+                {Object.keys(validationErrors).length > 0 && (
+                    <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                        {Object.values(validationErrors)[0]}
+                    </div>
+                )}
+
                 {safeShipments.length === 0 ? (
                     <Card>
                         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
@@ -321,7 +357,7 @@ export default function StudentMaterialDeliveryIndex({ shipments = [], savedAddr
                                                 </CardDescription>
                                             </div>
                                             <Badge variant={editable ? 'secondary' : 'default'}>
-                                                {shipment.status}
+                                                {SHIPMENT_STATUS_LABELS[shipment.status] || shipment.status}
                                             </Badge>
                                         </div>
 
