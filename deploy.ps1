@@ -92,7 +92,7 @@ deploy_app() {
     git checkout -- public/build composer.lock package-lock.json 2>/dev/null || true
     git clean -fd public/build 2>/dev/null || true
     git pull origin master
-    COMPOSER_ALLOW_SUPERUSER=1 /usr/local/bin/ea-php83 /opt/cpanel/composer/bin/composer dump-autoload -o --no-interaction
+    COMPOSER_ALLOW_SUPERUSER=1 /usr/local/bin/ea-php83 /usr/local/bin/composer dump-autoload -o --no-interaction
 
     if [ "$IS_V2" = "true" ]; then
         for dir in public files images documentos uploads tareas config prides slider-index teachers; do
