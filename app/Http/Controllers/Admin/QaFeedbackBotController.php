@@ -28,6 +28,61 @@ class QaFeedbackBotController extends Controller
         return (bool) config('elearning.qa_bot_enabled', true);
     }
 
+    /**
+     * @return array<int, string>
+     */
+    public static function allowedEmails(): array
+    {
+        $raw = config('elearning.qa_bot_allowed_emails', []);
+        if (! is_array($raw)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(
+            static fn ($email): string => strtolower(trim((string) $email)),
+            $raw
+        )));
+    }
+
+    public static function isAllowedEmail(?string $email): bool
+    {
+        $allowed = self::allowedEmails();
+        if ($allowed === []) {
+            return true;
+        }
+
+        $normalized = strtolower(trim((string) $email));
+
+        return $normalized !== '' && in_array($normalized, $allowed, true);
+    }
+
+    public static function isAllowedAdminUser(?User $user): bool
+    {
+        return $user !== null
+            && ($user->activo ?? 'si') === 'si'
+            && $user->role === 'admin'
+            && self::isAllowedEmail($user->email);
+    }
+
+    /**
+     * @param  array<string, mixed>  $report
+     * @param  array<string, mixed>  $reviewer
+     */
+    public static function isReportOwnedByReviewer(array $report, array $reviewer): bool
+    {
+        $authorEmail = strtolower(trim((string) ($report['author']['email'] ?? '')));
+        $reviewerEmail = strtolower(trim((string) ($reviewer['email'] ?? '')));
+
+        if ($authorEmail !== '' && $reviewerEmail !== '') {
+            return $authorEmail === $reviewerEmail;
+        }
+
+        $authorId = (string) ($report['author']['id'] ?? '');
+        $reviewerId = (string) ($reviewer['id'] ?? '');
+
+        return $authorId !== '' && $authorId === $reviewerId;
+    }
+
     public static function createReviewerPassToken(User $admin): string
     {
         $payload = [
@@ -107,7 +162,7 @@ class QaFeedbackBotController extends Controller
             $user = null;
         }
 
-        if ($user && $user->role === 'admin') {
+        if (self::isAllowedAdminUser($user)) {
             $adminName = trim((string) ($user->nombre_completo ?: $user->name ?: 'Administrador'));
 
             return [
@@ -142,9 +197,11 @@ class QaFeedbackBotController extends Controller
         }
 
         if ($dbChecked) {
-            if (! $adminUser || ($adminUser->activo ?? 'si') !== 'si' || $adminUser->role !== 'admin') {
+            if (! self::isAllowedAdminUser($adminUser)) {
                 return null;
             }
+        } elseif (! self::isAllowedEmail(is_string($tokenData['email'] ?? null) ? $tokenData['email'] : null)) {
+            return null;
         }
 
         $activeAccount = null;
@@ -312,15 +369,13 @@ class QaFeedbackBotController extends Controller
     public function index(Request $request): JsonResponse
     {
         $context = $this->authorizeReviewer($request);
-        $reviewerId = (string) ($context['reviewer']['id'] ?? '');
+        $reviewer = $context['reviewer'];
 
         $allReports = self::sortReportsNewestFirst(self::readReports());
 
         // Private filtering: each reviewer only sees their own submitted reports
-        $reports = array_values(array_filter($allReports, function (array $report) use ($reviewerId): bool {
-            $authorId = (string) ($report['author']['id'] ?? '');
-
-            return $authorId !== '' && $authorId === $reviewerId;
+        $reports = array_values(array_filter($allReports, function (array $report) use ($reviewer): bool {
+            return self::isReportOwnedByReviewer($report, $reviewer);
         }));
 
         $counts = [
@@ -446,7 +501,7 @@ class QaFeedbackBotController extends Controller
     public function update(Request $request, string $id): JsonResponse
     {
         $context = $this->authorizeReviewer($request);
-        $reviewerId = (string) ($context['reviewer']['id'] ?? '');
+        $reviewer = $context['reviewer'];
 
         $validated = $request->validate([
             'status' => ['nullable', 'string', 'in:'.implode(',', self::VALID_ADMIN_STATUSES)],
@@ -472,7 +527,7 @@ class QaFeedbackBotController extends Controller
             $id,
             $validated,
             $authorName,
-            $reviewerId,
+            $reviewer,
             $now
         ): array {
             $foundIndex = null;
@@ -488,8 +543,7 @@ class QaFeedbackBotController extends Controller
             }
 
             $report = $reports[$foundIndex];
-            $authorId = (string) ($report['author']['id'] ?? '');
-            if ($authorId !== '' && $authorId !== $reviewerId) {
+            if (! self::isReportOwnedByReviewer($report, $reviewer)) {
                 abort(403, 'No tienes permiso para actualizar este reporte.');
             }
 
@@ -561,9 +615,9 @@ class QaFeedbackBotController extends Controller
     public function destroy(Request $request, string $id): JsonResponse
     {
         $context = $this->authorizeReviewer($request);
-        $reviewerId = (string) ($context['reviewer']['id'] ?? '');
+        $reviewer = $context['reviewer'];
 
-        $deletedScreenshot = self::mutateReports(function (array $reports) use ($id, $reviewerId): array {
+        $deletedScreenshot = self::mutateReports(function (array $reports) use ($id, $reviewer): array {
             $foundIndex = null;
             foreach ($reports as $index => $report) {
                 if (($report['id'] ?? null) === $id) {
@@ -576,8 +630,7 @@ class QaFeedbackBotController extends Controller
                 abort(404, 'Reporte QA no encontrado.');
             }
 
-            $authorId = (string) ($reports[$foundIndex]['author']['id'] ?? '');
-            if ($authorId !== '' && $authorId !== $reviewerId) {
+            if (! self::isReportOwnedByReviewer($reports[$foundIndex], $reviewer)) {
                 abort(403, 'No tienes permiso para eliminar este reporte.');
             }
 
@@ -607,7 +660,7 @@ class QaFeedbackBotController extends Controller
     public function screenshot(Request $request, string $filename): BinaryFileResponse
     {
         $context = $this->authorizeReviewer($request);
-        $reviewerId = (string) ($context['reviewer']['id'] ?? '');
+        $reviewer = $context['reviewer'];
 
         $safeName = basename($filename);
         if (! preg_match('/^[A-Za-z0-9_.-]+\.(png|jpe?g|webp)$/i', $safeName)) {
@@ -623,8 +676,7 @@ class QaFeedbackBotController extends Controller
                 $reportFile = basename((string) $report['screenshot_url']);
             }
             if ($reportFile === $safeName) {
-                $authorId = (string) ($report['author']['id'] ?? '');
-                if ($authorId === '' || $authorId === $reviewerId) {
+                if (self::isReportOwnedByReviewer($report, $reviewer)) {
                     $isOwner = true;
                 }
                 break;

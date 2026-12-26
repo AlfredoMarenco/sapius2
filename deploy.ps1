@@ -8,9 +8,59 @@ Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host "  SAPIUS 2 - Despliegue Automatizado VPS" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 
-# 1. Empujar cambios a GitHub
+# 1. Sincronizar y empujar cambios a GitHub
 if (-not $SkipPush) {
-    Write-Host "[1/3] Enviando cambios a GitHub..." -ForegroundColor Yellow
+    Write-Host "[1/3] Verificando estado local y sincronizando con GitHub..." -ForegroundColor Yellow
+
+    $dirtySourceFiles = @()
+    $modifiedFiles = git diff --name-only
+    foreach ($file in $modifiedFiles) {
+        if ($file -and -not ($file -like "public/build/*") -and $file -ne "composer.lock" -and $file -ne "package-lock.json") {
+            $dirtySourceFiles += $file
+        }
+    }
+    $stagedFiles = git diff --cached --name-only
+    foreach ($file in $stagedFiles) {
+        if ($file -and -not ($file -like "public/build/*") -and $file -ne "composer.lock" -and $file -ne "package-lock.json") {
+            $dirtySourceFiles += $file
+        }
+    }
+
+    if ($dirtySourceFiles.Count -gt 0) {
+        Write-Error ("Tienes cambios locales sin commit en archivos fuente: " + ($dirtySourceFiles -join ", ") + ". Haz commit antes de desplegar.")
+    }
+
+    git fetch origin master
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error "Fallo al consultar origin/master."
+    }
+
+    $behindCount = [int](git rev-list --count HEAD..origin/master)
+    if ($behindCount -gt 0) {
+        Write-Host "Se detectaron $behindCount commit(s) nuevos en origin/master. Rebase + rebuild de public/build..." -ForegroundColor Cyan
+        git checkout -- public/build 2>$null
+        git clean -fd public/build 2>$null
+        git rebase origin/master
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error "Fallo el rebase contra origin/master. Resuelve conflictos manualmente."
+        }
+
+        cmd /c "npx tsc --noEmit && npm run build"
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error "Fallo la compilación de frontend tras el rebase."
+        }
+
+        git add public/build
+        git diff --cached --quiet
+        if ($LASTEXITCODE -ne 0) {
+            git commit -m "chore(build): rebuild frontend bundle after syncing remote commits"
+            if ($LASTEXITCODE -ne 0) {
+                Write-Error "Fallo al hacer commit de public/build."
+            }
+        }
+    }
+
+    Write-Host "Enviando cambios a GitHub..." -ForegroundColor Yellow
     git push origin master
     if ($LASTEXITCODE -ne 0) {
         Write-Error "Fallo al enviar cambios con git push. Deteniendo despliegue."
@@ -39,6 +89,8 @@ deploy_app() {
             rm -f "$APP_DIR/public/$pdf"
         fi
     done
+    git checkout -- public/build composer.lock package-lock.json 2>/dev/null || true
+    git clean -fd public/build 2>/dev/null || true
     git pull origin master
     COMPOSER_ALLOW_SUPERUSER=1 /usr/local/bin/ea-php83 /opt/cpanel/composer/bin/composer dump-autoload -o --no-interaction
 
@@ -51,6 +103,15 @@ deploy_app() {
             rm -rf "$APP_DIR/storage/app/$dir"
             ln -sfn "/home/wwsapi/SapiusProduction/storage/app/$dir" "$APP_DIR/storage/app/$dir"
         done
+        mkdir -p /home/wwsapi/sapius2/storage/app/qa-bot/screenshots
+        if [ -d "$APP_DIR/storage/app/qa-bot" ] && [ ! -L "$APP_DIR/storage/app/qa-bot" ]; then
+            cp -rn "$APP_DIR/storage/app/qa-bot/." /home/wwsapi/sapius2/storage/app/qa-bot/ 2>/dev/null || true
+            rm -rf "$APP_DIR/storage/app/qa-bot"
+        fi
+        ln -sfn /home/wwsapi/sapius2/storage/app/qa-bot "$APP_DIR/storage/app/qa-bot"
+        chown -R wwsapi:wwsapi /home/wwsapi/sapius2/storage/app/qa-bot
+        chmod -R 775 /home/wwsapi/sapius2/storage/app/qa-bot
+
         ln -sfn /home/wwsapi/SapiusProduction/storage/app/public "$APP_DIR/public/storage"
         mkdir -p "$APP_DIR/public/updates"
         ln -sfn /home/wwsapi/public_html/updates/detector "$APP_DIR/public/updates/detector"
@@ -60,6 +121,7 @@ deploy_app() {
             fi
         done
     else
+        mkdir -p "$APP_DIR/storage/app/qa-bot/screenshots"
         /usr/local/bin/ea-php83 artisan storage:link --force || true
         mkdir -p public/updates
     fi

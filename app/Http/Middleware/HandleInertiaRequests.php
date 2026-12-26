@@ -102,7 +102,7 @@ class HandleInertiaRequests extends Middleware
         $qaContext = null;
 
         if (QaFeedbackBotController::isEnabled()) {
-            if ($user && ($sharedUser['role'] ?? null) === 'admin') {
+            if ($user && QaFeedbackBotController::isAllowedAdminUser($user)) {
                 $passToken = QaFeedbackBotController::createReviewerPassToken($user);
                 Cookie::queue(QaFeedbackBotController::PASS_COOKIE_NAME, $passToken, 60 * 24 * 7);
                 $qaContext = QaFeedbackBotController::resolveReviewerFromRequest($request);

@@ -106,6 +106,10 @@ Route::namespace('App\Http\Controllers\Api')->group(function () {
             'timestamp' => 'nullable|string',
         ]);
 
+        if (! QaFeedbackBotController::isAllowedEmail($validated['user_email'] ?? null)) {
+            abort(403, 'No tienes permisos para enviar reportes QA.');
+        }
+
         $reportsFile = storage_path('app/qa-bot/reports.json');
         $reports = [];
         if (file_exists($reportsFile)) {
