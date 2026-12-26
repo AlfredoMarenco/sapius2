@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 
 use App\Concerns\MapsLegacyAttributes;
 
+/**
+ * Archivo multimedia asociado a una lección o módulo (tabla legacy `media`, usa MapsLegacyAttributes).
+ * Traduce lesson_id->leccion_id, file_path->ruta, file_type->tipo, is_downloadable->downloadable, is_active->activo.
+ * Relación principal: lesson().
+ */
 #[Fillable(['lesson_id', 'leccion_id', 'file_path', 'ruta', 'file_type', 'tipo', 'is_downloadable', 'downloadable', 'position', 'is_active', 'activo', 'programable'])]
 class Media extends Model
 {

@@ -1,3 +1,8 @@
+/**
+ * Administración de cohortes programadas (`cursos_programados`).
+ * Gestiona creación, estado activo/revisión, filtros, meses sin intereses (OpenPay)
+ * y configuración de modalidad/envío físico por cohorte.
+ */
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -123,6 +128,8 @@ interface SchedulesIndexProps {
     };
 }
 
+// === Componente Principal ===
+
 export default function SchedulesIndex({
     schedules,
     courses = [],
@@ -188,6 +195,8 @@ export default function SchedulesIndex({
         msi_allow_with_coupons: true,
     });
     const [savingMsi, setSavingMsi] = useState(false);
+
+    // === Modales de MSI y Configuración Logística ===
 
     const openMsiModal = (item: Schedule) => {
         setEditingMsiItem(item);
@@ -274,6 +283,8 @@ export default function SchedulesIndex({
         );
     };
 
+    // === Filtros y Acciones de Cohorte ===
+
     const applyFilters = (overrides?: {
         search?: string;
         curso_id?: string;
@@ -333,6 +344,8 @@ export default function SchedulesIndex({
             },
         });
     };
+
+    // === Renderizado Principal y Modales ===
 
     return (
         <>

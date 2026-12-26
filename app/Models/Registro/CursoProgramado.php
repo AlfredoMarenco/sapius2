@@ -7,6 +7,10 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de cohorte o curso programado (tabla `cursos_programados`).
+ * Usado por Electron/flujos heredados; equivalente moderno: App\Models\ScheduledCourse.
+ */
 class CursoProgramado extends Model
 {
     protected $table = 'cursos_programados';

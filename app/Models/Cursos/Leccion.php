@@ -5,6 +5,10 @@ namespace App\Models\Cursos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de módulos y lecciones sin global scope (tabla compartida `lecciones`).
+ * Usado por Electron/relaciones heredadas; equivalentes modernos: App\Models\Module y App\Models\Lesson.
+ */
 class Leccion extends Model
 {
     protected $table = 'lecciones';

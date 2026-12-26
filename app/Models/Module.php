@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Módulo padre de un curso (tabla compartida `lecciones` con global scope `leccion_id = 0` o `NULL`).
+ * Usa MapsLegacyAttributes: course_id->curso_id, title->titulo, description->resumen, position->posicion, is_active->activo.
+ * Relaciones: course(), lessons(), quizzes(), media(), interactivePdfs().
+ */
 #[Fillable(['course_id', 'title', 'slug', 'image', 'content', 'description', 'position', 'is_active'])]
 class Module extends Model
 {

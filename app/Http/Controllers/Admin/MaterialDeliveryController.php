@@ -19,6 +19,11 @@ use Inertia\Inertia;
 use Throwable;
 use ZipArchive;
 
+/**
+ * Panel administrativo de entregas presenciales y envíos físicos de material didáctico.
+ * Coordina `material_shipments`, `shipping_package_presets`, `shipping_pickups` y
+ * `yucatan_delivery_universities`, delegando paqueterías a ShippingManagerService.
+ */
 class MaterialDeliveryController extends Controller
 {
     public function index(Request $request, ShippingManagerService $manager, ShippingOriginService $originService)
@@ -220,6 +225,8 @@ class MaterialDeliveryController extends Controller
         ]);
     }
 
+    // === Entregas en Aula y Modo de Entrega ===
+
     public function markClassroomDelivered(Request $request, MaterialShipment $shipment)
     {
         $validated = $request->validate([
@@ -322,6 +329,8 @@ class MaterialDeliveryController extends Controller
         return back()->with('success', 'Guía manual registrada correctamente.');
     }
 
+    // === Cotización, Guías y Tracking Individual ===
+
     public function quoteShipment(MaterialShipment $shipment, ShippingManagerService $manager)
     {
         try {
@@ -397,6 +406,8 @@ class MaterialDeliveryController extends Controller
 
         abort(404, 'La guía aún no está disponible.');
     }
+
+    // === Origen y Plantillas de Paquete ===
 
     public function updateOrigin(Request $request, ShippingOriginService $originService)
     {
@@ -490,6 +501,8 @@ class MaterialDeliveryController extends Controller
         return back()->with('success', 'Preset desactivado.');
     }
 
+    // === Liquidación, Devoluciones y Reenvíos ===
+
     public function togglePaymentSettled(MaterialShipment $shipment)
     {
         $shipment->update(['payment_settled' => ! (bool) $shipment->payment_settled]);
@@ -515,6 +528,8 @@ class MaterialDeliveryController extends Controller
 
         return back()->with('success', 'Cobro de reenvío habilitado para el alumno.');
     }
+
+    // === Envíos en Lote y Recolecciones ===
 
     public function quoteBatch(Request $request, ShippingManagerService $manager)
     {
@@ -611,6 +626,8 @@ class MaterialDeliveryController extends Controller
 
         return back()->with('success', 'Recolección registrada ('.count($pickups).' orden/es).');
     }
+
+    // === Universidades de Yucatán y Sincronización ===
 
     public function storeUniversity(Request $request)
     {
@@ -741,6 +758,8 @@ class MaterialDeliveryController extends Controller
 
         return $pdf->stream('lista-entrega-universidad-'.date('Ymd').'.pdf');
     }
+
+    // === Formateadores Internos ===
 
     /**
      * @return array<string, mixed>

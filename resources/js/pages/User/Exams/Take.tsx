@@ -1,3 +1,8 @@
+/**
+ * Interfaz de presentación de examen/simulador para alumnos (Web).
+ * Maneja cronómetro, guardado secuencial en cola (`saveQueueRef`), navegación por bloques
+ * (`prevent_backtrack`), protección `useAntiCheat` y envío/cierre de emergencia.
+ */
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
@@ -26,6 +31,8 @@ function resolveQuestionImageUrl(img?: string | null): string | null {
     const filename = trimmed.split('/').pop() || trimmed;
     return `/alumno/preguntas/imagen/${encodeURIComponent(filename)}`;
 }
+
+// === Componente Principal ===
 
 export default function Take({ quiz, exam, questions = [], savedAnswers = [], timeLeft: initialTimeLeft }: TakeProps) {
     const { auth, course_title } = usePage<any>().props;
@@ -128,6 +135,8 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
         });
         return map;
     }, [questionGroups]);
+
+    // === Envío y Sincronización del Examen ===
 
     const submitExam = useCallback(() => {
         if (isSubmittingRef.current) return;
@@ -252,6 +261,8 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
         return `${h}:${m}:${s}`;
     };
 
+    // === Selección de Respuestas y Navegación ===
+
     const handleSelectAnswer = (questionId: number, answerId: number) => {
         const updatedAnswers = { ...answersRef.current, [questionId]: answerId };
         answersRef.current = updatedAnswers;
@@ -363,6 +374,8 @@ export default function Take({ quiz, exam, questions = [], savedAnswers = [], ti
     const isSerialGroup = currentGroup.questions.length > 1;
     const firstGlobal = currentGroup.questions[0].globalIndex + 1;
     const lastGlobal = currentGroup.questions[currentGroup.questions.length - 1].globalIndex + 1;
+
+    // === Renderizado de Reactivos, Temporizador y Controles ===
 
     return (
         <>

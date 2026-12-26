@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Recolección programada con paqueterías externas (tabla `shipping_pickups`).
+ */
 class ShippingPickup extends Model
 {
     protected $table = 'shipping_pickups';

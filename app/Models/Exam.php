@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 
 use App\Concerns\MapsLegacyAttributes;
 
+/**
+ * Intento de evaluación de un alumno (tabla legacy `examenes`, usa MapsLegacyAttributes).
+ * Traduce enrollment_id->inscripcion_id, quiz_id->prueba_id, score->score_total, status->finalizado, answers_snapshot->respuestas_json.
+ * Relaciones: enrollment()/Inscripcion(), quiz()/Prueba().
+ */
 #[Fillable(['enrollment_id', 'quiz_id', 'score', 'started_at', 'finished_at', 'status', 'answers_snapshot', 'current_group_index'])]
 class Exam extends Model
 {

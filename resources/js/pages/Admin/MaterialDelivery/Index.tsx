@@ -1,3 +1,8 @@
+/**
+ * Panel administrativo de entregas presenciales y envíos físicos de material didáctico.
+ * Coordina filtros, sincronización de matrículas, guías manuales, cotización/emisión individual
+ * y en lote (Skydropx/SoloEnvíos), presets de paquete, origen y recolecciones.
+ */
 import React, { useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import {
@@ -128,6 +133,8 @@ interface Props {
     };
 }
 
+// === Componente Principal ===
+
 export default function MaterialDeliveryIndex({
     shipments = [],
     classroomShipments,
@@ -225,6 +232,8 @@ export default function MaterialDeliveryIndex({
     });
     const [savingUni, setSavingUni] = useState(false);
     const [syncingEnrollments, setSyncingEnrollments] = useState(false);
+
+    // === Sincronización, Filtros, Modos y Presets ===
 
     const handleSyncEnrollments = () => {
         setSyncingEnrollments(true);
@@ -401,6 +410,8 @@ export default function MaterialDeliveryIndex({
         });
     };
 
+    // === Cotización, Guías y Tracking Individual ===
+
     const openQuoteModal = async (shipment: ShipmentItem) => {
         setQuoteShipment(shipment);
         setQuoting(true);
@@ -489,6 +500,8 @@ export default function MaterialDeliveryIndex({
     const toggleSelectShipment = (id: number) => {
         setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
     };
+
+    // === Envíos en Lote y Recolecciones ===
 
     const handleOpenBatchQuote = async () => {
         if (selectedIds.length === 0) return;
@@ -581,6 +594,8 @@ export default function MaterialDeliveryIndex({
             },
         );
     };
+
+    // === Renderizado Principal y Modales ===
 
     return (
         <>

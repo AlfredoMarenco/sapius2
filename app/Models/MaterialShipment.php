@@ -4,6 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Entrega o envío de material físico de un alumno inscrito (tabla `material_shipments`).
+ * Modos: pending_choice, classroom, home_shipping, none.
+ * Relaciones: user(), enrollment(), scheduledCourse(), deliveryRound(), packagePreset(), deliveredBy(), yucatanUniversity().
+ */
 class MaterialShipment extends Model
 {
     public const MODE_PENDING_CHOICE = 'pending_choice';

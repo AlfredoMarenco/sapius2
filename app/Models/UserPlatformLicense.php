@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Cupos de dispositivos contratados/asignados por alumno y plataforma (tabla `user_platform_licenses`).
+ * Incluye banderas `is_demo_unlimited` y `last_self_replace_at`. Relación: user().
+ */
 class UserPlatformLicense extends Model
 {
     protected $table = 'user_platform_licenses';

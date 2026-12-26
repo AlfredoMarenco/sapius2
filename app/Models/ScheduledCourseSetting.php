@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Configuración de modalidad y envío de material físico por cohorte (tabla `scheduled_course_settings`).
+ * Modalidades: synchronous, asynchronous; envío: included, student_pays. Relación: scheduledCourse().
+ */
 class ScheduledCourseSetting extends Model
 {
     public const MODALITY_SYNCHRONOUS = 'synchronous';

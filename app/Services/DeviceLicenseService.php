@@ -15,6 +15,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
 
+/**
+ * Servicio central de licencias multiplataforma y control de dispositivos/MAC por alumno.
+ * Gestiona `user_platform_licenses`, `user_devices` y sincronización hacia la columna legacy `users.mac_address`.
+ * Incluye cupos extra, reemplazos, aprobación admin, QR de vinculación y fallback legacy.
+ */
 class DeviceLicenseService
 {
     public const PLATFORM_WINDOWS = 'windows';
@@ -79,6 +84,8 @@ class DeviceLicenseService
             ->where('is_demo_unlimited', true)
             ->exists();
     }
+
+    // === Sincronización y Licencias Base ===
 
     public function ensureBaseLicensesForUser(User $user): void
     {
@@ -197,6 +204,8 @@ class DeviceLicenseService
             }
         }
     }
+
+    // === Validación y Vinculación de Dispositivos ===
 
     /**
      * @param  array{platform?: string|null, device_name?: string|null, app_version?: string|null, ip?: string|null}  $meta
@@ -554,6 +563,8 @@ class DeviceLicenseService
         });
     }
 
+    // === Administración de Cupos y Dispositivos ===
+
     public function grantExtraSlot(User $user, string $target, int $slots = 1): void
     {
         if (! $this->hasTables()) {
@@ -746,6 +757,8 @@ class DeviceLicenseService
         UserPlatformLicense::where('user_id', $user->id)
             ->update(['is_demo_unlimited' => $enabled]);
     }
+
+    // === Resumen, QR y Helpers de Plataforma ===
 
     public function generateQrSvg(string $url): ?string
     {
@@ -954,6 +967,8 @@ class DeviceLicenseService
 
         return $price > 0 ? $price : null;
     }
+
+    // === Helpers Internos y Fallback Legacy ===
 
     private function revokeActiveApiToken(User $user): void
     {

@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Ticket de soporte humano escalado desde el bot o creado por el alumno (tabla `support_tickets`).
+ * Relaciones: user(), conversation(), assignedAdmin(), replies().
+ */
 class SupportTicket extends Model
 {
     protected $table = 'support_tickets';

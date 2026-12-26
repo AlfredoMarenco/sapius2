@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Orden de compra de cupos adicionales de dispositivos por plataforma vía OpenPay (tabla `device_slot_orders`).
+ * Estados: pending, completed, failed. Relación: user().
+ */
 class DeviceSlotOrder extends Model
 {
     public const STATUS_PENDING = 'pending';

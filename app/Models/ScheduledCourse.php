@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Cohorte o grupo programado vendible de un curso (tabla legacy `cursos_programados`, usa MapsLegacyAttributes).
+ * Traduce course_id->curso_id, instructor_id->user_id, start_date->fecha_inicio, end_date->fecha_fin, price->precio, internal_id->identificador.
+ * Relaciones: course(), category(), instructor(), enrollments(), students(), zoomClasses(), msiConfig(), setting(), deliveryRounds().
+ */
 #[Fillable(['course_id', 'category_id', 'instructor_id', 'start_date', 'end_date', 'fecha_inicio_venta', 'fecha_fin_venta', 'price', 'internal_id', 'is_active'])]
 class ScheduledCourse extends Model
 {

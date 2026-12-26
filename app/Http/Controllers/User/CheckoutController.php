@@ -27,6 +27,11 @@ use Openpay\Data\OpenpayApiTransactionError;
 use RuntimeException;
 use Throwable;
 
+/**
+ * Flujo de checkout y pagos de cohortes con OpenPay (tarjeta/MSI, OXXO Pay, SPEI y cupones).
+ * Valida ventana de venta, delega la activación de matrículas a EnrollmentFulfillmentService
+ * y sanitiza errores de pasarela para no exponer datos sensibles.
+ */
 class CheckoutController extends Controller
 {
     private EnrollmentFulfillmentService $fulfillmentService;
@@ -121,6 +126,8 @@ class CheckoutController extends Controller
             ),
         ]);
     }
+
+    // === Cupones y Procesamiento de Pago ===
 
     /**
      * Check if a coupon is valid for the target scheduled course.
@@ -398,6 +405,8 @@ class CheckoutController extends Controller
         }
     }
 
+    // === Callback y Vistas de Resultado ===
+
     public function callback(Request $request)
     {
         $requestChargeId = $request->input('id');
@@ -531,6 +540,8 @@ class CheckoutController extends Controller
 
         return $this->processPay($request);
     }
+
+    // === Helpers de Validación, OpenPay y Sanitización ===
 
     /**
      * Validate that a scheduled course and its parent course are active and within the sale window.

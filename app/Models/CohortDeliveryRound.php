@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Ronda o bloque de entrega/envío de material físico por cohorte (tabla `cohort_delivery_rounds`).
+ * Relaciones: scheduledCourse(), packagePreset(), shipments().
+ */
 class CohortDeliveryRound extends Model
 {
     protected $table = 'cohort_delivery_rounds';

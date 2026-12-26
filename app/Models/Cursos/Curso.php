@@ -4,6 +4,10 @@ namespace App\Models\Cursos;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de curso base (tabla `cursos`, sin MapsLegacyAttributes).
+ * Usado por Electron/flujos heredados; equivalente moderno: App\Models\Course.
+ */
 class Curso extends Model
 {
     public function Lecciones()

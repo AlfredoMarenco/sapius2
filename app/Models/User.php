@@ -15,6 +15,11 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
+/**
+ * Usuario del sistema (tabla `users`, usa MapsLegacyAttributes y HasShinobiRoles).
+ * Traduce name/first_name->nombre, last_name->apellido, phone->telefono, photo->foto, id_folio->folio, university->universidad_procedencia, is_active->activo.
+ * Relaciones: authoredCourses(), enrollments(), homeworkSubmissions(), completedLessons(), platformLicenses(), devices(), deviceSlotOrders().
+ */
 #[Fillable([
     'name',
     'first_name',

@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Excepción de desbloqueo temporal de una lección para un alumno y cohorte (tabla `lesson_unlocks`, campo `until_date`).
+ * Relaciones: user(), scheduledCourse(), lesson().
+ */
 class LessonUnlock extends Model
 {
     protected $table = 'lesson_unlocks';

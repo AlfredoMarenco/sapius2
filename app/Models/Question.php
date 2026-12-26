@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
+/**
+ * Reactivo perteneciente a una prueba o simulador (tabla legacy `preguntas`, usa MapsLegacyAttributes).
+ * Traduce quiz_id->prueba_id, text->pregunta, image->imagen, points->score, explanation->opciones, is_active->activo.
+ * Relaciones: quiz(), answers().
+ */
 #[Fillable(['quiz_id', 'slug', 'text', 'image', 'points', 'explanation', 'is_active'])]
 class Question extends Model
 {

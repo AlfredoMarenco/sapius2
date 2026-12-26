@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Concepto/partida de una factura CFDI 4.0 (tabla `sat_invoice_items`).
+ * Relación principal: invoice().
+ */
 class SatInvoiceItem extends Model
 {
     protected $table = 'sat_invoice_items';

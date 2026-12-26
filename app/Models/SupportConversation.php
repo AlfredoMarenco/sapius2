@@ -6,6 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Hilo de conversación entre un alumno y el bot de soporte (tabla `support_conversations`).
+ * Relaciones: user(), messages(), tickets().
+ */
 class SupportConversation extends Model
 {
     protected $table = 'support_conversations';

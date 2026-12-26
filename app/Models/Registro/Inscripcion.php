@@ -5,6 +5,10 @@ namespace App\Models\Registro;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de matrículas de alumnos (tabla `inscripciones`; activa cuando `aceptado = 'si'`).
+ * Usado por Electron/flujos heredados; equivalente moderno: App\Models\Enrollment.
+ */
 class Inscripcion extends Model
 {
     protected $table = 'inscripciones';

@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Respuesta dentro de un ticket de soporte (tabla `support_ticket_replies`).
+ * Relaciones: ticket(), user().
+ */
 class SupportTicketReply extends Model
 {
     protected $table = 'support_ticket_replies';

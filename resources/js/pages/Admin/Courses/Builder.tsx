@@ -1,3 +1,8 @@
+/**
+ * Constructor curricular interactivo (Admin e Instructor vía `routePrefix`).
+ * Permite gestionar módulos, lecciones, reordenamiento drag-and-drop, subida de videos por chunks,
+ * multimedia, evaluaciones/reactivos, importación Excel, tareas y programación de contenido.
+ */
 import { Head, Link, useForm, usePage, router } from '@inertiajs/react';
 import {
     DndContext,
@@ -193,6 +198,8 @@ function resolveModuleImageUrl(image?: string | null): string | null {
 
     return `/cursos/image/${encodeURIComponent(image)}`;
 }
+
+// === Subcomponentes de Arrastre y Utilidades ===
 
 function SortableBuilderModuleItem({
     moduleId,
@@ -453,6 +460,8 @@ const QUIZ_TYPES = [
 
 const CHUNK_SIZE = 2 * 1024 * 1024; // 2MB
 
+// === Componente Principal: Builder ===
+
 export default function Builder({ course, routePrefix }: Props) {
     const { props } = usePage();
     const flash = props.flash as { success?: string | null; error?: string | null } | undefined;
@@ -671,6 +680,8 @@ export default function Builder({ course, routePrefix }: Props) {
     const importForm = useForm({
         file: null as File | null,
     });
+
+    // === Handlers de Selección, Módulos y Lecciones ===
 
     const handleSelectLesson = (lesson: Lesson) => {
         setSelectedItem({ type: 'lesson', id: lesson.id });
@@ -970,6 +981,8 @@ return;
         });
     };
 
+    // === Subida por Chunks y Multimedia ===
+
     const handleChunkVideoUpload = async (file: File) => {
         if (!file.name.toLowerCase().endsWith('.mp4')) {
             setToast({
@@ -1106,6 +1119,8 @@ return;
     const handleDeleteMedia = (id: number) => {
         router.delete(`${prefix}/media/${id}`, { preserveScroll: true });
     };
+
+    // === Evaluaciones, Reactivos e Importación ===
 
     const handleSaveQuiz = (e: React.FormEvent) => {
         e.preventDefault();
@@ -1358,6 +1373,8 @@ return;
         router.delete(`${prefix}/questions/${id}`, { preserveScroll: true });
     };
 
+    // === Tareas y Programación de Contenido ===
+
     const handleSaveHomework = (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -1429,6 +1446,8 @@ return;
     };
 
     const activeQuiz = activeNode?.quizzes?.[0];
+
+    // === Renderizado Principal y Modales ===
 
     return (
         <>

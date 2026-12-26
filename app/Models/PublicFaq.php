@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Pregunta frecuente administrable del sitio público (tabla `public_faqs`).
+ */
 class PublicFaq extends Model
 {
     protected $table = 'public_faqs';

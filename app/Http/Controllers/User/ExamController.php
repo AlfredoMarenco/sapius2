@@ -17,6 +17,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
+/**
+ * Motor web de evaluaciones, simuladores y retroalimentación para alumnos.
+ * Gestiona preview, presentación por bloques (prevent_backtrack), guardado incremental,
+ * eventos antifraude, cierre de emergencia (finalizarImprevisto) y calificación centralizada.
+ */
 class ExamController extends Controller
 {
     public function __construct(
@@ -579,6 +584,8 @@ class ExamController extends Controller
         ]);
     }
 
+    // === Eventos Antifraude y Cierre de Emergencia ===
+
     /**
      * Registra un evento anti-trampas (cambio de pestaña, pérdida de foco, etc.).
      */
@@ -672,6 +679,8 @@ class ExamController extends Controller
         });
     }
 
+    // === Calificación Centralizada ===
+
     /**
      * Califica un examen de manera centralizada (reutilizado por finish y finalizarImprevisto).
      */
@@ -729,6 +738,8 @@ class ExamController extends Controller
 
         return $exam;
     }
+
+    // === Helpers de Tiempo, Snapshots y Feedback ===
 
     protected function parseDurationSeconds($raw): int
     {

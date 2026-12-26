@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Postulación enviada desde el formulario público de "Orgullo Sapius" pendiente de revisión (tabla `public_pride_submissions`).
+ */
 class PublicPrideSubmission extends Model
 {
     protected $table = 'public_pride_submissions';

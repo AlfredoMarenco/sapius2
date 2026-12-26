@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Configuración logística y de modalidad por defecto a nivel curso base (tabla `course_default_settings`).
+ * Relaciones: course(), packagePreset().
+ */
 class CourseDefaultSetting extends Model
 {
     protected $table = 'course_default_settings';

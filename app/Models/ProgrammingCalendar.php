@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Imagen de calendario de programación asociada a un curso base (tabla `programming_calendars`).
+ * Relación principal: course().
+ */
 class ProgrammingCalendar extends Model
 {
     protected $table = 'programming_calendars';

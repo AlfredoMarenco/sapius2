@@ -23,6 +23,11 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
+/**
+ * Constructor curricular de cursos (Admin e Instructor vía CoursePolicy).
+ * Opera sobre `cursos`, la tabla compartida `lecciones` (Module vs Lesson), `media`, `pruebas`,
+ * `preguntas`, `respuestas` y `homework`, incluyendo subida por chunks de video.
+ */
 class CourseBuilderController extends Controller
 {
     use OptimizesImages;
@@ -153,6 +158,8 @@ class CourseBuilderController extends Controller
 
         return $filename;
     }
+
+    // === Gestión de Módulos y Lecciones ===
 
     /**
      * Store a new module for the course.
@@ -350,6 +357,8 @@ class CourseBuilderController extends Controller
         return back()->with('success', 'Contenido de la lección actualizado');
     }
 
+    // === Multimedia ===
+
     /**
      * Add media to a lesson (or module).
      */
@@ -449,6 +458,8 @@ class CourseBuilderController extends Controller
 
         return back()->with('success', 'Recurso eliminado');
     }
+
+    // === Evaluaciones, Reactivos y Duplicación ===
 
     /**
      * Add/Update a quiz for a lesson or module (supports multiple quizzes; updates only when quiz_id is provided).
@@ -768,6 +779,8 @@ class CourseBuilderController extends Controller
         return back()->with('success', 'Examen duplicado correctamente');
     }
 
+    // === Reordenamiento ===
+
     /**
      * Reorder modules.
      */
@@ -811,6 +824,8 @@ class CourseBuilderController extends Controller
 
         return back()->with('success', 'Lecciones reordenadas');
     }
+
+    // === Tareas y Subida por Chunks ===
 
     /**
      * Add/Update homework for a lesson.

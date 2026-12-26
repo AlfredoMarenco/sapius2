@@ -4,6 +4,10 @@ namespace App\Models\Cursos;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de pruebas y simuladores (tabla `pruebas`).
+ * Usado por Electron/flujos heredados; equivalente moderno: App\Models\Quiz.
+ */
 class Prueba extends Model
 {
     protected $casts = [

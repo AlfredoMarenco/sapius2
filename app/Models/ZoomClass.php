@@ -6,6 +6,10 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Clase en vivo de Zoom vinculada a una cohorte, módulo o lección (tabla `zoom_classes`).
+ * Relaciones: scheduledCourse(), course(), module(), lesson(), instructor().
+ */
 class ZoomClass extends Model
 {
     protected $table = 'zoom_classes';

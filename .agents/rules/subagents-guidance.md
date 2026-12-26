@@ -32,6 +32,14 @@
 
 ---
 
+## 📝 Estándar de Documentación Ligera para Agentes
+- Al iniciar trabajo en un dominio nuevo, consultar primero `AGENTS.md` en la raíz del proyecto para ubicar rutas, tablas legacy y servicios sin explorar todo el repositorio.
+- **No comentar línea por línea** lo que el código y el tipado estricto (PHP 8.3 / TypeScript) ya expresan.
+- Al crear archivos nuevos o tocar lógica crítica, incluir o mantener actualizado un docblock compacto (3–6 líneas) con propósito, tabla real o contrato, y comentarios breves únicamente para el **por qué** (reglas de negocio no obvias, compatibilidad legacy o candados de seguridad/antifraude).
+- Actualizar `AGENTS.md` solo cuando se agregue o cambie un módulo, servicio o tabla de dominio principal.
+
+---
+
 ## 🚦 Verificaciones Obligatorias Previas al Cierre de Tarea
 Antes de dar por completada cualquier tarea que modifique código:
 1. `npm run types:check` (o validación de `tsc --noEmit` sobre archivos modificados)

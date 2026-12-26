@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Respuestas guardadas por un alumno en un PDF interactivo (tabla `alumno_pdf_respuestas`).
+ * Relaciones: user(), interactivePdf().
+ */
 class InteractivePdfAnswer extends Model
 {
     protected $table = 'alumno_pdf_respuestas';

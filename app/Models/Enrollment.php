@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 
 use App\Concerns\MapsLegacyAttributes;
 
+/**
+ * Matrícula de un alumno en una cohorte (tabla legacy `inscripciones`, usa MapsLegacyAttributes).
+ * Traduce scheduled_course_id->curso_programado_id, status->aceptado ('si' = activa), enrolled_at->created_at.
+ * Relaciones: user(), scheduledCourse(), exams().
+ */
 #[Fillable(['user_id', 'scheduled_course_id', 'curso_programado_id', 'status', 'aceptado', 'tipo_pago', 'enrolled_at', 'referencia', 'clave'])]
 class Enrollment extends Model
 {

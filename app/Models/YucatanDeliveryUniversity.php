@@ -6,6 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
+/**
+ * Catálogo de universidades de Yucatán habilitadas para entrega presencial local (tabla `yucatan_delivery_universities`).
+ */
 class YucatanDeliveryUniversity extends Model
 {
     protected $table = 'yucatan_delivery_universities';

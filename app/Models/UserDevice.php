@@ -5,6 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Dispositivo autorizado/pendiente/revocado vinculado a un alumno (tabla `user_devices`).
+ * Estados: active, revoked, pending. Relación principal: user().
+ */
 class UserDevice extends Model
 {
     public const STATUS_ACTIVE = 'active';

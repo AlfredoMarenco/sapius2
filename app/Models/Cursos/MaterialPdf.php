@@ -4,6 +4,10 @@ namespace App\Models\Cursos;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de PDFs interactivos (tabla `material_pdfs`).
+ * Usado por Electron/flujos heredados; equivalente moderno: App\Models\InteractivePdf.
+ */
 class MaterialPdf extends Model
 {
     protected $table = 'material_pdfs';

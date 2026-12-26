@@ -27,11 +27,18 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
+/**
+ * Experiencia web de aprendizaje del alumno y streaming protegido de medios/imágenes.
+ * Valida acceso vía EnrollmentAccessService y combina rutas públicas (solo imágenes) con
+ * rutas autenticadas híbridas Web/Electron (`auth.media`).
+ */
 class CourseLearningController extends Controller
 {
     public function __construct(
         protected EnrollmentAccessService $accessService
     ) {}
+
+    // === Vistas de Curso, Lección y Guía ===
 
     /**
      * Display detailed course information with modules and schedule for enrolled students.
@@ -602,6 +609,8 @@ class CourseLearningController extends Controller
         ]);
     }
 
+    // === Tareas, Progreso y Calificaciones ===
+
     /**
      * Autoseguimiento de tareas del alumno para una cohorte.
      */
@@ -1010,6 +1019,8 @@ class CourseLearningController extends Controller
         ]);
     }
 
+    // === Streaming Seguro de Archivos e Imágenes ===
+
     /**
      * Rutas base del sitio de producción en el mismo servidor (solo lectura).
      *
@@ -1318,6 +1329,8 @@ class CourseLearningController extends Controller
             'Cache-Control' => 'private, max-age=86400',
         ]);
     }
+
+    // === Helpers de Resolución Segura de Rutas ===
 
     protected function resolveSafeFile(array $candidatePaths, array $allowedRoots): ?string
     {

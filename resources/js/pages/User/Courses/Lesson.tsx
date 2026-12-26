@@ -1,3 +1,8 @@
+/**
+ * Vista de aprendizaje de lección para alumnos (Web).
+ * Integra protección `useAntiCheat`, marcado de avance, streaming seguro de videos/PDFs,
+ * entrega de tareas, clases Zoom embebidas y acceso a evaluaciones.
+ */
 import AppLayout from '@/layouts/app-layout';
 import { useAntiCheat } from '@/hooks/useAntiCheat';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -81,6 +86,8 @@ interface LessonProps {
     modules: any[];
 }
 
+// === Componente Principal ===
+
 export default function Lesson({
     lesson,
     scheduled,
@@ -121,6 +128,8 @@ export default function Lesson({
                 : null,
         },
     });
+
+    // === Avance, Previsualización Segura y URLs de Media ===
 
     const handleToggleCompletion = async () => {
         setLoadingToggle(true);
@@ -181,6 +190,8 @@ export default function Lesson({
         }
         return `/alumno/medias/stream/${encodeURI(rawPath.replace(/^\/+/, ''))}`;
     };
+
+    // === Renderizado de Contenido, Media y Acciones ===
 
     return (
         <>

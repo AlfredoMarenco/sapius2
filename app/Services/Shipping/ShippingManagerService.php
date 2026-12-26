@@ -20,6 +20,10 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Throwable;
 
+/**
+ * Orquestador de logística de envíos físicos sobre múltiples proveedores (Skydropx, SoloEnvíos).
+ * Resuelve cotizaciones, emisión de guías PDF, tracking, lotes, recolecciones y alertas por correo/notificación.
+ */
 class ShippingManagerService
 {
     public function __construct(
@@ -46,6 +50,8 @@ class ShippingManagerService
             ],
         ];
     }
+
+    // === Cotización, Emisión y Seguimiento Individual ===
 
     /**
      * @return array{rates: array<int, array<string, mixed>>, errors: array<int, array{provider: string, message: string}>}
@@ -284,6 +290,8 @@ class ShippingManagerService
         return $shipment->fresh();
     }
 
+    // === Operaciones en Lote y Recolecciones ===
+
     /**
      * @param  Collection<int, MaterialShipment>  $shipments
      * @return array<int, array<string, mixed>>
@@ -463,6 +471,8 @@ class ShippingManagerService
         return $pickups;
     }
 
+    // === Notificaciones y Correos de Envío ===
+
     public function sendAlertEmailAndNotification(MaterialShipment $shipment, string $alertType, string $summary): void
     {
         $shipment->loadMissing('user');
@@ -509,6 +519,8 @@ class ShippingManagerService
             ]);
         }
     }
+
+    // === Proveedores, Dirección, Paquete y Mapeo de Estados ===
 
     /**
      * @return array<int, ShippingProviderInterface>

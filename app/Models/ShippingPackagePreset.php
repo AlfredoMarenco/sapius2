@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Plantilla de caja/paquete (peso, dimensiones y claves SAT) para cotizar envíos (tabla `shipping_package_presets`).
+ */
 class ShippingPackagePreset extends Model
 {
     protected $table = 'shipping_package_presets';

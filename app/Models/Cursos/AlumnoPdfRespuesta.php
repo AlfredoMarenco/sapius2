@@ -4,6 +4,10 @@ namespace App\Models\Cursos;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de respuestas de alumno en PDF interactivo (tabla `alumno_pdf_respuestas`).
+ * Usado por Electron/flujos heredados; equivalente moderno: App\Models\InteractivePdfAnswer.
+ */
 class AlumnoPdfRespuesta extends Model
 {
     protected $table = 'alumno_pdf_respuestas';

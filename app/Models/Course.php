@@ -8,6 +8,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Curso base o plantilla académica (tabla legacy `cursos`, usa MapsLegacyAttributes).
+ * Traduce title->titulo, description->descripcion, image->imagen, is_active->activo ('si'/'no').
+ * Relaciones: user(), modules(), scheduledCourses(), defaultSetting().
+ */
 #[Fillable(['user_id', 'title', 'slug', 'description', 'image', 'is_active'])]
 class Course extends Model
 {

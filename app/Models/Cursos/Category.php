@@ -4,6 +4,10 @@ namespace App\Models\Cursos;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de categorías de cursos (tabla `categories`).
+ * Usado por flujos heredados; equivalente moderno: App\Models\Category.
+ */
 class Category extends Model
 {
     protected $fillable = ['name','slug'];

@@ -4,6 +4,10 @@ namespace App\Models\Registro;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de desbloqueos temporales de lección por alumno (tabla `lesson_unlocks`).
+ * Usado por Electron/flujos heredados; equivalente moderno: App\Models\LessonUnlock.
+ */
 class LessonUnlock extends Model
 {
     protected $table = 'lesson_unlocks';

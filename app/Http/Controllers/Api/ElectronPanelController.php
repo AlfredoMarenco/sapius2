@@ -39,6 +39,12 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
+/**
+ * API principal del cliente de escritorio Electron (`/api/electron/*`, protegida con `api_token_auth`).
+ * Opera mayormente sobre modelos espejo legacy (`App\Models\Cursos\*`, `Registro\*`, `Evaluacion\*`).
+ * Agrupa: utilidades de ruta/MAC, dashboard/cursos, tareas, exámenes, streaming seguro,
+ * perfil del alumno, notificaciones, opiniones, calendario/calificaciones y PDFs interactivos.
+ */
 class ElectronPanelController extends Controller
 {
     private function accessService(): EnrollmentAccessService
@@ -179,6 +185,8 @@ class ElectronPanelController extends Controller
 
         return true;
     }
+
+    // === Dashboard, Cursos y Lecciones ===
 
     public function dashboard(Request $request)
     {
@@ -489,6 +497,8 @@ class ElectronPanelController extends Controller
         ]);
     }
 
+    // === Seguimiento y Entrega de Tareas ===
+
     public function homeworkTracking(Request $request, $curso_programado_id)
     {
         $this->validateMacAddress($request);
@@ -678,6 +688,8 @@ class ElectronPanelController extends Controller
             'data' => $homework,
         ]);
     }
+
+    // === Motor de Exámenes Electron ===
 
     public function examPrevio(Request $request, $prueba_id, $inscripcion_id)
     {
@@ -1277,6 +1289,8 @@ class ElectronPanelController extends Controller
         return response()->json(['success' => true, 'message' => 'Evento registrado.']);
     }
 
+    // === Entrega Segura de PDFs, Media e Imágenes ===
+
     public function securePdf(Request $request, $leccion_id)
     {
         $this->validateMacAddress($request);
@@ -1457,6 +1471,8 @@ class ElectronPanelController extends Controller
         ]);
     }
 
+    // === Perfil y Documentos del Alumno ===
+
     public function getProfile(Request $request)
     {
         $this->validateMacAddress($request);
@@ -1608,6 +1624,8 @@ class ElectronPanelController extends Controller
         ]);
     }
 
+    // === Notificaciones ===
+
     public function getNotifications(Request $request)
     {
         $this->validateMacAddress($request);
@@ -1676,6 +1694,8 @@ class ElectronPanelController extends Controller
 
         return response()->json(['success' => true, 'message' => 'Todas las notificaciones han sido eliminadas.']);
     }
+
+    // === Opiniones y Reseñas ===
 
     public function checkOpinionPending(Request $request, $curso_programado_id)
     {
@@ -1776,6 +1796,8 @@ class ElectronPanelController extends Controller
             'message' => 'Opinión registrada correctamente.',
         ]);
     }
+
+    // === Calendario, Calificaciones y Progreso ===
 
     public function getCalendar(Request $request, $curso_programado_id)
     {
@@ -2002,6 +2024,8 @@ class ElectronPanelController extends Controller
             ],
         ]);
     }
+
+    // === Materiales PDF Interactivos ===
 
     public function getMaterialPdfDetails(Request $request, $id)
     {

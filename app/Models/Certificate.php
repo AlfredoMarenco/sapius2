@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Certificado/constancia emitida a un alumno por cohorte (tabla `certificates`, incluye `codigo_validacion`).
+ * Relaciones: user(), scheduledCourse().
+ */
 class Certificate extends Model
 {
     use HasFactory;

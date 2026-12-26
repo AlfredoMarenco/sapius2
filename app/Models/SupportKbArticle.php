@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Artículo de base de conocimiento consultado por el bot de soporte alumno (tabla `support_kb_articles`).
+ */
 class SupportKbArticle extends Model
 {
     protected $table = 'support_kb_articles';

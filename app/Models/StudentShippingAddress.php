@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Dirección postal de entrega registrada por un alumno (tabla `student_shipping_addresses`).
+ * Relación principal: user().
+ */
 class StudentShippingAddress extends Model
 {
     protected $table = 'student_shipping_addresses';

@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Opción de respuesta de una pregunta (tabla legacy `respuestas`, usa MapsLegacyAttributes).
+ * Traduce question_id->pregunta_id, text->respuesta, is_correct->correcto, position->posicion, image->imagen, is_active->activo.
+ * Oculta `correcto`/`is_correct` al serializar; relación principal: question().
+ */
 #[Fillable(['question_id', 'text', 'is_correct', 'position', 'image', 'is_active'])]
 #[Hidden(['correcto', 'is_correct'])]
 class Answer extends Model

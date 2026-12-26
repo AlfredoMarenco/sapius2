@@ -4,6 +4,10 @@ namespace App\Models\Evaluacion;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Espejo legacy de intentos de examen (tabla `examenes`).
+ * Usado por Electron/flujos heredados; equivalente moderno: App\Models\Exam.
+ */
 class Examen extends Model
 {
     protected $table = "examenes";

@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Reseña/opinión enviada por un alumno sobre una cohorte (tabla `reviews`, bandera `visible`).
+ * Relaciones: user(), scheduledCourse().
+ */
 class Review extends Model
 {
     protected $table = 'reviews';

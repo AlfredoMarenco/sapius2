@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 
 use App\Concerns\MapsLegacyAttributes;
 
+/**
+ * Evaluación, quiz o simulador de una lección/curso (tabla legacy `pruebas`, usa MapsLegacyAttributes).
+ * Traduce course_id->curso_id, lesson_id->leccion_id, title->titulo, time_limit->tiempo, attempts_allowed->oportunidades, is_active->activo.
+ * Relaciones: course(), lesson(), questions().
+ */
 #[Fillable(['course_id', 'lesson_id', 'title', 'description', 'type', 'time_limit', 'attempts_allowed', 'is_active', 'feedback_scope', 'prevent_backtrack'])]
 class Quiz extends Model
 {

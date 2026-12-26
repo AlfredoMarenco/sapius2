@@ -1,3 +1,8 @@
+/**
+ * Hook antifraude y política de dispositivo para Web y Electron.
+ * Detecta cliente/OS, bloquea atajos de captura/DevTools/copia, monitorea pérdida de foco
+ * y reporta strikes con cooldown al backend (`MAX_STRIKES = 100`).
+ */
 import { router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -27,6 +32,8 @@ interface StrikeKeyMeta {
     modifiers?: string[];
     event_type?: string;
 }
+
+// === Detección de Entorno y Metadatos de Teclas ===
 
 function detectClient(): 'Electron' | 'Web' {
     if (typeof window === 'undefined' || typeof navigator === 'undefined') {
@@ -222,6 +229,8 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
     return Boolean(target.closest('textarea, [contenteditable="true"]'));
 }
+
+// === Hook Principal: useAntiCheat ===
 
 export function useAntiCheat(options: AntiCheatOptions = {}) {
     const {

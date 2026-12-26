@@ -4,6 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Configuración de meses sin intereses (OpenPay) por cohorte (tabla `scheduled_course_msi_configs`).
+ * Relación principal: scheduledCourse().
+ */
 class ScheduledCourseMsiConfig extends Model
 {
     protected $table = 'scheduled_course_msi_configs';

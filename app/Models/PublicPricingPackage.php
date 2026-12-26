@@ -4,6 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * Paquete comercial administrable para landings públicas (tabla `public_pricing_packages`).
+ */
 class PublicPricingPackage extends Model
 {
     protected $table = 'public_pricing_packages';
