@@ -881,10 +881,6 @@ class ExamController extends Controller
         }
 
         $exam->loadMissing('quiz');
-        if ($exam->quiz && $exam->quiz->resolvedFeedbackScope() === Quiz::FEEDBACK_SCOPE_NONE) {
-            return ['available' => false, 'status' => 'disabled', 'time_left' => 0];
-        }
-
         $vigenciaRaw = $exam->quiz?->tiempo_vigencia;
         $vigenciaSeconds = ($vigenciaRaw !== null && trim((string) $vigenciaRaw) !== '')
             ? $this->parseDurationSeconds((string) $vigenciaRaw)

@@ -178,6 +178,7 @@ export default function Catalog({
                             <Gamepad2 className="h-3.5 w-3.5" />
                             Simuladores
                         </Link>
+                        </div>
                     </div>
                 </div>
 

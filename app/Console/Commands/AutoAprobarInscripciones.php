@@ -42,10 +42,7 @@ class AutoAprobarInscripciones extends Command
             ->where('created_at', '<=', $dosHorasAtras)
             ->whereColumn('created_at', 'updated_at') // Solo inscripciones no modificadas por un admin
             ->whereHas('User', function ($query) {
-                $query->where('activo', 'si')
-                    ->where(function ($sub) {
-                        $sub->where('is_blocked', 0)->orWhereNull('is_blocked');
-                    });
+                $query->where('activo', 'si');
             })
             ->whereHas('CursoProgramado', function ($query) {
                 $query->where(function ($sub) {
@@ -64,6 +61,16 @@ class AutoAprobarInscripciones extends Command
 
             if (! $user) {
                 $this->warn("Inscripción ID: {$inscripcion->id} - Usuario no encontrado o inactivo. Omitiendo.");
+
+                continue;
+            }
+
+            $isBlocked = $user->is_blocked === true
+                || $user->is_blocked === 1
+                || $user->is_blocked === '1'
+                || $user->is_blocked === 'si';
+            if ($isBlocked) {
+                $this->warn("Inscripción ID: {$inscripcion->id} - Usuario bloqueado. Omitiendo.");
 
                 continue;
             }

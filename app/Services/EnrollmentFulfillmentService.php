@@ -67,18 +67,6 @@ class EnrollmentFulfillmentService
                 return $enrollment;
             }
 
-            // Do not overwrite an existing pending enrollment that already holds a distinct payment reference.
-            if (
-                $enrollment
-                && $enrollment->aceptado !== 'si'
-                && is_string($enrollment->referencia)
-                && trim($enrollment->referencia) !== ''
-            ) {
-                Log::warning("Intento de sobrescribir referencia pagada en inscripción {$enrollment->id}. Referencia actual: {$enrollment->referencia}, nueva ignorada: {$referencia}");
-
-                return $enrollment;
-            }
-
             // Never downgrade an already accepted enrollment back to 'no'.
             if ($enrollment && $enrollment->aceptado === 'si') {
                 app(MaterialDeliveryProvisionService::class)->provisionForEnrollment($enrollment);

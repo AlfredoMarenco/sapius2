@@ -74,7 +74,9 @@ export default function Register() {
                         <input type="hidden" name="g-recaptcha-response" value={captchaToken} />
 
                         <div className="grid gap-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-tour="register-personal"> className="text-[10px] font-black uppercase tracking-widest text-brand-navy/60 ml-1">Nombre</Label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-tour="register-personal">
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="first_name" className="text-[10px] font-black uppercase tracking-widest text-brand-navy/60 ml-1">Nombre</Label>
                                     <Input
                                         id="first_name"
                                         type="text"
@@ -135,7 +137,9 @@ export default function Register() {
                                 <InputError message={errors.email} />
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-tour="register-password"> className="text-[10px] font-black uppercase tracking-widest text-brand-navy/60 ml-1">Contraseña</Label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" data-tour="register-password">
+                                <div className="grid gap-1.5">
+                                    <Label htmlFor="password" className="text-[10px] font-black uppercase tracking-widest text-brand-navy/60 ml-1">Contraseña</Label>
                                     <PasswordInput
                                         id="password"
                                         required
