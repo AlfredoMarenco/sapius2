@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Mail\AccountUnlockedEmail;
 use App\Mail\RegistroEmail;
 use App\Models\Enrollment;
+use App\Models\Role;
 use App\Models\SatInvoice;
 use App\Models\User;
 use App\Models\UserFiscalProfile;
 use App\Models\UserStrikeHistory;
 use App\Models\YucatanDeliveryUniversity;
+use App\Services\DeviceLicenseService;
 use App\Services\Invoicing\BillablePurchasesService;
 use App\Services\MaterialDeliveryProvisionService;
 use App\Services\UserPermanentDeletionService;
@@ -498,7 +500,7 @@ class UserController extends Controller
     public function clearMac($id)
     {
         $user = User::findOrFail($id);
-        $service = app(\App\Services\DeviceLicenseService::class);
+        $service = app(DeviceLicenseService::class);
         if (! $service->hasTables() && ! Schema::hasColumn('users', 'mac_address')) {
             return redirect()->back()->with('error', 'La base de datos actual no cuenta con las columnas de control MAC.');
         }
@@ -511,7 +513,7 @@ class UserController extends Controller
     public function approveMac($id)
     {
         $user = User::findOrFail($id);
-        $service = app(\App\Services\DeviceLicenseService::class);
+        $service = app(DeviceLicenseService::class);
         if (! $service->hasTables() && (! Schema::hasColumn('users', 'mac_address') || ! Schema::hasColumn('users', 'pending_mac_address'))) {
             return redirect()->back()->with('error', 'La base de datos actual no cuenta con las columnas de control MAC.');
         }
@@ -526,7 +528,7 @@ class UserController extends Controller
     public function rejectMac($id)
     {
         $user = User::findOrFail($id);
-        $service = app(\App\Services\DeviceLicenseService::class);
+        $service = app(DeviceLicenseService::class);
         if (! $service->hasTables() && ! Schema::hasColumn('users', 'pending_mac_address')) {
             return redirect()->back()->with('error', 'La base de datos actual no cuenta con las columnas de control MAC.');
         }
@@ -544,7 +546,7 @@ class UserController extends Controller
         ]);
 
         $user = User::findOrFail($id);
-        app(\App\Services\DeviceLicenseService::class)->grantExtraSlot(
+        app(DeviceLicenseService::class)->grantExtraSlot(
             $user,
             $validated['platform'],
             (int) ($validated['slots'] ?? 1)
@@ -556,7 +558,7 @@ class UserController extends Controller
     public function revokeDevice(Request $request, $id, $deviceId)
     {
         $user = User::findOrFail($id);
-        $revoked = app(\App\Services\DeviceLicenseService::class)->revokeDeviceByAdmin(
+        $revoked = app(DeviceLicenseService::class)->revokeDeviceByAdmin(
             $user,
             (int) $deviceId,
             $request->input('reason', 'admin_revoked')
@@ -572,7 +574,7 @@ class UserController extends Controller
     public function toggleDemoUnlimited(Request $request, $id)
     {
         $user = User::findOrFail($id);
-        $service = app(\App\Services\DeviceLicenseService::class);
+        $service = app(DeviceLicenseService::class);
         $enabled = $request->has('enabled')
             ? $request->boolean('enabled')
             : ! $service->isDemoUnlimited($user);
