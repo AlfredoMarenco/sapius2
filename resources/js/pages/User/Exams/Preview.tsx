@@ -206,7 +206,9 @@ export default function Preview({
                                       ? 'ENARM'
                                       : 'EGEL';
                                 const scoreValue = Number(latestExam.score ?? latestExam.score_total ?? 0);
-                                const isPassing = normalizedType === 'ENARM' ? accuracyPercent >= 60 : scoreValue >= 1000;
+                                const passingPercent = Number((quiz as { passing_score?: number | null }).passing_score ?? (normalizedType === 'ENARM' ? 60 : 50));
+                                const targetCenevalScore = Math.round(700 + (passingPercent / 100) * 600);
+                                const isPassing = normalizedType === 'ENARM' ? accuracyPercent >= passingPercent : scoreValue >= targetCenevalScore;
                                 const criteriaTable = examCriteria[normalizedType] || examCriteria['EGEL'];
 
                                 return (
@@ -238,7 +240,7 @@ export default function Preview({
                                                         </div>
                                                         {normalizedType !== 'ENARM' && (
                                                             <p className="text-[11px] text-gray-500 mt-1">
-                                                                Escala CENEVAL (satisfactorio &ge; 1000)
+                                                                Escala CENEVAL (meta aprobatoria &ge; {targetCenevalScore} pts)
                                                             </p>
                                                         )}
                                                     </div>

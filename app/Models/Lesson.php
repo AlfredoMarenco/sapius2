@@ -2,18 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-
 use App\Concerns\MapsLegacyAttributes;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Lección hija dentro de un módulo (tabla compartida `lecciones` con global scope `leccion_id > 0`).
  * Usa MapsLegacyAttributes: course_id->curso_id, module_id->leccion_id, title->titulo, position->posicion, is_active->activo.
  * Relaciones: course(), module(), media(), quizzes(), homeworks(), interactivePdfs().
  */
-#[Fillable(['course_id', 'module_id', 'title', 'slug', 'image', 'content', 'summary', 'position', 'is_active'])]
+#[Fillable(['course_id', 'module_id', 'title', 'slug', 'image', 'content', 'summary', 'position', 'is_active', 'homework_title', 'homework_points'])]
 class Lesson extends Model
 {
     use MapsLegacyAttributes;
@@ -40,7 +39,7 @@ class Lesson extends Model
         });
 
         static::creating(function ($lesson) {
-            if (empty($lesson->curso_id) && !empty($lesson->leccion_id)) {
+            if (empty($lesson->curso_id) && ! empty($lesson->leccion_id)) {
                 $module = Module::withoutGlobalScopes()->find($lesson->leccion_id);
                 if ($module) {
                     $lesson->curso_id = $module->curso_id;
@@ -56,6 +55,7 @@ class Lesson extends Model
     {
         return [
             'is_active' => 'boolean',
+            'homework_points' => 'integer',
         ];
     }
 

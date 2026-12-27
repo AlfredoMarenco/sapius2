@@ -55,7 +55,7 @@ import {
     ExternalLink,
 } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import RichTextEditor from '@/components/editor/RichTextEditor';
 import MathHtml from '@/components/MathHtml';
 import {
@@ -155,8 +155,11 @@ interface Media {
 interface Lesson {
     id: number;
     title: string;
+    image?: string | null;
     content: string | null;
     summary?: string | null;
+    homework_title?: string | null;
+    homework_points?: number | null;
     is_active: boolean;
     is_scheduled: boolean;
     available_at: string | null;
@@ -244,13 +247,13 @@ function SortableBuilderLessonItem({
     lesson,
     isSelected,
     onSelect,
-    onSchedule,
+    onEdit,
     onDelete,
 }: {
     lesson: Lesson;
     isSelected: boolean;
     onSelect: () => void;
-    onSchedule: () => void;
+    onEdit: () => void;
     onDelete: () => void;
 }) {
     const {
@@ -303,12 +306,20 @@ function SortableBuilderLessonItem({
                 >
                     <GripVertical className="h-3.5 w-3.5 shrink-0" />
                 </button>
-                <BookOpen
-                    className={cn(
-                        'h-4 w-4 shrink-0',
-                        isSelected ? 'text-white' : 'text-brand-navy/30',
-                    )}
-                />
+                {lesson.image ? (
+                    <img
+                        src={resolveModuleImageUrl(lesson.image) || ''}
+                        alt={lesson.title}
+                        className="h-6 w-6 shrink-0 rounded-md object-cover"
+                    />
+                ) : (
+                    <BookOpen
+                        className={cn(
+                            'h-4 w-4 shrink-0',
+                            isSelected ? 'text-white' : 'text-brand-navy/30',
+                        )}
+                    />
+                )}
                 <span className="min-w-0 flex-1 break-words whitespace-normal text-[11px] leading-snug font-bold tracking-wide uppercase">
                     {lesson.title}
                 </span>
@@ -317,18 +328,19 @@ function SortableBuilderLessonItem({
                 <Button
                     variant="ghost"
                     size="icon"
+                    title="Editar lección y portada"
                     className={cn(
                         'h-7 w-7 rounded-lg',
-                        lesson.is_scheduled
-                            ? 'bg-brand-blue/10 text-brand-blue'
-                            : 'text-gray-400 hover:bg-brand-blue/10 hover:text-brand-blue',
+                        isSelected
+                            ? 'text-white hover:bg-white/20'
+                            : 'text-brand-blue hover:bg-brand-blue/10',
                     )}
                     onClick={(e) => {
                         e.stopPropagation();
-                        onSchedule();
+                        onEdit();
                     }}
                 >
-                    <Clock className="h-3 w-3" />
+                    <Pencil className="h-3 w-3" />
                 </Button>
                 <Button
                     variant="ghost"
@@ -449,16 +461,13 @@ const Toast = ({
 };
 
 const QUIZ_TYPES = [
-    'EXANI I',
-    'EXANI II',
     'EGEL',
+    'EXANI',
     'ENARM',
-    'ENQ',
-    'PRÁCTICA',
-    'EXAMEN',
 ];
 
-const CHUNK_SIZE = 2 * 1024 * 1024; // 2MB
+const CHUNK_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_PDF_BYTES = 150 * 1024 * 1024; // 150MB
 
 // === Componente Principal: Builder ===
 
@@ -476,6 +485,7 @@ export default function Builder({ course, routePrefix }: Props) {
 
     const [isModuleModalOpen, setIsModuleModalOpen] = useState(false);
     const [isEditModuleModalOpen, setIsEditModuleModalOpen] = useState(false);
+    const [isEditLessonModalOpen, setIsEditLessonModalOpen] = useState(false);
     const [isLessonModalOpen, setIsLessonModalOpen] = useState(false);
     const [isQuestionModalOpen, setIsQuestionModalOpen] = useState(false);
     const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -484,6 +494,7 @@ export default function Builder({ course, routePrefix }: Props) {
     const [previewVideoUrl, setPreviewVideoUrl] = useState<string | null>(null);
     const [activeModuleId, setActiveModuleId] = useState<number | null>(null);
     const [editingModule, setEditingModule] = useState<Module | null>(null);
+    const [editingLesson, setEditingLesson] = useState<Lesson | null>(null);
     const [isEditingLessonTitle, setIsEditingLessonTitle] = useState(false);
     const [toast, setToast] = useState<{
         message: string;
@@ -493,6 +504,9 @@ export default function Builder({ course, routePrefix }: Props) {
     // Chunk upload state
     const [chunkUploading, setChunkUploading] = useState(false);
     const [chunkProgress, setChunkProgress] = useState(0);
+    const [chunkStatusText, setChunkStatusText] = useState('');
+    const [chunkFileInfo, setChunkFileInfo] = useState<{ name: string; sizeMb: string } | null>(null);
+    const chunkAbortRef = useRef<AbortController | null>(null);
     const [mediaFile, setMediaFile] = useState<File | null>(null);
     const [mediaImagePreview, setMediaImagePreview] = useState<string | null>(null);
     const [videoSourceMode, setVideoSourceMode] = useState<'file' | 'url'>('file');
@@ -584,11 +598,28 @@ export default function Builder({ course, routePrefix }: Props) {
         processing: false,
     });
 
+    const [editLessonState, setEditLessonState] = useState<{
+        title: string;
+        is_active: boolean;
+        imageFile: File | null;
+        imagePreview: string | null;
+        removeImage: boolean;
+        processing: boolean;
+    }>({
+        title: '',
+        is_active: true,
+        imageFile: null,
+        imagePreview: null,
+        removeImage: false,
+        processing: false,
+    });
+
     const lessonForm = useForm({ title: '' });
+    const [deletingInFlight, setDeletingInFlight] = useState(false);
 
     // Deletion states
     const [confirmDelete, setConfirmDelete] = useState<{
-        type: 'module' | 'lesson' | 'media' | 'question';
+        type: 'module' | 'lesson' | 'media' | 'question' | 'quiz' | 'clear_questions';
         id: number;
         title?: string;
         hasChildren?: boolean;
@@ -654,19 +685,20 @@ export default function Builder({ course, routePrefix }: Props) {
         quiz_id: null as number | null,
         title: 'Evaluación de Lección',
         description: '',
-        type: 'PRÁCTICA',
+        type: 'EGEL',
         time_limit: 30,
         attempts_allowed: 1,
-        passing_score: 70,
-        tiempo_caducidad: '',
-        tiempo_vigencia: '',
+        passing_score: 50,
+        tiempo_caducidad: '3',
+        tiempo_vigencia: '10',
         feedback_scope: 'incorrect_only' as string,
         prevent_backtrack: false as boolean,
     });
 
     const homeworkForm = useForm({
-        title: 'Tarea de Refuerzo',
+        title: '',
         description: '',
+        has_points: false,
         points: 100,
     });
 
@@ -694,22 +726,29 @@ export default function Builder({ course, routePrefix }: Props) {
             quiz_id: qz?.id ?? null,
             title: qz?.title ?? 'Evaluación de Lección',
             description: qz?.description ?? qz?.descripcion ?? '',
-            type: qz?.type ?? 'PRÁCTICA',
+            type: qz?.type ?? 'EGEL',
             time_limit: timeLimitToMinutes(qz?.time_limit),
             attempts_allowed: Number(qz?.attempts_allowed ?? 1),
-            passing_score: Number(qz?.passing_score ?? 70),
-            tiempo_caducidad: qz?.tiempo_caducidad ? String(qz.tiempo_caducidad) : '',
-            tiempo_vigencia: qz?.tiempo_vigencia ? String(qz.tiempo_vigencia) : '',
+            passing_score: Number(qz?.passing_score ?? 50),
+            tiempo_caducidad:
+                qz?.tiempo_caducidad !== undefined && qz?.tiempo_caducidad !== null
+                    ? String(qz.tiempo_caducidad)
+                    : '3',
+            tiempo_vigencia: qz?.tiempo_vigencia
+                ? String(timeLimitToMinutes(qz.tiempo_vigencia))
+                : '10',
             feedback_scope: qz?.feedback_scope || 'incorrect_only',
             prevent_backtrack: Boolean(qz?.prevent_backtrack ?? false),
         });
 
         const hw =
             lesson.homeworkAssignments?.[0] || lesson.homework_assignments?.[0];
+        const resolvedPoints = Number(lesson.homework_points ?? hw?.points ?? 0);
         homeworkForm.setData({
-            title: hw?.title ?? 'Tarea de Refuerzo',
+            title: lesson.homework_title || hw?.title || `Tarea: "${lesson.title}"`,
             description: lesson.summary || hw?.description || '',
-            points: hw?.points ?? 100,
+            has_points: resolvedPoints > 0,
+            points: resolvedPoints > 0 ? resolvedPoints : 100,
         });
     };
 
@@ -724,12 +763,17 @@ export default function Builder({ course, routePrefix }: Props) {
             quiz_id: qz?.id ?? null,
             title: qz?.title ?? 'Evaluación de Módulo',
             description: qz?.description ?? qz?.descripcion ?? '',
-            type: qz?.type ?? 'PRÁCTICA',
+            type: qz?.type ?? 'EGEL',
             time_limit: timeLimitToMinutes(qz?.time_limit),
             attempts_allowed: Number(qz?.attempts_allowed ?? 1),
-            passing_score: Number(qz?.passing_score ?? 70),
-            tiempo_caducidad: qz?.tiempo_caducidad ? String(qz.tiempo_caducidad) : '',
-            tiempo_vigencia: qz?.tiempo_vigencia ? String(qz.tiempo_vigencia) : '',
+            passing_score: Number(qz?.passing_score ?? 50),
+            tiempo_caducidad:
+                qz?.tiempo_caducidad !== undefined && qz?.tiempo_caducidad !== null
+                    ? String(qz.tiempo_caducidad)
+                    : '3',
+            tiempo_vigencia: qz?.tiempo_vigencia
+                ? String(timeLimitToMinutes(qz.tiempo_vigencia))
+                : '10',
             feedback_scope: qz?.feedback_scope || 'incorrect_only',
             prevent_backtrack: Boolean(qz?.prevent_backtrack ?? false),
         });
@@ -983,6 +1027,51 @@ return;
 
     // === Subida por Chunks y Multimedia ===
 
+    const handleEditLesson = (lesson: Lesson) => {
+        setEditingLesson(lesson);
+        setEditLessonState({
+            title: lesson.title,
+            is_active: Boolean(lesson.is_active ?? true),
+            imageFile: null,
+            imagePreview: resolveModuleImageUrl(lesson.image),
+            removeImage: false,
+            processing: false,
+        });
+        setIsEditLessonModalOpen(true);
+    };
+
+    const handleUpdateLesson = (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (!editingLesson) {
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('_method', 'PATCH');
+        formData.append('title', editLessonState.title);
+        formData.append('is_active', editLessonState.is_active ? '1' : '0');
+        formData.append('remove_image', editLessonState.removeImage ? '1' : '0');
+
+        if (editLessonState.imageFile) {
+            formData.append('image', editLessonState.imageFile);
+        }
+
+        setEditLessonState((prev) => ({ ...prev, processing: true }));
+
+        router.post(`${prefix}/lessons/${editingLesson.id}`, formData, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                setIsEditLessonModalOpen(false);
+                setEditingLesson(null);
+            },
+            onFinish: () => {
+                setEditLessonState((prev) => ({ ...prev, processing: false }));
+            },
+        });
+    };
+
     const handleChunkVideoUpload = async (file: File) => {
         if (!file.name.toLowerCase().endsWith('.mp4')) {
             setToast({
@@ -993,43 +1082,93 @@ return;
             return;
         }
 
+        const abortController = new AbortController();
+        chunkAbortRef.current = abortController;
         setChunkUploading(true);
         setChunkProgress(0);
+        setChunkFileInfo({
+            name: file.name,
+            sizeMb: (file.size / (1024 * 1024)).toFixed(1),
+        });
 
         const totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
         const identifier = `vid_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 
         try {
             for (let index = 0; index < totalChunks; index++) {
-                const start = index * CHUNK_SIZE;
-                const end = Math.min(file.size, start + CHUNK_SIZE);
-                const chunk = file.slice(start, end);
-
-                const formData = new FormData();
-                formData.append('file', chunk, file.name);
-                formData.append('index', String(index));
-                formData.append('total_chunks', String(totalChunks));
-                formData.append('identifier', identifier);
-                formData.append('filename', file.name);
-                formData.append('course_id', String(course.id));
-                if (activeNode?.id) {
-                    formData.append('lesson_id', String(activeNode.id));
+                if (abortController.signal.aborted) {
+                    return;
                 }
 
-                const response = await axios.post(`${prefix}/media/upload-chunk`, formData, {
-                    headers: { 'Content-Type': 'multipart/form-data' },
-                });
+                setChunkStatusText(`Preparando fragmento ${index + 1} de ${totalChunks}...`);
+                const start = index * CHUNK_SIZE;
+                const end = Math.min(file.size, start + CHUNK_SIZE);
+                const rawChunk = file.slice(start, end);
+                const buffer = await rawChunk.arrayBuffer();
+                const memoryBlob = new Blob([buffer], { type: 'video/mp4' });
+
+                let completedResponse: { completed?: boolean; filename?: string } | null = null;
+                let lastErr: unknown = null;
+
+                for (let attempt = 0; attempt < 4; attempt++) {
+                    if (abortController.signal.aborted) {
+                        return;
+                    }
+
+                    setChunkStatusText(
+                        attempt === 0
+                            ? `Subiendo fragmento ${index + 1} de ${totalChunks}...`
+                            : `Reintentando fragmento ${index + 1} de ${totalChunks} (intento ${attempt + 1}/4)...`,
+                    );
+
+                    const formData = new FormData();
+                    formData.append('file', memoryBlob, file.name);
+                    formData.append('index', String(index));
+                    formData.append('total_chunks', String(totalChunks));
+                    formData.append('identifier', identifier);
+                    formData.append('filename', file.name);
+                    formData.append('course_id', String(course.id));
+                    if (activeNode?.id) {
+                        formData.append('lesson_id', String(activeNode.id));
+                    }
+
+                    try {
+                        const response = await axios.post(`${prefix}/media/upload-chunk`, formData, {
+                            headers: { 'Content-Type': 'multipart/form-data' },
+                            timeout: 90000,
+                            signal: abortController.signal,
+                        });
+                        completedResponse = response.data;
+                        lastErr = null;
+                        break;
+                    } catch (err: unknown) {
+                        lastErr = err;
+                        if (abortController.signal.aborted) {
+                            return;
+                        }
+                        const status = (err as { response?: { status?: number } })?.response?.status;
+                        if (status && status >= 400 && status < 500 && status !== 408 && status !== 429) {
+                            throw err;
+                        }
+                        await new Promise((resolve) => setTimeout(resolve, 1500 * Math.pow(2, attempt)));
+                    }
+                }
+
+                if (lastErr) {
+                    throw lastErr;
+                }
 
                 const pct = Math.round(((index + 1) / totalChunks) * 100);
                 setChunkProgress(pct);
 
-                if (response.data?.completed && response.data?.filename) {
+                if (completedResponse?.completed && completedResponse?.filename) {
                     mediaForm.setData((prev) => ({
                         ...prev,
                         file_type: 'video',
-                        file_path: response.data.filename,
+                        file_path: completedResponse!.filename!,
                         title: prev.title || file.name.replace(/\.mp4$/i, ''),
                     }));
+                    setChunkStatusText(`Listo: ${completedResponse.filename}`);
                     setToast({
                         message: 'Video MP4 subido correctamente por fragmentos.',
                         type: 'success',
@@ -1037,21 +1176,44 @@ return;
                 }
             }
         } catch (err: unknown) {
-            const axiosErr = err as { response?: { data?: { error?: string } } };
+            if (abortController.signal.aborted) {
+                setChunkStatusText('Carga cancelada.');
+                return;
+            }
+            const axiosErr = err as {
+                response?: { data?: { error?: string; message?: string; errors?: Record<string, string[]> } };
+            };
+            const firstValidation = axiosErr?.response?.data?.errors
+                ? Object.values(axiosErr.response.data.errors).flat()[0]
+                : null;
             setToast({
                 message:
+                    firstValidation ||
                     axiosErr?.response?.data?.error ||
-                    'Error al subir el video por fragmentos.',
+                    axiosErr?.response?.data?.message ||
+                    'Error al subir el video por fragmentos. Intenta de nuevo.',
                 type: 'error',
             });
+            setChunkStatusText('Error al subir el video.');
         } finally {
             setChunkUploading(false);
+            chunkAbortRef.current = null;
         }
     };
 
-    const resetMediaModalState = () => {
-        mediaForm.reset();
+    const handleCancelChunkUpload = () => {
+        if (chunkAbortRef.current) {
+            chunkAbortRef.current.abort();
+        }
+        setChunkUploading(false);
         setChunkProgress(0);
+        setChunkStatusText('');
+        setChunkFileInfo(null);
+    };
+
+    const resetMediaModalState = () => {
+        handleCancelChunkUpload();
+        mediaForm.reset();
         setMediaFile(null);
         setMediaImagePreview(null);
         setVideoSourceMode('file');
@@ -1369,8 +1531,46 @@ return;
         });
     };
 
-    const handleDeleteQuestion = (id: number) => {
-        router.delete(`${prefix}/questions/${id}`, { preserveScroll: true });
+    const handleDeleteQuestion = (question: Question) => {
+        setConfirmDelete({
+            type: 'question',
+            id: question.id,
+            title: `Pregunta #${question.id}`,
+            hasChildren: false,
+        });
+    };
+
+    const handleExecuteConfirmDelete = () => {
+        if (!confirmDelete || deletingInFlight) {
+            return;
+        }
+
+        setDeletingInFlight(true);
+        const target = confirmDelete;
+        const urlMap: Record<typeof target.type, string> = {
+            module: `${prefix}/modules/${target.id}`,
+            lesson: `${prefix}/lessons/${target.id}`,
+            media: `${prefix}/media/${target.id}`,
+            question: `${prefix}/questions/${target.id}`,
+            quiz: `${prefix}/quizzes/${target.id}`,
+            clear_questions: `${prefix}/quizzes/${target.id}/questions`,
+        };
+
+        router.delete(urlMap[target.type], {
+            preserveScroll: true,
+            onSuccess: () => {
+                setConfirmDelete(null);
+                if (target.type === 'lesson') {
+                    setSelectedItem({ type: 'course', id: course.id });
+                }
+            },
+            onError: (err: Record<string, string>) => {
+                if (err.error) {
+                    setToast({ message: err.error, type: 'error' });
+                }
+            },
+            onFinish: () => setDeletingInFlight(false),
+        });
     };
 
     // === Tareas y Programación de Contenido ===
@@ -1379,9 +1579,13 @@ return;
         e.preventDefault();
 
         if (!activeLesson) {
-return;
-}
+            return;
+        }
 
+        homeworkForm.transform((data) => ({
+            ...data,
+            points: data.has_points ? data.points : 0,
+        }));
         homeworkForm.post(`${prefix}/lessons/${activeLesson.id}/homework`, {
             preserveScroll: true,
         });
@@ -1772,22 +1976,6 @@ return;
                                                                     <Button
                                                                         variant="ghost"
                                                                         size="icon"
-                                                                        className={cn(
-                                                                            'h-7 w-7',
-                                                                            module.is_scheduled
-                                                                                ? 'bg-brand-blue/10 text-brand-blue'
-                                                                                : 'text-gray-400 hover:bg-brand-blue/10 hover:text-brand-blue',
-                                                                        )}
-                                                                        onClick={(e) => {
-                                                                            e.stopPropagation();
-                                                                            handleOpenScheduling('Modulo', module);
-                                                                        }}
-                                                                    >
-                                                                        <Clock className="h-3.5 w-3.5" />
-                                                                    </Button>
-                                                                    <Button
-                                                                        variant="ghost"
-                                                                        size="icon"
                                                                         className="h-7 w-7 text-brand-blue hover:bg-brand-blue/10"
                                                                         onClick={(e) => {
                                                                             e.stopPropagation();
@@ -1873,9 +2061,8 @@ return;
                                                                                                 lesson,
                                                                                             )
                                                                                         }
-                                                                                        onSchedule={() =>
-                                                                                            handleOpenScheduling(
-                                                                                                'Lección',
+                                                                                        onEdit={() =>
+                                                                                            handleEditLesson(
                                                                                                 lesson,
                                                                                             )
                                                                                         }
@@ -2008,6 +2195,18 @@ return;
                                             >
                                                 <Pencil className="mr-2 h-4 w-4" />
                                                 Editar Módulo
+                                            </Button>
+                                        )}
+                                        {!isModuleSelected && activeLesson && (
+                                            <Button
+                                                variant="outline"
+                                                onClick={() =>
+                                                    handleEditLesson(activeLesson)
+                                                }
+                                                className="h-12 rounded-2xl border-brand-navy/20 px-5 text-[10px] font-black tracking-widest text-brand-navy uppercase hover:bg-gray-50"
+                                            >
+                                                <Pencil className="mr-2 h-4 w-4" />
+                                                Editar Lección
                                             </Button>
                                         )}
                                         <Button
@@ -2324,31 +2523,34 @@ return;
                                                         Configuración
                                                     </CardTitle>
                                                     <div className="flex items-center gap-2">
-                                                        {activeQuiz && (
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className={cn(
-                                                                    'h-8 w-8',
-                                                                    activeQuiz.is_scheduled
-                                                                        ? 'bg-orange-100 text-orange-600'
-                                                                        : 'text-orange-400 hover:bg-orange-100',
-                                                                )}
-                                                                onClick={() =>
-                                                                    handleOpenScheduling(
-                                                                        'Examen',
-                                                                        activeQuiz,
-                                                                    )
-                                                                }
-                                                            >
-                                                                <Clock className="h-4 w-4" />
-                                                            </Button>
+                                                        {activeQuiz ? (
+                                                            <>
+                                                                <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[9px] font-black uppercase">
+                                                                    Activo
+                                                                </Badge>
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    title="Eliminar examen"
+                                                                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                                                                    onClick={() =>
+                                                                        setConfirmDelete({
+                                                                            type: 'quiz',
+                                                                            id: activeQuiz.id,
+                                                                            title: activeQuiz.title || 'Evaluación',
+                                                                            hasChildren: false,
+                                                                        })
+                                                                    }
+                                                                >
+                                                                    <Trash2 className="h-4 w-4" />
+                                                                </Button>
+                                                            </>
+                                                        ) : (
+                                                            <Badge variant="outline" className="text-[9px] font-bold text-orange-600 border-orange-200">
+                                                                Sin guardar
+                                                            </Badge>
                                                         )}
-                                                        <Switch
-                                                            checked={
-                                                                (activeNode.quizzes?.length ?? 0) > 0
-                                                            }
-                                                        />
                                                     </div>
                                                 </CardHeader>
                                                 <CardContent className="space-y-4 p-6">
@@ -2475,15 +2677,28 @@ return;
                                                             }
                                                             className="h-11 rounded-xl border-orange-100 font-bold"
                                                         />
+                                                        {quizForm.data.type !== 'ENARM' && (
+                                                            <span className="text-[10px] text-muted-foreground">
+                                                                Meta equivalente:{' '}
+                                                                {Math.round(
+                                                                    700 +
+                                                                        (Number(quizForm.data.passing_score || 0) /
+                                                                            100) *
+                                                                            600,
+                                                                )}{' '}
+                                                                pts en escala CENEVAL (700–1300)
+                                                            </span>
+                                                        )}
                                                     </div>
 
                                                     <div className="grid grid-cols-2 gap-3">
                                                         <div className="grid gap-1.5">
                                                             <Label className="text-[10px] font-black tracking-widest text-orange-800/60 uppercase">
-                                                                Tiempo Caducidad
+                                                                Caducidad Retro (días)
                                                             </Label>
                                                             <Input
-                                                                type="text"
+                                                                type="number"
+                                                                min={0}
                                                                 value={
                                                                     quizForm.data
                                                                         .tiempo_caducidad
@@ -2494,17 +2709,18 @@ return;
                                                                         e.target.value,
                                                                     )
                                                                 }
-                                                                placeholder="00:00:00"
+                                                                placeholder="3"
                                                                 className="h-11 rounded-xl border-orange-100 font-bold"
                                                             />
                                                         </div>
 
                                                         <div className="grid gap-1.5">
                                                             <Label className="text-[10px] font-black tracking-widest text-orange-800/60 uppercase">
-                                                                Vigencia Retro
+                                                                Vigencia Retro (min)
                                                             </Label>
                                                             <Input
-                                                                type="text"
+                                                                type="number"
+                                                                min={1}
                                                                 value={
                                                                     quizForm.data
                                                                         .tiempo_vigencia
@@ -2515,9 +2731,18 @@ return;
                                                                         e.target.value,
                                                                     )
                                                                 }
-                                                                placeholder="00:30:00"
+                                                                placeholder="10"
                                                                 className="h-11 rounded-xl border-orange-100 font-bold"
                                                             />
+                                                            <span className="text-[10px] text-muted-foreground">
+                                                                {minutesToTimeString(
+                                                                    Number(
+                                                                        quizForm.data
+                                                                            .tiempo_vigencia ||
+                                                                            0,
+                                                                    ),
+                                                                )}
+                                                            </span>
                                                         </div>
                                                     </div>
 
@@ -2610,6 +2835,25 @@ return;
                                                         </p>
                                                     </div>
                                                     <div className="flex flex-wrap gap-2">
+                                                        {activeQuiz && (activeQuiz.questions?.length ?? 0) > 0 && (
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={() =>
+                                                                    setConfirmDelete({
+                                                                        type: 'clear_questions',
+                                                                        id: activeQuiz.id,
+                                                                        title: `todas las ${activeQuiz.questions.length} preguntas de "${activeQuiz.title}"`,
+                                                                        hasChildren: false,
+                                                                    })
+                                                                }
+                                                                className="h-11 rounded-2xl border-destructive/40 px-4 text-[10px] font-black tracking-widest text-destructive uppercase hover:bg-destructive hover:text-white"
+                                                            >
+                                                                <Trash2 className="mr-2 h-3.5 w-3.5" />
+                                                                Vaciar
+                                                            </Button>
+                                                        )}
                                                         {activeQuiz && (
                                                             <Button
                                                                 asChild
@@ -2737,9 +2981,10 @@ return;
                                                                         <Button
                                                                             variant="ghost"
                                                                             size="icon"
+                                                                            disabled={deletingInFlight}
                                                                             onClick={() =>
                                                                                 handleDeleteQuestion(
-                                                                                    q.id,
+                                                                                    q,
                                                                                 )
                                                                             }
                                                                             className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/5"
@@ -2836,27 +3081,79 @@ return;
                                                                     e.target.value,
                                                                 )
                                                             }
+                                                            placeholder={`Tarea: "${activeLesson?.title || ''}"`}
                                                             className="h-12 rounded-xl border-2 font-bold"
                                                         />
+                                                        <div className="flex flex-wrap gap-2 pt-1">
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="h-7 rounded-lg text-[10px] font-bold"
+                                                                onClick={() =>
+                                                                    homeworkForm.setData(
+                                                                        'title',
+                                                                        `Tarea: "${activeLesson?.title || ''}"`,
+                                                                    )
+                                                                }
+                                                            >
+                                                                Usar nombre del tema
+                                                            </Button>
+                                                            <Button
+                                                                type="button"
+                                                                variant="outline"
+                                                                size="sm"
+                                                                className="h-7 rounded-lg text-[10px] font-bold"
+                                                                onClick={() =>
+                                                                    homeworkForm.setData(
+                                                                        'title',
+                                                                        'Tarea de refuerzo',
+                                                                    )
+                                                                }
+                                                            >
+                                                                Tarea de refuerzo
+                                                            </Button>
+                                                        </div>
                                                     </div>
                                                     <div className="grid gap-2">
-                                                        <Label className="text-[10px] font-black tracking-widest text-brand-navy uppercase">
-                                                            Puntos Totales
-                                                        </Label>
-                                                        <Input
-                                                            type="number"
-                                                            value={homeworkForm.data.points}
-                                                            onChange={(e) =>
-                                                                homeworkForm.setData(
-                                                                    'points',
-                                                                    parseInt(
-                                                                        e.target.value || '0',
-                                                                        10,
-                                                                    ),
-                                                                )
-                                                            }
-                                                            className="h-12 rounded-xl border-2 font-bold"
-                                                        />
+                                                        <div className="flex items-center justify-between rounded-xl border-2 border-brand-navy/10 bg-gray-50/70 px-4 py-2.5">
+                                                            <div>
+                                                                <Label className="text-[10px] font-black tracking-widest text-brand-navy uppercase">
+                                                                    Evaluar con puntaje
+                                                                </Label>
+                                                                <p className="text-[11px] text-muted-foreground">
+                                                                    {homeworkForm.data.has_points
+                                                                        ? 'Se mostrará el puntaje máximo en la tarea.'
+                                                                        : 'Solo control de entrega (Sin calificación).'}
+                                                                </p>
+                                                            </div>
+                                                            <Switch
+                                                                checked={Boolean(homeworkForm.data.has_points)}
+                                                                onCheckedChange={(checked) =>
+                                                                    homeworkForm.setData(
+                                                                        'has_points',
+                                                                        Boolean(checked),
+                                                                    )
+                                                                }
+                                                            />
+                                                        </div>
+                                                        {homeworkForm.data.has_points && (
+                                                            <Input
+                                                                type="number"
+                                                                min={1}
+                                                                value={homeworkForm.data.points}
+                                                                onChange={(e) =>
+                                                                    homeworkForm.setData(
+                                                                        'points',
+                                                                        parseInt(
+                                                                            e.target.value || '0',
+                                                                            10,
+                                                                        ),
+                                                                    )
+                                                                }
+                                                                className="h-12 rounded-xl border-2 font-bold"
+                                                            />
+                                                        )}
                                                     </div>
                                                 </div>
                                                 <div className="grid gap-2">
@@ -3096,6 +3393,136 @@ return;
                 </DialogContent>
             </Dialog>
 
+            {/* Modal Edit Lesson */}
+            <Dialog
+                open={isEditLessonModalOpen}
+                onOpenChange={setIsEditLessonModalOpen}
+            >
+                <DialogContent className="max-h-[90vh] overflow-y-auto rounded-[2.5rem] border-2 shadow-2xl sm:max-w-xl">
+                    <DialogHeader>
+                        <DialogTitle className="font-black tracking-tight uppercase">
+                            Editar Lección / Portada
+                        </DialogTitle>
+                    </DialogHeader>
+                    <form onSubmit={handleUpdateLesson} className="space-y-5 py-4">
+                        <div className="grid gap-2">
+                            <Label className="font-bold">Título de la Lección *</Label>
+                            <Input
+                                required
+                                value={editLessonState.title}
+                                onChange={(e) =>
+                                    setEditLessonState((prev) => ({
+                                        ...prev,
+                                        title: e.target.value,
+                                    }))
+                                }
+                                placeholder="Ej: Simulador Digital - Atención Nutricia"
+                                className="h-12 rounded-xl border-2"
+                            />
+                        </div>
+
+                        <div className="flex items-center justify-between rounded-2xl border-2 border-brand-navy/5 bg-gray-50/70 px-4 py-3">
+                            <div>
+                                <Label className="font-bold text-brand-navy">
+                                    Lección Activa
+                                </Label>
+                                <p className="text-xs text-muted-foreground">
+                                    Si está desactivada, los alumnos no podrán verla.
+                                </p>
+                            </div>
+                            <Switch
+                                checked={editLessonState.is_active}
+                                onCheckedChange={(val) =>
+                                    setEditLessonState((prev) => ({
+                                        ...prev,
+                                        is_active: val,
+                                    }))
+                                }
+                            />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label className="font-bold">Imagen de Portada de la Lección</Label>
+                            <p className="text-xs text-muted-foreground">
+                                Se muestra como portada principal arriba del contenido cuando la lección no tiene video (ideal para simuladores o exámenes).
+                            </p>
+                            <div className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-brand-blue/25 bg-brand-blue/5 p-4">
+                                <label className="flex cursor-pointer items-center gap-3 text-xs font-bold text-brand-navy">
+                                    <UploadCloud className="h-5 w-5 text-brand-blue" />
+                                    <span>
+                                        {editLessonState.imageFile
+                                            ? editLessonState.imageFile.name
+                                            : 'Cambiar o subir portada (JPG, PNG, WEBP)'}
+                                    </span>
+                                    <input
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0] || null;
+                                            setEditLessonState((prev) => ({
+                                                ...prev,
+                                                imageFile: file,
+                                                removeImage: false,
+                                                imagePreview: file
+                                                    ? URL.createObjectURL(file)
+                                                    : prev.imagePreview,
+                                            }));
+                                        }}
+                                    />
+                                </label>
+                                {editLessonState.imagePreview && (
+                                    <div className="flex items-center gap-4">
+                                        <img
+                                            src={editLessonState.imagePreview}
+                                            alt="Vista previa de la lección"
+                                            className="h-20 w-32 rounded-xl border object-cover"
+                                        />
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() =>
+                                                setEditLessonState((prev) => ({
+                                                    ...prev,
+                                                    imageFile: null,
+                                                    imagePreview: null,
+                                                    removeImage: true,
+                                                }))
+                                            }
+                                            className="text-xs text-destructive"
+                                        >
+                                            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                                            Eliminar portada
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        <DialogFooter>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setIsEditLessonModalOpen(false)}
+                                className="h-12 text-[10px] font-black tracking-widest uppercase"
+                            >
+                                Cancelar
+                            </Button>
+                            <Button
+                                type="submit"
+                                disabled={editLessonState.processing}
+                                className="h-12 rounded-xl bg-brand-blue px-8 font-bold tracking-widest uppercase shadow-lg shadow-brand-blue/20"
+                            >
+                                {editLessonState.processing
+                                    ? 'Actualizando...'
+                                    : 'Guardar Lección'}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+
             {/* Confirm Delete Dialog */}
             <Dialog
                 open={confirmDelete !== null}
@@ -3208,14 +3635,11 @@ return;
                             ) : (
                                 <>
                                     <Button
-                                        onClick={
-                                            confirmDelete?.type === 'module'
-                                                ? handleDeleteModule
-                                                : handleDeleteLesson
-                                        }
+                                        disabled={deletingInFlight}
+                                        onClick={handleExecuteConfirmDelete}
                                         className="h-14 w-full rounded-2xl bg-brand-coral text-[10px] font-black tracking-widest uppercase shadow-lg shadow-brand-coral/20 hover:bg-red-600"
                                     >
-                                        Sí, borrar permanentemente
+                                        {deletingInFlight ? 'Eliminando...' : 'Sí, borrar permanentemente'}
                                     </Button>
                                     <Button
                                         variant="ghost"
@@ -3348,13 +3772,19 @@ return;
                                             }}
                                             className="rounded-xl bg-white"
                                         />
-                                        {(chunkUploading || chunkProgress > 0) && (
-                                            <div className="space-y-1">
-                                                <div className="flex justify-between text-[11px] font-bold text-brand-blue">
+                                        {(chunkUploading || chunkProgress > 0 || chunkStatusText) && (
+                                            <div className="space-y-1.5">
+                                                {chunkFileInfo && (
+                                                    <div className="text-[11px] font-medium text-brand-navy/70">
+                                                        {chunkFileInfo.name} ({chunkFileInfo.sizeMb} MB)
+                                                    </div>
+                                                )}
+                                                <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-brand-blue">
                                                     <span>
-                                                        {chunkUploading
-                                                            ? 'Subiendo fragmentos...'
-                                                            : `Listo: ${mediaForm.data.file_path}`}
+                                                        {chunkStatusText ||
+                                                            (chunkUploading
+                                                                ? 'Subiendo fragmentos...'
+                                                                : `Listo: ${mediaForm.data.file_path}`)}
                                                     </span>
                                                     <span>{chunkProgress}%</span>
                                                 </div>
@@ -3364,6 +3794,17 @@ return;
                                                         style={{ width: `${chunkProgress}%` }}
                                                     />
                                                 </div>
+                                                {chunkUploading && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        onClick={handleCancelChunkUpload}
+                                                        className="h-7 px-2 text-[11px] text-destructive hover:bg-destructive/10"
+                                                    >
+                                                        Cancelar carga
+                                                    </Button>
+                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -3440,7 +3881,7 @@ return;
                         {mediaForm.data.file_type === 'document' && (
                             <div className="space-y-3">
                                 <Label className="font-bold">
-                                    Documento PDF (máx. 25 MB)
+                                    Documento PDF (máx. 150 MB)
                                 </Label>
                                 <div className="flex flex-col gap-2 rounded-2xl border-2 border-dashed border-brand-blue/30 bg-brand-blue/5 p-4">
                                     <label className="flex cursor-pointer items-center gap-3 text-xs font-bold text-brand-navy">
@@ -3456,6 +3897,15 @@ return;
                                             className="hidden"
                                             onChange={(e) => {
                                                 const f = e.target.files?.[0] || null;
+                                                if (f && f.size > MAX_PDF_BYTES) {
+                                                    setToast({
+                                                        message: 'El archivo PDF supera el límite de 150 MB.',
+                                                        type: 'error',
+                                                    });
+                                                    e.target.value = '';
+                                                    setMediaFile(null);
+                                                    return;
+                                                }
                                                 setMediaFile(f);
                                             }}
                                         />
@@ -3938,10 +4388,18 @@ return;
                                     </div>
                                 );
                             })()
+                        ) : activeNode?.image ? (
+                            <div className="w-full overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-950/5 shadow-sm">
+                                <img
+                                    src={resolveModuleImageUrl(activeNode.image) || ''}
+                                    alt={activeNode.title}
+                                    className="max-h-[420px] w-full object-cover"
+                                />
+                            </div>
                         ) : (
                             <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-brand-navy to-brand-navy/80 p-6 text-center text-white">
                                 <BookOpen className="mb-3 h-12 w-12 text-brand-blue/60" />
-                                <h3 className="text-xl font-bold">{activeLesson?.title}</h3>
+                                <h3 className="text-xl font-bold">{activeNode?.title}</h3>
                                 <p className="mt-1 text-xs text-white/60">
                                     Esta lección no contiene video principal.
                                 </p>

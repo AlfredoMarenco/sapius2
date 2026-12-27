@@ -118,17 +118,22 @@ class SafeUploadValidator
             ]);
         }
 
-        if (preg_match('/<\?(?:php|=)/i', $raw) === 1 || preg_match('/phar:\/\//i', $raw) === 1) {
-            throw ValidationException::withMessages([
-                $field => 'El archivo contiene contenido no permitido.',
-            ]);
-        }
-
         if ($ext === 'pdf') {
+            $headerWindow = ltrim(substr($raw, 0, 1024), "\xEF\xBB\xBF\r\n\t ");
             if (
-                ! str_starts_with($raw, '%PDF-')
-                || self::containsExecutablePayload($raw)
-                || preg_match('/\/(?:JS|JavaScript|Launch|SubmitForm|ImportData|RichMedia)\b/', $raw) === 1
+                ! str_starts_with($headerWindow, '%PDF-')
+                || preg_match('/<\?php\b/i', $raw) === 1
+                || preg_match('/phar:\/\//i', $raw) === 1
+            ) {
+                throw ValidationException::withMessages([
+                    $field => 'El archivo PDF no es válido o contiene elementos activos no permitidos.',
+                ]);
+            }
+
+            $pdfStructure = self::extractPdfStructureWithoutBinaryStreams($raw);
+            if (
+                preg_match('/\/(?:JS|JavaScript|Launch|SubmitForm|ImportData|RichMedia)\b/', $pdfStructure) === 1
+                || preg_match('/<\s*script\b/i', $pdfStructure) === 1
             ) {
                 throw ValidationException::withMessages([
                     $field => 'El archivo PDF no es válido o contiene elementos activos no permitidos.',
@@ -136,6 +141,12 @@ class SafeUploadValidator
             }
 
             return;
+        }
+
+        if (preg_match('/<\?(?:php|=)/i', $raw) === 1 || preg_match('/phar:\/\//i', $raw) === 1) {
+            throw ValidationException::withMessages([
+                $field => 'El archivo contiene contenido no permitido.',
+            ]);
         }
 
         if ($ext === 'doc') {
@@ -184,6 +195,43 @@ class SafeUploadValidator
                 ]);
             }
         }
+    }
+
+    private static function extractPdfStructureWithoutBinaryStreams(string $raw): string
+    {
+        $len = strlen($raw);
+        $offset = 0;
+        $chunks = [];
+
+        while ($offset < $len) {
+            $pos = strpos($raw, 'stream', $offset);
+            if ($pos === false) {
+                $chunks[] = substr($raw, $offset);
+                break;
+            }
+
+            $prevChar = $pos > 0 ? $raw[$pos - 1] : '';
+            $afterPos = $pos + 6;
+            $isLineBreak = ($afterPos < $len && $raw[$afterPos] === "\n")
+                || ($afterPos + 1 < $len && $raw[$afterPos] === "\r" && $raw[$afterPos + 1] === "\n");
+            $isWordStart = $pos === 0 || ! ctype_alpha($prevChar);
+
+            if (! $isWordStart || ! $isLineBreak) {
+                $chunks[] = substr($raw, $offset, ($pos - $offset) + 6);
+                $offset = $afterPos;
+
+                continue;
+            }
+
+            $chunks[] = substr($raw, $offset, $pos - $offset);
+            $endPos = strpos($raw, 'endstream', $afterPos);
+            if ($endPos === false) {
+                break;
+            }
+            $offset = $endPos + 9;
+        }
+
+        return implode(' ', $chunks);
     }
 
     /**

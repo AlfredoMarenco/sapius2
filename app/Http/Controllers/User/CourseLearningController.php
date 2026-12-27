@@ -23,7 +23,6 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
@@ -497,6 +496,8 @@ class CourseLearningController extends Controller
                 'image' => $leccion->image,
                 'description' => $leccion->content,
                 'summary' => $leccion->summary,
+                'homework_title' => $leccion->homework_title ?? null,
+                'homework_points' => $leccion->homework_points ?? null,
                 'archivo_pdf' => $leccion->archivo_pdf ?? null,
                 'is_completed' => $isCompleted,
                 'is_late' => (bool) ($lessonSchedule['is_late'] ?? false),

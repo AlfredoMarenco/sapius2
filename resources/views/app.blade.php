@@ -82,8 +82,8 @@
                     window.__SAPIUS_QA_ADMIN__ = true;
                     window.__SAPIUS_QA_CONTEXT__ = @json($qaContext);
                 </script>
+                <script src="/js/qa-bot.js?v={{ @filemtime(public_path('js/qa-bot.js')) ?: 1 }}" defer></script>
             @endif
-            <script src="/js/qa-bot.js?v={{ @filemtime(public_path('js/qa-bot.js')) ?: 1 }}" defer></script>
         @endif
     </body>
 </html>

@@ -79,12 +79,25 @@ export default function Index({ courses }: Props) {
         });
     };
 
-    const handleDelete = (id: number) => {
-        if (confirm('¿Estás seguro de eliminar este curso y todo su contenido?')) {
-            router.delete(`/admin/courses/${id}`, {
-                onSuccess: () => {
-                    toast.success('Curso eliminado permanentemente');
-                }
+    const handleDelete = (course: Course) => {
+        const hasDependencies = (course.modules_count || 0) + (course.scheduled_courses_count || 0) > 0;
+        const confirmMsg = hasDependencies
+            ? `El curso "${course.title}" tiene módulos o cohortes asociadas. Se pasará a Borrador (inactivo) para proteger el historial. ¿Continuar?`
+            : `¿Estás seguro de eliminar permanentemente el curso "${course.title}"?`;
+
+        if (confirm(confirmMsg)) {
+            router.delete(`/admin/courses/${course.id}`, {
+                onSuccess: (page) => {
+                    const flash = (page.props as { flash?: { success?: string; error?: string } })?.flash;
+                    if (flash?.error) {
+                        toast.error(flash.error);
+                    } else {
+                        toast.success(
+                            flash?.success ||
+                                (hasDependencies ? 'Curso pasado a Borrador' : 'Curso eliminado permanentemente'),
+                        );
+                    }
+                },
             });
         }
     };
@@ -236,7 +249,7 @@ export default function Index({ courses }: Props) {
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    onClick={() => handleDelete(course.id)}
+                                    onClick={() => handleDelete(course)}
                                     className="h-8 rounded-lg text-xs justify-start gap-1.5 text-red-600 border-red-200 hover:bg-red-50"
                                 >
                                     <Trash2 className="w-3.5 h-3.5" />
@@ -348,7 +361,7 @@ export default function Index({ courses }: Props) {
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem
-                                                        onClick={() => handleDelete(course.id)}
+                                                        onClick={() => handleDelete(course)}
                                                         className="text-red-600 focus:text-red-600"
                                                     >
                                                         <Trash2 className="w-4 h-4 mr-2" />

@@ -2,17 +2,16 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-
 use App\Concerns\MapsLegacyAttributes;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Evaluación, quiz o simulador de una lección/curso (tabla legacy `pruebas`, usa MapsLegacyAttributes).
  * Traduce course_id->curso_id, lesson_id->leccion_id, title->titulo, time_limit->tiempo, attempts_allowed->oportunidades, is_active->activo.
  * Relaciones: course(), lesson(), questions().
  */
-#[Fillable(['course_id', 'lesson_id', 'title', 'description', 'type', 'time_limit', 'attempts_allowed', 'is_active', 'feedback_scope', 'prevent_backtrack'])]
+#[Fillable(['course_id', 'lesson_id', 'title', 'description', 'type', 'time_limit', 'attempts_allowed', 'is_active', 'feedback_scope', 'prevent_backtrack', 'tiempo_caducidad', 'tiempo_vigencia', 'passing_score'])]
 class Quiz extends Model
 {
     use MapsLegacyAttributes;
@@ -40,10 +39,34 @@ class Quiz extends Model
         'is_active' => 'activo',
     ];
 
+    public static function normalizeTimeDuration(mixed $raw, string $default = '00:10:00'): string
+    {
+        if ($raw === null || trim((string) $raw) === '') {
+            return $default;
+        }
+
+        $str = trim((string) $raw);
+        if (is_numeric($str)) {
+            $mins = max(0, (int) $str);
+
+            return sprintf('%02d:%02d:00', intdiv($mins, 60), $mins % 60);
+        }
+
+        if (preg_match('/^\d{1,2}:\d{2}(:\d{2})?$/', $str)) {
+            $parts = explode(':', $str);
+
+            return count($parts) === 2
+                ? sprintf('%02d:%02d:00', (int) $parts[0], (int) $parts[1])
+                : sprintf('%02d:%02d:%02d', (int) $parts[0], (int) $parts[1], (int) $parts[2]);
+        }
+
+        return $default;
+    }
+
     protected static function booted()
     {
         static::creating(function ($quiz) {
-            if (empty($quiz->curso_id) && !empty($quiz->leccion_id)) {
+            if (empty($quiz->curso_id) && ! empty($quiz->leccion_id)) {
                 $lesson = Lesson::withoutGlobalScopes()->find($quiz->leccion_id);
                 if ($lesson) {
                     $quiz->curso_id = $lesson->curso_id;
@@ -57,6 +80,20 @@ class Quiz extends Model
             }
             if (empty($quiz->feedback_scope)) {
                 $quiz->feedback_scope = self::FEEDBACK_SCOPE_INCORRECT_ONLY;
+            }
+        });
+
+        static::saving(function ($quiz) {
+            if ($quiz->tiempo_caducidad === null || $quiz->tiempo_caducidad === '' || ! is_numeric($quiz->tiempo_caducidad)) {
+                $quiz->tiempo_caducidad = 3;
+            } else {
+                $quiz->tiempo_caducidad = max(0, (int) $quiz->tiempo_caducidad);
+            }
+
+            if ($quiz->tiempo_vigencia === null || trim((string) $quiz->tiempo_vigencia) === '') {
+                $quiz->tiempo_vigencia = '00:10:00';
+            } elseif (is_numeric(trim((string) $quiz->tiempo_vigencia))) {
+                $quiz->tiempo_vigencia = self::normalizeTimeDuration($quiz->tiempo_vigencia, '00:10:00');
             }
         });
     }
@@ -96,11 +133,15 @@ class Quiz extends Model
         return null;
     }
 
-    public function getPassingScoreAttribute(): int
+    public function getPassingScoreAttribute(): float
     {
-        return 70;
+        if (array_key_exists('passing_score', $this->attributes) && $this->attributes['passing_score'] !== null) {
+            return (float) $this->attributes['passing_score'];
+        }
+
+        return str_contains(strtoupper((string) ($this->attributes['tipo'] ?? '')), 'ENARM') ? 60.0 : 50.0;
     }
-    
+
     public function course()
     {
         return $this->belongsTo(Course::class, 'curso_id');

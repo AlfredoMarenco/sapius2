@@ -7,6 +7,7 @@ use App\Mail\TareaEmail;
 use App\Models\Homework;
 use App\Models\User;
 use App\Services\EnrollmentAccessService;
+use App\Support\SafeUploadValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -45,7 +46,7 @@ class HomeworkController extends Controller
         }
 
         $file = $request->file('documento');
-        \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf', 'doc', 'docx'], 'documento');
+        SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf', 'doc', 'docx'], 'documento');
         $relativePath = Storage::disk('local')->putFile('tareas', $file);
         $physicalPath = Storage::disk('local')->path($relativePath);
 
@@ -67,7 +68,7 @@ class HomeworkController extends Controller
         $datos = [
             'nombre' => $user->nombre_completo ?: ($user->name ?? 'Alumno Sapius'),
             'leccion' => $leccion->title ?? $leccion->titulo,
-            'tarea' => $request->input('tarea', 'Entregado vía Plataforma Web'),
+            'tarea' => $request->input('tarea') ?: ($leccion->homework_title ?: ('Tarea: '.($leccion->title ?? $leccion->titulo))),
         ];
 
         try {

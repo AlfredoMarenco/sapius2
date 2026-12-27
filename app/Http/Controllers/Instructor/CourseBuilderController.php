@@ -193,6 +193,13 @@ class CourseBuilderController extends BaseCourseBuilderController
         return parent::destroyQuiz($quiz);
     }
 
+    public function clearQuizQuestions(Quiz $quiz)
+    {
+        $this->authorizeCourse($this->resolveQuizCourseId($quiz));
+
+        return parent::clearQuizQuestions($quiz);
+    }
+
     public function duplicateQuiz(Quiz $quiz)
     {
         $this->authorizeCourse($this->resolveQuizCourseId($quiz));

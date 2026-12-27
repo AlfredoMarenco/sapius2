@@ -291,10 +291,22 @@ class CourseController extends Controller
     public function destroy($id)
     {
         $course = Course::findOrFail($id);
+        $hasContent = Module::withoutGlobalScopes()->where('curso_id', $course->id)->exists()
+            || $course->scheduledCourses()->exists();
+
+        if (! $hasContent) {
+            if (Schema::hasTable('course_default_settings')) {
+                CourseDefaultSetting::where('curso_id', $course->id)->delete();
+            }
+            $course->delete();
+
+            return redirect()->route('admin.courses.index')->with('success', 'Curso vacío eliminado permanentemente.');
+        }
+
         $course->activo = 'no';
         $course->save();
 
-        return redirect()->route('admin.courses.index')->with('success', 'Curso desactivado correctamente');
+        return redirect()->route('admin.courses.index')->with('success', 'El curso tiene módulos o cohortes asociadas; se cambió a Borrador (inactivo) para proteger el historial.');
     }
 
     public function copyIndex()

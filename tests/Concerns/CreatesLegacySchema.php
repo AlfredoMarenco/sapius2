@@ -147,6 +147,8 @@ trait CreatesLegacySchema
                 $table->string('activo')->default('si');
                 $table->string('feedback_scope', 32)->default('incorrect_only');
                 $table->boolean('prevent_backtrack')->default(false);
+                $table->string('homework_title', 255)->nullable();
+                $table->unsignedInteger('homework_points')->nullable();
                 $table->timestamps();
             });
         }
@@ -193,6 +195,8 @@ trait CreatesLegacySchema
                 $table->string('activo')->default('si');
                 $table->string('feedback_scope', 32)->default('incorrect_only');
                 $table->boolean('prevent_backtrack')->default(false);
+                $table->string('homework_title', 255)->nullable();
+                $table->unsignedInteger('homework_points')->nullable();
                 $table->timestamps();
             });
         }
@@ -217,12 +221,17 @@ trait CreatesLegacySchema
                 $table->text('descripcion')->nullable();
                 $table->string('tipo')->default('EXANI');
                 $table->string('tiempo')->nullable();
+                $table->integer('tiempo_caducidad')->default(3);
+                $table->string('tiempo_vigencia')->default('01:00:00');
+                $table->decimal('passing_score', 5, 2)->nullable();
                 $table->integer('oportunidades')->default(3);
                 $table->integer('posicion')->default(1);
                 $table->string('programable')->default('no');
                 $table->string('activo')->default('si');
                 $table->string('feedback_scope', 32)->default('incorrect_only');
                 $table->boolean('prevent_backtrack')->default(false);
+                $table->string('homework_title', 255)->nullable();
+                $table->unsignedInteger('homework_points')->nullable();
                 $table->timestamps();
             });
         }

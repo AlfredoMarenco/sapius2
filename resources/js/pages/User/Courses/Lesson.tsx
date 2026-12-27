@@ -57,6 +57,8 @@ interface LessonProps {
         image?: string | null;
         description: string | null;
         summary: string | null;
+        homework_title?: string | null;
+        homework_points?: number | null;
         archivo_pdf?: string | null;
         is_completed: boolean;
         is_late?: boolean;
@@ -694,9 +696,16 @@ export default function Lesson({
                                                 </div>
                                             )}
                                             <div className="bg-indigo-50/50 dark:bg-indigo-950/20 p-5 rounded-xl border border-indigo-100 dark:border-indigo-900/40">
-                                                <h4 className="font-bold text-neutral-900 dark:text-neutral-100 mb-2">
-                                                    Enviar tarea de {lesson.title.toLowerCase()}
-                                                </h4>
+                                                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                                    <h4 className="font-bold text-neutral-900 dark:text-neutral-100">
+                                                        {lesson.homework_title || `Tarea: "${lesson.title}"`}
+                                                    </h4>
+                                                    {lesson.homework_points && lesson.homework_points > 0 ? (
+                                                        <Badge variant="outline" className="border-indigo-200 bg-white text-indigo-700">
+                                                            {lesson.homework_points} pts
+                                                        </Badge>
+                                                    ) : null}
+                                                </div>
                                                 <div className="flex items-center justify-between mt-4 pt-4 border-t border-indigo-100 dark:border-indigo-800">
                                                     {lesson.homework ? (
                                                         <div className="flex flex-col gap-2 w-full">

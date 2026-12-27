@@ -69,8 +69,9 @@ class CertificateController extends Controller
             }
         }
 
-        // Y exigir todas las pruebas activas aprobadas (score_total >= 1000 en escala >100 o ratio >= 0.6)
+        // Y exigir todas las pruebas activas aprobadas (respetando passing_score si existe o criterio legado)
         if (! empty($quizIds)) {
+            $quizzesById = Quiz::whereIn('id', $quizIds)->get()->keyBy('id');
             $examsByQuiz = Exam::where('inscripcion_id', $enrollment->id)
                 ->whereIn('prueba_id', $quizIds)
                 ->where('finalizado', 'si')
@@ -83,11 +84,26 @@ class CertificateController extends Controller
                     return false;
                 }
 
-                $quizPassed = $attempts->contains(function (Exam $exam) {
+                $quiz = $quizzesById->get($quizId);
+                $explicitPassing = $quiz?->getRawOriginal('passing_score');
+                $quizType = strtoupper((string) ($quiz?->tipo ?? $quiz?->type ?? ''));
+
+                $quizPassed = $attempts->contains(function (Exam $exam) use ($explicitPassing, $quizType) {
                     $totalQ = (int) ($exam->total_preguntas ?? 0);
                     $correctQ = (int) ($exam->total_correctas ?? 0);
                     $score = (float) ($exam->score_total ?? 0);
                     $ratio = $totalQ > 0 ? ($correctQ / $totalQ) : 0.0;
+
+                    if ($explicitPassing !== null) {
+                        $passingPct = (float) $explicitPassing;
+                        if (str_contains($quizType, 'ENARM')) {
+                            return ($ratio * 100.0) >= $passingPct;
+                        }
+
+                        $targetScore = round(700.0 + ($passingPct / 100.0) * 600.0, 2);
+
+                        return $score >= $targetScore;
+                    }
 
                     if ($ratio >= 0.6) {
                         return true;

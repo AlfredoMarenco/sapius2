@@ -118,8 +118,6 @@
             state.currentComponent = page.component || null;
             if (page.props?.qaBot?.enabled) {
                 applyQaContext(page.props.qaBot);
-            } else if (page.props?.auth?.user?.role === 'admin') {
-                state.isAdmin = true;
             }
         }
 
@@ -412,6 +410,10 @@
             });
 
             if (response.status === 401 || response.status === 403) {
+                state.isAdmin = false;
+                state.isOpen = false;
+                window.__SAPIUS_QA_ADMIN__ = false;
+                ensureMounted();
                 return;
             }
 
@@ -1618,14 +1620,14 @@
                 if (page.props.qaBot && page.props.qaBot.enabled) {
                     applyQaContext(page.props.qaBot);
                 } else {
-                    state.isAdmin = page.props.auth?.user?.role === 'admin';
+                    state.isAdmin = false;
                     state.activeAccount = null;
                     state.viaPass = false;
                 }
                 window.__SAPIUS_QA_ADMIN__ = state.isAdmin;
             } else if (page.props && Object.prototype.hasOwnProperty.call(page.props, 'auth')) {
-                state.isAdmin = page.props.auth?.user?.role === 'admin';
-                window.__SAPIUS_QA_ADMIN__ = state.isAdmin;
+                state.isAdmin = false;
+                window.__SAPIUS_QA_ADMIN__ = false;
             }
         }
         ensureMounted();

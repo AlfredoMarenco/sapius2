@@ -9,6 +9,7 @@ use App\Models\InteractivePdfAnswer;
 use App\Models\Lesson;
 use App\Models\ScheduledCourse;
 use App\Models\User;
+use App\Support\SafeUploadValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -85,7 +86,7 @@ class InteractivePdfController extends Controller
         $request->validate([
             'leccion_id' => 'required|exists:lecciones,id',
             'titulo' => 'required|string|max:255',
-            'file' => 'required|file|mimes:pdf|max:20480',
+            'file' => 'required|file|mimes:pdf|max:153600',
             'allow_download' => 'nullable|boolean',
         ]);
 
@@ -93,6 +94,7 @@ class InteractivePdfController extends Controller
         $this->authorizeLessonCourse($lesson);
 
         $file = $request->file('file');
+        SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf'], 'file');
         $path = $file->store('files/interactive_pdfs', 'local');
 
         InteractivePdf::create([

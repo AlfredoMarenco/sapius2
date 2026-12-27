@@ -97,6 +97,8 @@ class CourseBuilderModuleCrudTest extends TestCase
                 $table->text('resumen')->nullable();
                 $table->integer('posicion')->default(1);
                 $table->string('activo')->default('si');
+                $table->string('homework_title', 255)->nullable();
+                $table->unsignedInteger('homework_points')->nullable();
                 $table->timestamps();
             });
         }
@@ -110,9 +112,14 @@ class CourseBuilderModuleCrudTest extends TestCase
                 $table->longText('descripcion')->nullable();
                 $table->string('tipo')->default('EGEL');
                 $table->string('tiempo')->default('00:30:00');
+                $table->integer('tiempo_caducidad')->default(3);
+                $table->string('tiempo_vigencia')->default('01:00:00');
+                $table->decimal('passing_score', 5, 2)->nullable();
                 $table->integer('oportunidades')->default(1);
                 $table->string('feedback_scope')->nullable();
                 $table->string('activo')->default('si');
+                $table->string('homework_title', 255)->nullable();
+                $table->unsignedInteger('homework_points')->nullable();
                 $table->timestamps();
             });
         }

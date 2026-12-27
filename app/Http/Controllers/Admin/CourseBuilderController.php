@@ -276,6 +276,8 @@ class CourseBuilderController extends Controller
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'is_active' => 'nullable|boolean',
             'position' => 'nullable|integer|min:0',
             'posicion' => 'nullable|integer|min:0',
             'is_scheduled' => 'boolean',
@@ -286,12 +288,16 @@ class CourseBuilderController extends Controller
         $title = strip_tags($validated['title']);
         $nextPos = max((int) $module->lessons()->max('posicion'), $module->lessons()->count()) + 1;
         $position = $validated['posicion'] ?? $validated['position'] ?? $nextPos;
+        $image = $request->hasFile('image') ? $this->storeModuleOrLessonImage($request->file('image')) : null;
+        $isActive = $request->has('is_active') ? $request->boolean('is_active') : true;
 
         $module->lessons()->create([
             'course_id' => $module->curso_id,
             'title' => $title,
+            'image' => $image,
             'slug' => Str::slug($title).'-'.time(),
             'position' => $position,
+            'is_active' => $isActive,
         ]);
 
         return back()->with('success', 'Lección añadida correctamente');
@@ -321,6 +327,9 @@ class CourseBuilderController extends Controller
             'title' => 'nullable|string|max:255',
             'content' => 'nullable|string',
             'summary' => 'nullable|string',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'remove_image' => 'nullable|boolean',
+            'is_active' => 'nullable|boolean',
             'position' => 'nullable|integer|min:0',
             'posicion' => 'nullable|integer|min:0',
             'is_scheduled' => 'boolean',
@@ -343,6 +352,16 @@ class CourseBuilderController extends Controller
 
         if (array_key_exists('summary', $data)) {
             $data['summary'] = $this->sanitizeHtml($data['summary']);
+        }
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $this->storeModuleOrLessonImage($request->file('image'));
+        } elseif ($request->boolean('remove_image')) {
+            $data['image'] = null;
+        }
+
+        if ($request->has('is_active')) {
+            $data['is_active'] = $request->boolean('is_active');
         }
 
         $position = $validated['posicion'] ?? $validated['position'] ?? null;
@@ -368,7 +387,7 @@ class CourseBuilderController extends Controller
         $validated = $request->validate([
             'file_type' => 'required|string|in:video,videoext,image,imagen,document,archivo,link,liga',
             'file_path' => 'nullable|string|max:2048',
-            'file' => 'nullable|file|max:25600',
+            'file' => 'nullable|file|max:153600',
             'is_downloadable' => 'nullable|boolean',
         ]);
 
@@ -405,7 +424,7 @@ class CourseBuilderController extends Controller
         } elseif ($tipo === 'archivo') {
             if ($request->hasFile('file')) {
                 $request->validate([
-                    'file' => 'required|file|mimes:pdf|max:25600',
+                    'file' => 'required|file|mimes:pdf|max:153600',
                 ]);
                 $uploaded = $request->file('file');
                 SafeUploadValidator::assertSafeOfficeOrPdf($uploaded, ['pdf'], 'file');
@@ -426,7 +445,7 @@ class CourseBuilderController extends Controller
                 $ruta = trim((string) $validated['file_path']);
             } else {
                 throw ValidationException::withMessages([
-                    'file' => ['Debes seleccionar un archivo PDF válido (máx. 25 MB).'],
+                    'file' => ['Debes seleccionar un archivo PDF válido (máx. 150 MB).'],
                 ]);
             }
         } else {
@@ -487,8 +506,30 @@ class CourseBuilderController extends Controller
             }],
             'attempts_allowed' => 'required|integer|min:1',
             'passing_score' => 'nullable|numeric|min:0|max:100',
-            'tiempo_caducidad' => 'nullable|string|max:50',
-            'tiempo_vigencia' => 'nullable|string|max:50',
+            'tiempo_caducidad' => ['nullable', function ($attribute, $value, $fail) {
+                if ($value === null || $value === '') {
+                    return;
+                }
+                if (is_numeric($value) && (int) $value >= 0 && (int) $value <= 3650) {
+                    return;
+                }
+                if (is_string($value) && preg_match('/^\d{1,2}:\d{2}(:\d{2})?$/', $value)) {
+                    return;
+                }
+                $fail('El tiempo de caducidad debe ser un número entero de días (0 a 3650).');
+            }],
+            'tiempo_vigencia' => ['nullable', function ($attribute, $value, $fail) {
+                if ($value === null || $value === '') {
+                    return;
+                }
+                if (is_numeric($value) && (int) $value >= 0 && (int) $value <= 1440) {
+                    return;
+                }
+                if (is_string($value) && preg_match('/^\d{1,2}:\d{2}(:\d{2})?$/', $value)) {
+                    return;
+                }
+                $fail('La vigencia de retroalimentación debe ser minutos enteros o formato HH:MM:SS.');
+            }],
             'feedback_scope' => ['nullable', 'string', Rule::in([
                 Quiz::FEEDBACK_SCOPE_INCORRECT_ONLY,
                 Quiz::FEEDBACK_SCOPE_ALL,
@@ -547,12 +588,32 @@ class CourseBuilderController extends Controller
                 $quiz = $lesson->quizzes()->make($quizData);
             }
 
-            if ($request->has('tiempo_caducidad') && Schema::hasColumn('pruebas', 'tiempo_caducidad')) {
-                $quiz->tiempo_caducidad = $validated['tiempo_caducidad'];
+            if (Schema::hasColumn('pruebas', 'tiempo_caducidad')) {
+                $caducidadRaw = $validated['tiempo_caducidad'] ?? null;
+                if ($caducidadRaw !== null && $caducidadRaw !== '') {
+                    if (is_string($caducidadRaw) && str_contains($caducidadRaw, ':')) {
+                        $parts = array_map('intval', explode(':', $caducidadRaw));
+                        $secs = ($parts[0] * 3600) + (($parts[1] ?? 0) * 60) + ($parts[2] ?? 0);
+                        $quiz->tiempo_caducidad = max(0, (int) ceil($secs / 86400));
+                    } else {
+                        $quiz->tiempo_caducidad = max(0, (int) $caducidadRaw);
+                    }
+                } elseif (! $quiz->exists || $quiz->tiempo_caducidad === null || $quiz->tiempo_caducidad === '') {
+                    $quiz->tiempo_caducidad = 3;
+                }
             }
 
-            if ($request->has('tiempo_vigencia') && Schema::hasColumn('pruebas', 'tiempo_vigencia')) {
-                $quiz->tiempo_vigencia = $validated['tiempo_vigencia'];
+            if (Schema::hasColumn('pruebas', 'tiempo_vigencia')) {
+                $vigenciaRaw = $validated['tiempo_vigencia'] ?? null;
+                if ($vigenciaRaw !== null && $vigenciaRaw !== '') {
+                    $quiz->tiempo_vigencia = Quiz::normalizeTimeDuration($vigenciaRaw, '00:10:00');
+                } elseif (! $quiz->exists || $quiz->tiempo_vigencia === null || trim((string) $quiz->tiempo_vigencia) === '') {
+                    $quiz->tiempo_vigencia = '00:10:00';
+                }
+            }
+
+            if (Schema::hasColumn('pruebas', 'passing_score') && $request->filled('passing_score')) {
+                $quiz->passing_score = round((float) $validated['passing_score'], 2);
             }
 
             if (Schema::hasColumn('pruebas', 'feedback_scope')) {
@@ -592,6 +653,22 @@ class CourseBuilderController extends Controller
         });
 
         return back()->with('success', 'Examen eliminado correctamente');
+    }
+
+    /**
+     * Clear all questions and answers from a quiz without deleting the quiz itself.
+     */
+    public function clearQuizQuestions(Quiz $quiz)
+    {
+        DB::transaction(function () use ($quiz) {
+            $quiz->load('questions');
+            foreach ($quiz->questions as $question) {
+                $question->answers()->delete();
+            }
+            $quiz->questions()->delete();
+        });
+
+        return back()->with('success', 'Banco de preguntas vaciado correctamente');
     }
 
     /**
@@ -833,16 +910,33 @@ class CourseBuilderController extends Controller
     public function storeHomework(Request $request, Lesson $lesson)
     {
         $validated = $request->validate([
-            'title' => 'required|string|max:255',
+            'title' => 'nullable|string|max:255',
             'description' => 'nullable|string',
-            'points' => 'nullable|integer|min:0',
+            'has_points' => 'nullable|boolean',
+            'points' => 'nullable|integer|min:0|max:10000',
         ]);
 
-        $description = $this->sanitizeHtml($validated['description'] ?? strip_tags($validated['title']));
+        $rawTitle = trim(strip_tags((string) ($validated['title'] ?? '')));
+        $title = $rawTitle !== '' ? $rawTitle : ('Tarea: '.$lesson->title);
+        $hasPoints = $request->has('has_points')
+            ? $request->boolean('has_points')
+            : ((int) ($validated['points'] ?? 0) > 0);
+        $points = ($hasPoints && isset($validated['points']) && (int) $validated['points'] > 0)
+            ? (int) $validated['points']
+            : null;
 
-        $lesson->update([
-            'resumen' => $description,
-        ]);
+        $update = [
+            'resumen' => $this->sanitizeHtml($validated['description'] ?? null),
+        ];
+
+        if (Schema::hasColumn('lecciones', 'homework_title')) {
+            $update['homework_title'] = $title;
+        }
+        if (Schema::hasColumn('lecciones', 'homework_points')) {
+            $update['homework_points'] = $points;
+        }
+
+        $lesson->update($update);
 
         return back()->with('success', 'Tarea actualizada correctamente');
     }
@@ -854,8 +948,8 @@ class CourseBuilderController extends Controller
     {
         $validated = $request->validate([
             'file' => 'required|file|max:10240',
-            'index' => 'required|integer|min:0|max:2000',
-            'total_chunks' => 'required|integer|min:1|max:2000',
+            'index' => 'required|integer|min:0|max:5000',
+            'total_chunks' => 'required|integer|min:1|max:5000',
             'identifier' => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z0-9_\-]+$/'],
             'filename' => 'required|string|max:255',
         ]);
@@ -901,7 +995,17 @@ class CourseBuilderController extends Controller
 
         $uploadedCount = count(glob($tempDir.'/chunk_*'));
 
-        if ($uploadedCount == $totalChunks) {
+        if ($uploadedCount >= $totalChunks) {
+            for ($i = 0; $i < $totalChunks; $i++) {
+                if (! is_file($tempDir.'/chunk_'.$i)) {
+                    return response()->json([
+                        'completed' => false,
+                        'progress' => round(($uploadedCount / $totalChunks) * 100, 2),
+                    ]);
+                }
+            }
+
+            @set_time_limit(600);
             $finalFilename = $identifier.'.mp4';
 
             $finalDir = storage_path('app/uploads');
@@ -918,11 +1022,9 @@ class CourseBuilderController extends Controller
                     if (file_exists($chunkFile)) {
                         $in = fopen($chunkFile, 'rb');
                         if ($in) {
-                            while ($buff = fread($in, 4096)) {
-                                fwrite($out, $buff);
-                            }
+                            stream_copy_to_stream($in, $out);
                             fclose($in);
-                            unlink($chunkFile);
+                            @unlink($chunkFile);
                         }
                     }
                 }

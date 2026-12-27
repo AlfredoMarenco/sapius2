@@ -7,7 +7,6 @@ use App\Models\Answer;
 use App\Models\Exam;
 use App\Models\Lesson;
 use App\Models\Question;
-use App\Models\Quiz;
 use App\Services\EnrollmentAccessService;
 use App\Services\ExamCriteriaService;
 use Carbon\Carbon;
@@ -113,6 +112,7 @@ class ExamController extends Controller
                 'time_limit_seconds' => $timeLimitSeconds,
                 'time_limit_formatted' => $timeLimitSeconds > 0 ? $this->formatSecondsToHms($timeLimitSeconds) : null,
                 'attempts_allowed' => (int) ($quiz->oportunidades ?? $quiz->attempts_allowed ?? 1),
+                'passing_score' => $quiz->passing_score,
                 'questions_count' => (int) ($quiz->questions_count ?? 0),
                 'feedback_scope' => $quiz->resolvedFeedbackScope(),
                 'prevent_backtrack' => (bool) ($quiz->prevent_backtrack ?? false),
