@@ -2,6 +2,8 @@
 
 namespace App\Models\Registro;
 
+use App\Models\Cursos\Leccion;
+use App\User;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -21,7 +23,7 @@ class LessonUnlock extends Model
 
     public function user()
     {
-        return $this->belongsTo(\App\User::class);
+        return $this->belongsTo(User::class);
     }
 
     public function cursoProgramado()
@@ -31,6 +33,6 @@ class LessonUnlock extends Model
 
     public function leccion()
     {
-        return $this->belongsTo(\App\Models\Cursos\Leccion::class);
+        return $this->belongsTo(Leccion::class);
     }
 }

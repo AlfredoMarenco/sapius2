@@ -19,6 +19,8 @@ Route::middleware(['auth', 'verified', 'role:instructor', 'restrict.mobile'])->p
     // Cursos (Listado y vista de progreso, los instructores solo ven los que tienen asignados)
     Route::get('/cursos', [CourseController::class, 'index'])->name('cursos.index');
     Route::get('/cursos/{id}/view', [CourseController::class, 'show'])->name('cursos.show');
+    Route::get('/homework/{homework}/download', [CourseController::class, 'downloadHomework'])->name('homework.download');
+    Route::post('/homework/{homework}/grade', [CourseController::class, 'gradeHomework'])->name('homework.grade');
     Route::get('/evaluacion/resultados/{inscripcion_id}', [CourseController::class, 'resultados'])->name('curso.lista-resultados');
 
     // Módulos y Lecciones (Permisos de edición de contenido estrictamente autorizados vía CoursePolicy)

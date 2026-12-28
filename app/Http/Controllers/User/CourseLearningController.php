@@ -665,6 +665,9 @@ class CourseLearningController extends Controller
                         'id' => $hw->id,
                         'is_late' => (bool) $hw->is_late,
                         'submitted_at' => $hw->created_at?->format('d/m/Y H:i'),
+                        'score' => $hw->score !== null ? (float) $hw->score : null,
+                        'max_points' => $lesson->homework_points !== null ? (int) $lesson->homework_points : null,
+                        'teacher_feedback' => $hw->teacher_feedback ?? null,
                     ] : null,
                     'is_unlocked' => (bool) $unlock,
                     'unlock_until' => $unlock?->until_date?->format('d/m/Y H:i'),
@@ -865,13 +868,9 @@ class CourseLearningController extends Controller
 
         $mappedExams = $exams->map(function (Exam $ex) {
             $quizType = strtoupper((string) ($ex->quiz?->tipo ?? $ex->quiz?->type ?? 'EXANI'));
-            $isEnarm = str_contains($quizType, 'ENARM');
-            $minScore = $isEnarm
-                ? (float) ($ex->quiz?->min_score ?? 60)
-                : (($ex->quiz && isset($ex->quiz->min_score) && (float) $ex->quiz->min_score >= 700) ? (float) $ex->quiz->min_score : 1000.0);
-            $maxScore = $isEnarm
-                ? (float) ($ex->quiz?->score ?? 100)
-                : (($ex->quiz && isset($ex->quiz->score) && (float) $ex->quiz->score >= 700) ? (float) $ex->quiz->score : 1300.0);
+            [$minScore, $maxScore] = $ex->quiz
+                ? $ex->quiz->resolveScaleThresholds()
+                : (str_contains($quizType, 'ENARM') ? [60.0, 100.0] : [1000.0, 1300.0]);
 
             $feedbackAvailable = $ex->finalizado === 'si' && $ex->retro_visualizado !== 'si';
             if ($feedbackAvailable && $ex->quiz) {
@@ -930,6 +929,42 @@ class CourseLearningController extends Controller
             ])
             ->values();
 
+        $homeworkGrades = collect();
+        if ($course) {
+            $evaluableLessons = Lesson::withoutGlobalScopes()
+                ->where('curso_id', $course->id)
+                ->where('activo', 'si')
+                ->where('leccion_id', '>', 0)
+                ->whereNotNull('homework_points')
+                ->where('homework_points', '>', 0)
+                ->orderBy('posicion')
+                ->orderBy('id')
+                ->get(['id', 'titulo', 'homework_title', 'homework_points']);
+
+            if ($evaluableLessons->isNotEmpty()) {
+                $userHomeworks = Homework::where('user_id', $user->id)
+                    ->whereIn('leccion_id', $evaluableLessons->pluck('id')->all())
+                    ->get()
+                    ->keyBy('leccion_id');
+
+                $homeworkGrades = $evaluableLessons->map(function (Lesson $l) use ($userHomeworks) {
+                    $hw = $userHomeworks->get($l->id);
+
+                    return [
+                        'lesson_id' => $l->id,
+                        'lesson_title' => $l->titulo,
+                        'homework_title' => $l->homework_title ?: ('Tarea: '.$l->titulo),
+                        'max_points' => (int) $l->homework_points,
+                        'submitted' => (bool) $hw,
+                        'is_late' => (bool) ($hw?->is_late ?? false),
+                        'score' => $hw && $hw->score !== null ? (float) $hw->score : null,
+                        'teacher_feedback' => $hw?->teacher_feedback ?? null,
+                        'submitted_at' => $hw?->created_at?->format('d/m/Y H:i'),
+                    ];
+                })->values();
+            }
+        }
+
         return Inertia::render('User/Courses/Results', [
             'enrollment' => [
                 'id' => $inscripcion->id,
@@ -939,6 +974,7 @@ class CourseLearningController extends Controller
             ],
             'exams' => $mappedExams,
             'pendingQuizzes' => $pendingQuizzes,
+            'homeworkGrades' => $homeworkGrades,
         ]);
     }
 

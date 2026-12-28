@@ -2,12 +2,15 @@
 
 namespace App\Providers;
 
+use App\Models\Permission;
+use App\Models\User;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
-use App\Models\Permission;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -17,8 +20,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        if (!class_exists('App\User')) {
-            class_alias(\App\Models\User::class, 'App\User');
+        if (! class_exists('App\User')) {
+            class_alias(User::class, 'App\User');
         }
     }
 
@@ -27,9 +30,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        \Illuminate\Support\Facades\Schema::defaultStringLength(191);
-        \Carbon\Carbon::setLocale(config('app.locale', 'es'));
-        \Carbon\CarbonImmutable::setLocale(config('app.locale', 'es'));
+        Schema::defaultStringLength(191);
+        Carbon::setLocale(config('app.locale', 'es'));
+        CarbonImmutable::setLocale(config('app.locale', 'es'));
         $this->configureDefaults();
         $this->registerShinobiGates();
     }
@@ -38,7 +41,7 @@ class AppServiceProvider extends ServiceProvider
     {
         try {
             // Check if tables exist before defining gates (useful for migrations/fresh installs)
-            if (\Illuminate\Support\Facades\Schema::hasTable('permissions')) {
+            if (Schema::hasTable('permissions')) {
                 foreach (Permission::all() as $permission) {
                     Gate::define($permission->slug, function ($user) use ($permission) {
                         return $user->hasPermissionTo($permission->slug);

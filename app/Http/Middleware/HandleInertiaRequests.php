@@ -90,6 +90,7 @@ class HandleInertiaRequests extends Middleware
                 'username' => $user->username,
                 'email' => $user->email,
                 'role' => $role,
+                'also_instructor' => $user->isInstructorCapable(),
                 'avatar' => $avatarUrl,
                 'email_verified_at' => $user->email_verified_at,
                 'strikes' => (int) ($user->strikes ?? 0),

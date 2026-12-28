@@ -11,18 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('certificates')) {
+        if (! Schema::hasTable('certificates')) {
             Schema::create('certificates', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->foreignId('curso_programado_id')->constrained('cursos_programados')->onDelete('cascade');
-            $table->string('codigo_validacion')->unique();
-            $table->date('fecha_emision');
-            $table->timestamps();
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                $table->foreignId('curso_programado_id')->constrained('cursos_programados')->onDelete('cascade');
+                $table->string('codigo_validacion')->unique();
+                $table->date('fecha_emision');
+                $table->timestamps();
 
-            // Un usuario solo puede tener un certificado por curso_programado
-            $table->unique(['user_id', 'curso_programado_id']);
-        });
+                // Un usuario solo puede tener un certificado por curso_programado
+                $table->unique(['user_id', 'curso_programado_id']);
+            });
         }
     }
 

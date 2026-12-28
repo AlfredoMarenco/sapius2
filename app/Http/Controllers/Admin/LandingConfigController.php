@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Pride;
 use App\Models\PublicFaq;
-use App\Models\PublicPrideSubmission;
 use App\Models\PublicPricingPackage;
+use App\Models\PublicPrideSubmission;
 use App\Models\ScheduledCourse;
 use App\Models\Slide;
 use App\Models\Teacher;
@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class LandingConfigController extends Controller
@@ -358,7 +359,7 @@ class LandingConfigController extends Controller
         ]);
 
         if (empty($validated['category_key'])) {
-            $validated['category_key'] = \Illuminate\Support\Str::slug($validated['category_title']);
+            $validated['category_key'] = Str::slug($validated['category_title']);
         }
         $validated['is_featured'] = (bool) ($validated['is_featured'] ?? false);
 

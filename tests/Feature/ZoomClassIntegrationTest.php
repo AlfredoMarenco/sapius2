@@ -390,4 +390,3 @@ test('admin schedules index supports search, status and course filters and zoom 
             ->has('availableCohorts', 1)
         );
 });
-

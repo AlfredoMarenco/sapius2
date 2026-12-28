@@ -14,7 +14,9 @@ use Tests\TestCase;
 class InstructorCourseBuilderAccessTest extends TestCase
 {
     protected Role $instructorRole;
+
     protected Role $adminRole;
+
     protected Role $studentRole;
 
     protected function setUp(): void
@@ -27,7 +29,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
 
     protected function createDatabaseSchema(): void
     {
-        if (!Schema::hasTable('users')) {
+        if (! Schema::hasTable('users')) {
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
                 $table->string('nombre')->nullable();
@@ -47,7 +49,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('roles')) {
+        if (! Schema::hasTable('roles')) {
             Schema::create('roles', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
@@ -58,7 +60,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('role_user')) {
+        if (! Schema::hasTable('role_user')) {
             Schema::create('role_user', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('role_id');
@@ -67,7 +69,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('categories')) {
+        if (! Schema::hasTable('categories')) {
             Schema::create('categories', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
@@ -76,7 +78,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('cursos')) {
+        if (! Schema::hasTable('cursos')) {
             Schema::create('cursos', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id')->nullable();
@@ -91,7 +93,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('cursos_programados')) {
+        if (! Schema::hasTable('cursos_programados')) {
             Schema::create('cursos_programados', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id');
@@ -106,7 +108,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('lecciones')) {
+        if (! Schema::hasTable('lecciones')) {
             Schema::create('lecciones', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id')->nullable();
@@ -141,7 +143,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
         $user = User::create([
             'first_name' => 'Profesor',
             'last_name' => 'Docente',
-            'email' => 'instructor_' . uniqid() . '@example.com',
+            'email' => 'instructor_'.uniqid().'@example.com',
             'password' => Hash::make('password123'),
             'email_verified_at' => now(),
             'activo' => 'si',
@@ -149,6 +151,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
         ]);
         $user->roles()->syncWithoutDetaching([$this->instructorRole->id]);
         $user->load('roles');
+
         return $user;
     }
 
@@ -157,7 +160,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
         $user = User::create([
             'first_name' => 'Admin',
             'last_name' => 'Root',
-            'email' => 'admin_' . uniqid() . '@example.com',
+            'email' => 'admin_'.uniqid().'@example.com',
             'password' => Hash::make('password123'),
             'email_verified_at' => now(),
             'activo' => 'si',
@@ -165,6 +168,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
         ]);
         $user->roles()->syncWithoutDetaching([$this->adminRole->id]);
         $user->load('roles');
+
         return $user;
     }
 
@@ -173,7 +177,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
         $user = User::create([
             'first_name' => 'Estudiante',
             'last_name' => 'Alumno',
-            'email' => 'student_' . uniqid() . '@example.com',
+            'email' => 'student_'.uniqid().'@example.com',
             'password' => Hash::make('password123'),
             'email_verified_at' => now(),
             'activo' => 'si',
@@ -181,14 +185,15 @@ class InstructorCourseBuilderAccessTest extends TestCase
         ]);
         $user->roles()->syncWithoutDetaching([$this->studentRole->id]);
         $user->load('roles');
+
         return $user;
     }
 
     protected function createCourse(): Course
     {
         return Course::create([
-            'titulo' => 'Curso de Cirugía ' . uniqid(),
-            'slug' => 'cirugia-' . uniqid(),
+            'titulo' => 'Curso de Cirugía '.uniqid(),
+            'slug' => 'cirugia-'.uniqid(),
             'descripcion' => 'Descripción',
             'activo' => 'si',
         ]);
@@ -199,7 +204,7 @@ class InstructorCourseBuilderAccessTest extends TestCase
         return ScheduledCourse::create([
             'curso_id' => $course->id,
             'user_id' => $instructor->id,
-            'identificador' => 'GRUPO-' . uniqid(),
+            'identificador' => 'GRUPO-'.uniqid(),
             'activo' => 'si',
         ]);
     }

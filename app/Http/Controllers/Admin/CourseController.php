@@ -141,9 +141,13 @@ class CourseController extends Controller
             }
         }
 
-        $instructors = User::whereHas('roles', function ($q) {
-            $q->where('roles.slug', 'instructor');
-        })->get();
+        $instructors = User::where('activo', 'si')
+            ->whereHas('roles', function ($q) {
+                $q->where('roles.slug', 'instructor');
+            })
+            ->orderBy('nombre')
+            ->orderBy('apellido')
+            ->get();
 
         return Inertia::render('Admin/Courses/Show', [
             'course' => $course,

@@ -4,30 +4,26 @@ namespace Tests\Feature\Instructor;
 
 use App\Models\Course;
 use App\Models\Enrollment;
-use App\Models\Exam;
-use App\Models\Homework;
-use App\Models\Lesson;
-use App\Models\Module;
-use App\Models\Quiz;
 use App\Models\Role;
 use App\Models\ScheduledCourse;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
  * Adversarial Security & Authorization Stress Suite
- * 
+ *
  * Verifies strict boundary isolation, query param tampering immunity,
  * cross-instructor access blocking, role transitions, and zero data leakage.
  */
 class AdversarialSecurityTest extends TestCase
 {
     protected Role $instructorRole;
+
     protected Role $adminRole;
+
     protected Role $studentRole;
 
     protected function setUp(): void
@@ -40,7 +36,7 @@ class AdversarialSecurityTest extends TestCase
 
     protected function createDatabaseSchema(): void
     {
-        if (!Schema::hasTable('users')) {
+        if (! Schema::hasTable('users')) {
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
                 $table->string('nombre')->nullable();
@@ -62,7 +58,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('roles')) {
+        if (! Schema::hasTable('roles')) {
             Schema::create('roles', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
@@ -73,7 +69,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('role_user')) {
+        if (! Schema::hasTable('role_user')) {
             Schema::create('role_user', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('role_id');
@@ -82,7 +78,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('categories')) {
+        if (! Schema::hasTable('categories')) {
             Schema::create('categories', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
@@ -91,7 +87,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('cursos')) {
+        if (! Schema::hasTable('cursos')) {
             Schema::create('cursos', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id')->nullable();
@@ -105,7 +101,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('cursos_programados')) {
+        if (! Schema::hasTable('cursos_programados')) {
             Schema::create('cursos_programados', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id');
@@ -123,7 +119,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('inscripciones')) {
+        if (! Schema::hasTable('inscripciones')) {
             Schema::create('inscripciones', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id');
@@ -135,7 +131,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('lecciones')) {
+        if (! Schema::hasTable('lecciones')) {
             Schema::create('lecciones', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id')->nullable();
@@ -149,7 +145,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('leccion_user')) {
+        if (! Schema::hasTable('leccion_user')) {
             Schema::create('leccion_user', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id');
@@ -160,7 +156,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('pruebas')) {
+        if (! Schema::hasTable('pruebas')) {
             Schema::create('pruebas', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id')->nullable();
@@ -171,7 +167,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('examenes')) {
+        if (! Schema::hasTable('examenes')) {
             Schema::create('examenes', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('inscripcion_id');
@@ -182,7 +178,7 @@ class AdversarialSecurityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('homework')) {
+        if (! Schema::hasTable('homework')) {
             Schema::create('homework', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('leccion_id');
@@ -217,7 +213,7 @@ class AdversarialSecurityTest extends TestCase
             'nombre' => 'Instructor',
             'apellido' => 'Test',
             'name' => 'Instructor Test',
-            'email' => 'instructor_' . uniqid() . '@adversarial.test',
+            'email' => 'instructor_'.uniqid().'@adversarial.test',
             'password' => Hash::make('secret123'),
             'email_verified_at' => now(),
             'activo' => 'si',
@@ -225,6 +221,7 @@ class AdversarialSecurityTest extends TestCase
         ]);
         $user->roles()->syncWithoutDetaching([$this->instructorRole->id]);
         $user->load('roles');
+
         return $user;
     }
 
@@ -234,7 +231,7 @@ class AdversarialSecurityTest extends TestCase
             'nombre' => 'Admin',
             'apellido' => 'Supervisor',
             'name' => 'Admin Supervisor',
-            'email' => 'admin_' . uniqid() . '@adversarial.test',
+            'email' => 'admin_'.uniqid().'@adversarial.test',
             'password' => Hash::make('secret123'),
             'email_verified_at' => now(),
             'activo' => 'si',
@@ -242,6 +239,7 @@ class AdversarialSecurityTest extends TestCase
         ]);
         $user->roles()->syncWithoutDetaching([$this->adminRole->id]);
         $user->load('roles');
+
         return $user;
     }
 
@@ -251,7 +249,7 @@ class AdversarialSecurityTest extends TestCase
             'nombre' => 'Estudiante',
             'apellido' => 'Adversarial',
             'name' => 'Estudiante Adversarial',
-            'email' => 'student_' . uniqid() . '@adversarial.test',
+            'email' => 'student_'.uniqid().'@adversarial.test',
             'password' => Hash::make('secret123'),
             'email_verified_at' => now(),
             'activo' => 'si',
@@ -259,14 +257,15 @@ class AdversarialSecurityTest extends TestCase
         ]);
         $user->roles()->syncWithoutDetaching([$this->studentRole->id]);
         $user->load('roles');
+
         return $user;
     }
 
     protected function createCourse(): Course
     {
         return Course::create([
-            'titulo' => 'Curso ' . uniqid(),
-            'slug' => 'curso-' . uniqid(),
+            'titulo' => 'Curso '.uniqid(),
+            'slug' => 'curso-'.uniqid(),
             'activo' => 'si',
             'is_active' => true,
         ]);
@@ -277,7 +276,7 @@ class AdversarialSecurityTest extends TestCase
         return ScheduledCourse::create([
             'curso_id' => $course->id,
             'user_id' => $instructor->id,
-            'identificador' => 'COHORT-' . uniqid(),
+            'identificador' => 'COHORT-'.uniqid(),
             'fecha_inicio' => now()->subDays(5),
             'fecha_fin' => now()->addDays(25),
             'activo' => 'si',
@@ -295,6 +294,7 @@ class AdversarialSecurityTest extends TestCase
             return (array) $page->props;
         }
         $data = json_decode(json_encode($page), true);
+
         return $data['props'] ?? [];
     }
 
@@ -414,7 +414,7 @@ class AdversarialSecurityTest extends TestCase
         $cohort = $this->createCohort($course, $instructor);
 
         // Malicious SQL injection payload
-        $response = $this->actingAs($instructor)->get("/instructor/cursos/{$course->id}/view?cohort_id=" . urlencode("{$cohort->id}' OR '1'='1"));
+        $response = $this->actingAs($instructor)->get("/instructor/cursos/{$course->id}/view?cohort_id=".urlencode("{$cohort->id}' OR '1'='1"));
 
         $response->assertStatus(404);
     }
@@ -544,8 +544,8 @@ class AdversarialSecurityTest extends TestCase
         $cohorts = collect($props['cohorts'] ?? []);
 
         $cohortIds = $cohorts->pluck('id')->all();
-        $this->assertContains($cohortA->id, $cohortIds, "Assigned Cohort A should be present.");
-        $this->assertNotContains($cohortB->id, $cohortIds, "Unassigned Cohort B must NEVER be leaked in cohorts prop.");
+        $this->assertContains($cohortA->id, $cohortIds, 'Assigned Cohort A should be present.');
+        $this->assertNotContains($cohortB->id, $cohortIds, 'Unassigned Cohort B must NEVER be leaked in cohorts prop.');
     }
 
     public function test_adversarial_students_from_unassigned_cohorts_are_never_leaked(): void
@@ -570,7 +570,7 @@ class AdversarialSecurityTest extends TestCase
         $students = collect($props['students'] ?? []);
 
         $studentIds = $students->pluck('id')->all();
-        $this->assertContains($studentA->id, $studentIds, "Student in Cohort A should be visible.");
-        $this->assertNotContains($studentB->id, $studentIds, "Student in Cohort B must NEVER be visible to Instructor A.");
+        $this->assertContains($studentA->id, $studentIds, 'Student in Cohort A should be visible.');
+        $this->assertNotContains($studentB->id, $studentIds, 'Student in Cohort B must NEVER be visible to Instructor A.');
     }
 }

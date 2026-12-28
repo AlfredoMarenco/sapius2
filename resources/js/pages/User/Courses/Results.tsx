@@ -29,6 +29,18 @@ interface PendingQuiz {
     type: string;
 }
 
+interface HomeworkGradeRow {
+    lesson_id: number;
+    lesson_title: string;
+    homework_title: string;
+    max_points: number;
+    submitted: boolean;
+    is_late: boolean;
+    score: number | null;
+    teacher_feedback: string | null;
+    submitted_at: string | null;
+}
+
 interface Props {
     enrollment: {
         id: number;
@@ -38,9 +50,10 @@ interface Props {
     };
     exams: ExamRow[];
     pendingQuizzes: PendingQuiz[];
+    homeworkGrades?: HomeworkGradeRow[];
 }
 
-export default function Results({ enrollment, exams = [], pendingQuizzes = [] }: Props) {
+export default function Results({ enrollment, exams = [], pendingQuizzes = [], homeworkGrades = [] }: Props) {
     const { auth } = usePage<any>().props;
     const userEmail = auth?.user?.email || auth?.user?.username || 'Alumno';
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
@@ -206,6 +219,56 @@ export default function Results({ enrollment, exams = [], pendingQuizzes = [] }:
                         </table>
                     </div>
                 </div>
+
+                {homeworkGrades.length > 0 && (
+                    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+                        <div className="border-b border-border bg-muted/30 px-5 py-3.5">
+                            <h3 className="text-sm font-bold text-foreground">Calificación Independiente de Tareas</h3>
+                            <p className="text-xs text-muted-foreground">
+                                Esta evaluación es independiente de tu puntaje EGEL/EXANI (700–1300 pts).
+                            </p>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-sm">
+                                <thead className="border-b border-border bg-muted/20 text-xs font-semibold uppercase text-muted-foreground">
+                                    <tr>
+                                        <th className="px-5 py-3">Tarea / Tema</th>
+                                        <th className="px-5 py-3 text-center">Estado</th>
+                                        <th className="px-5 py-3 text-center">Puntaje</th>
+                                        <th className="px-5 py-3">Comentarios del Docente</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border">
+                                    {homeworkGrades.map((hw) => (
+                                        <tr key={hw.lesson_id} className="hover:bg-muted/20 transition-colors">
+                                            <td className="px-5 py-3">
+                                                <p className="font-semibold text-foreground">{hw.homework_title}</p>
+                                                <p className="text-xs text-muted-foreground">{hw.lesson_title}</p>
+                                            </td>
+                                            <td className="px-5 py-3 text-center">
+                                                {hw.submitted ? (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                                                        Entregada
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                                                        Pendiente
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="px-5 py-3 text-center font-semibold">
+                                                {hw.score !== null ? `${hw.score} / ${hw.max_points} pts` : `— / ${hw.max_points} pts`}
+                                            </td>
+                                            <td className="px-5 py-3 text-xs text-muted-foreground">
+                                                {hw.teacher_feedback || 'Sin comentarios'}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                )}
 
                 {pendingQuizzes.length > 0 && (
                     <div className="rounded-xl border border-border bg-card p-5 shadow-sm space-y-3">

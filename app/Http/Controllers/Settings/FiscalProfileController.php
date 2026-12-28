@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Models\UserFiscalProfile;
 use App\Services\Invoicing\ConstanciaFiscalParserService;
+use App\Support\SafeUploadValidator;
 use App\Support\SatCatalogs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -110,7 +111,7 @@ class FiscalProfileController extends Controller
 
         $user = $request->user();
         $file = $request->file('constancia');
-        \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf'], 'constancia');
+        SafeUploadValidator::assertSafeOfficeOrPdf($file, ['pdf'], 'constancia');
         $storedPath = $file->storeAs(
             'fiscal/constancias',
             "constancia-user-{$user->id}.pdf",

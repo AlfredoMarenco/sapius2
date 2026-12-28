@@ -13,7 +13,6 @@ use App\Models\Role;
 use App\Models\ScheduledCourse;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -22,7 +21,9 @@ use Tests\TestCase;
 class InstructorCourseAccessTest extends TestCase
 {
     protected Role $instructorRole;
+
     protected Role $adminRole;
+
     protected Role $studentRole;
 
     protected function setUp(): void
@@ -39,7 +40,7 @@ class InstructorCourseAccessTest extends TestCase
     protected function createDatabaseSchema(): void
     {
         // Users table
-        if (!Schema::hasTable('users')) {
+        if (! Schema::hasTable('users')) {
             Schema::create('users', function (Blueprint $table) {
                 $table->id();
                 $table->string('nombre')->nullable();
@@ -72,7 +73,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Roles table
-        if (!Schema::hasTable('roles')) {
+        if (! Schema::hasTable('roles')) {
             Schema::create('roles', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
@@ -84,7 +85,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Role_User pivot
-        if (!Schema::hasTable('role_user')) {
+        if (! Schema::hasTable('role_user')) {
             Schema::create('role_user', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('role_id');
@@ -94,7 +95,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Categories table
-        if (!Schema::hasTable('categories')) {
+        if (! Schema::hasTable('categories')) {
             Schema::create('categories', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
@@ -105,7 +106,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Courses (cursos) table
-        if (!Schema::hasTable('cursos')) {
+        if (! Schema::hasTable('cursos')) {
             Schema::create('cursos', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id')->nullable();
@@ -123,7 +124,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Scheduled courses (cursos_programados) table
-        if (!Schema::hasTable('cursos_programados')) {
+        if (! Schema::hasTable('cursos_programados')) {
             Schema::create('cursos_programados', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id');
@@ -148,7 +149,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Enrollments (inscripciones) table
-        if (!Schema::hasTable('inscripciones')) {
+        if (! Schema::hasTable('inscripciones')) {
             Schema::create('inscripciones', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id');
@@ -164,7 +165,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Lessons & Modules (lecciones) table
-        if (!Schema::hasTable('lecciones')) {
+        if (! Schema::hasTable('lecciones')) {
             Schema::create('lecciones', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id')->nullable();
@@ -188,7 +189,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Leccion_User progress table
-        if (!Schema::hasTable('leccion_user')) {
+        if (! Schema::hasTable('leccion_user')) {
             Schema::create('leccion_user', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id');
@@ -200,7 +201,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Quizzes (pruebas) table
-        if (!Schema::hasTable('pruebas')) {
+        if (! Schema::hasTable('pruebas')) {
             Schema::create('pruebas', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id')->nullable();
@@ -220,7 +221,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Questions (preguntas) table
-        if (!Schema::hasTable('preguntas')) {
+        if (! Schema::hasTable('preguntas')) {
             Schema::create('preguntas', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('prueba_id');
@@ -237,7 +238,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Exams (examenes) table
-        if (!Schema::hasTable('examenes')) {
+        if (! Schema::hasTable('examenes')) {
             Schema::create('examenes', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('inscripcion_id');
@@ -254,7 +255,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Homework table
-        if (!Schema::hasTable('homework')) {
+        if (! Schema::hasTable('homework')) {
             Schema::create('homework', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('leccion_id');
@@ -265,7 +266,7 @@ class InstructorCourseAccessTest extends TestCase
         }
 
         // Media table
-        if (!Schema::hasTable('media')) {
+        if (! Schema::hasTable('media')) {
             Schema::create('media', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('leccion_id');
@@ -308,7 +309,7 @@ class InstructorCourseAccessTest extends TestCase
             'apellido' => 'Sapius',
             'name' => 'Docente',
             'last_name' => 'Sapius',
-            'email' => 'instructor_' . uniqid() . '@example.com',
+            'email' => 'instructor_'.uniqid().'@example.com',
             'password' => Hash::make('password123'),
             'email_verified_at' => now(),
             'activo' => 'si',
@@ -328,7 +329,7 @@ class InstructorCourseAccessTest extends TestCase
             'apellido' => 'Super',
             'name' => 'Admin',
             'last_name' => 'Super',
-            'email' => 'admin_' . uniqid() . '@example.com',
+            'email' => 'admin_'.uniqid().'@example.com',
             'password' => Hash::make('password123'),
             'email_verified_at' => now(),
             'activo' => 'si',
@@ -348,7 +349,7 @@ class InstructorCourseAccessTest extends TestCase
             'apellido' => 'Prueba',
             'name' => 'Alumno',
             'last_name' => 'Prueba',
-            'email' => 'alumno_' . uniqid() . '@example.com',
+            'email' => 'alumno_'.uniqid().'@example.com',
             'password' => Hash::make('password123'),
             'email_verified_at' => now(),
             'activo' => 'si',
@@ -363,11 +364,12 @@ class InstructorCourseAccessTest extends TestCase
 
     protected function createCourse(array $attributes = []): Course
     {
-        $title = $attributes['titulo'] ?? $attributes['title'] ?? ('Curso ' . uniqid());
+        $title = $attributes['titulo'] ?? $attributes['title'] ?? ('Curso '.uniqid());
+
         return Course::create(array_merge([
             'titulo' => $title,
             'title' => $title,
-            'slug' => 'curso-' . uniqid(),
+            'slug' => 'curso-'.uniqid(),
             'descripcion' => 'Descripción del curso de prueba',
             'description' => 'Descripción del curso de prueba',
             'activo' => 'si',
@@ -382,7 +384,7 @@ class InstructorCourseAccessTest extends TestCase
             'course_id' => $course->id,
             'user_id' => $instructor->id,
             'instructor_id' => $instructor->id,
-            'identificador' => 'GRUPO-' . strtoupper(uniqid()),
+            'identificador' => 'GRUPO-'.strtoupper(uniqid()),
             'fecha_inicio' => now()->subDays(10),
             'fecha_fin' => now()->addDays(30),
             'precio' => 1500.00,
@@ -407,7 +409,7 @@ class InstructorCourseAccessTest extends TestCase
     {
         return Quiz::create(array_merge([
             'curso_id' => $course->id,
-            'titulo' => 'Examen Diagnóstico ' . uniqid(),
+            'titulo' => 'Examen Diagnóstico '.uniqid(),
             'tipo' => 'EXANI',
             'tiempo' => 60,
             'oportunidades' => 1,
@@ -432,7 +434,7 @@ class InstructorCourseAccessTest extends TestCase
     protected function createLesson(Course $course, array $attributes = []): Lesson
     {
         $module = Module::withoutGlobalScopes()->where('curso_id', $course->id)->where('leccion_id', 0)->first();
-        if (!$module) {
+        if (! $module) {
             $module = Module::withoutGlobalScopes()->create([
                 'curso_id' => $course->id,
                 'leccion_id' => 0,
@@ -444,7 +446,7 @@ class InstructorCourseAccessTest extends TestCase
         return Lesson::withoutGlobalScopes()->create(array_merge([
             'curso_id' => $course->id,
             'leccion_id' => $module->id,
-            'titulo' => 'Lección Teórica ' . uniqid(),
+            'titulo' => 'Lección Teórica '.uniqid(),
             'activo' => 'si',
         ], $attributes));
     }
@@ -468,6 +470,7 @@ class InstructorCourseAccessTest extends TestCase
             return (array) $page->props;
         }
         $data = json_decode(json_encode($page), true);
+
         return $data['props'] ?? [];
     }
 

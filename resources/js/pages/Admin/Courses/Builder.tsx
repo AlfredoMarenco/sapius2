@@ -688,8 +688,8 @@ export default function Builder({ course, routePrefix }: Props) {
         type: 'EGEL',
         time_limit: 30,
         attempts_allowed: 1,
-        passing_score: 50,
-        tiempo_caducidad: '3',
+        passing_score: 75,
+        tiempo_caducidad: '20',
         tiempo_vigencia: '10',
         feedback_scope: 'incorrect_only' as string,
         prevent_backtrack: false as boolean,
@@ -729,11 +729,11 @@ export default function Builder({ course, routePrefix }: Props) {
             type: qz?.type ?? 'EGEL',
             time_limit: timeLimitToMinutes(qz?.time_limit),
             attempts_allowed: Number(qz?.attempts_allowed ?? 1),
-            passing_score: Number(qz?.passing_score ?? 50),
+            passing_score: Number(qz?.passing_score ?? 75),
             tiempo_caducidad:
                 qz?.tiempo_caducidad !== undefined && qz?.tiempo_caducidad !== null
                     ? String(qz.tiempo_caducidad)
-                    : '3',
+                    : '20',
             tiempo_vigencia: qz?.tiempo_vigencia
                 ? String(timeLimitToMinutes(qz.tiempo_vigencia))
                 : '10',
@@ -766,11 +766,11 @@ export default function Builder({ course, routePrefix }: Props) {
             type: qz?.type ?? 'EGEL',
             time_limit: timeLimitToMinutes(qz?.time_limit),
             attempts_allowed: Number(qz?.attempts_allowed ?? 1),
-            passing_score: Number(qz?.passing_score ?? 50),
+            passing_score: Number(qz?.passing_score ?? 75),
             tiempo_caducidad:
                 qz?.tiempo_caducidad !== undefined && qz?.tiempo_caducidad !== null
                     ? String(qz.tiempo_caducidad)
-                    : '3',
+                    : '20',
             tiempo_vigencia: qz?.tiempo_vigencia
                 ? String(timeLimitToMinutes(qz.tiempo_vigencia))
                 : '10',
@@ -1135,7 +1135,7 @@ return;
                     try {
                         const response = await axios.post(`${prefix}/media/upload-chunk`, formData, {
                             headers: { 'Content-Type': 'multipart/form-data' },
-                            timeout: 90000,
+                            timeout: index === totalChunks - 1 ? 300000 : 90000,
                             signal: abortController.signal,
                         });
                         completedResponse = response.data;
@@ -2709,9 +2709,12 @@ return;
                                                                         e.target.value,
                                                                     )
                                                                 }
-                                                                placeholder="3"
+                                                                placeholder="20"
                                                                 className="h-11 rounded-xl border-orange-100 font-bold"
                                                             />
+                                                            <span className="text-[11px] font-medium text-neutral-500">
+                                                                Días tras terminar para abrir retro
+                                                            </span>
                                                         </div>
 
                                                         <div className="grid gap-1.5">

@@ -11,18 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('courses')) {
+        if (! Schema::hasTable('courses')) {
             Schema::create('courses', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained()->onDelete('cascade'); // Author/Instructor
-            $table->foreignId('category_id')->constrained()->onDelete('cascade');
-            $table->string('title');
-            $table->string('slug')->unique();
-            $table->text('description')->nullable();
-            $table->string('image')->nullable();
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+                $table->id();
+                $table->foreignId('user_id')->constrained()->onDelete('cascade'); // Author/Instructor
+                $table->foreignId('category_id')->constrained()->onDelete('cascade');
+                $table->string('title');
+                $table->string('slug')->unique();
+                $table->text('description')->nullable();
+                $table->string('image')->nullable();
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
         }
     }
 

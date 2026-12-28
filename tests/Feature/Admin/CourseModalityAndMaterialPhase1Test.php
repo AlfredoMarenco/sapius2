@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Category;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\ScheduledCourse;
@@ -230,7 +231,7 @@ test('catalog and checkout expose modality and physical material flags', functio
     $admin = $this->assignLegacyRole(User::factory()->create(), 'admin');
     $student = $this->assignLegacyRole(User::factory()->create(), 'alumno');
 
-    $category = \App\Models\Category::firstOrCreate(['name' => 'Cursos'], ['slug' => 'cursos']);
+    $category = Category::firstOrCreate(['name' => 'Cursos'], ['slug' => 'cursos']);
     $course = Course::create(['user_id' => $admin->id, 'title' => 'Curso Premium', 'slug' => 'curso-premium', 'activo' => 'si']);
     $schedule = ScheduledCourse::create([
         'curso_id' => $course->id,

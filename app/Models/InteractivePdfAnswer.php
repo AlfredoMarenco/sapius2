@@ -15,11 +15,11 @@ class InteractivePdfAnswer extends Model
     protected $fillable = [
         'user_id',
         'material_pdf_id',
-        'respuestas'
+        'respuestas',
     ];
 
     protected $casts = [
-        'respuestas' => 'array'
+        'respuestas' => 'array',
     ];
 
     public function user()

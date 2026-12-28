@@ -720,6 +720,16 @@ export default function Lesson({
                                                             <div className="text-sm text-neutral-500">
                                                                 Fecha de envío: {new Date(lesson.homework.created_at).toLocaleDateString()}
                                                             </div>
+                                                            {lesson.homework.score !== null && lesson.homework.score !== undefined && lesson.homework_points ? (
+                                                                <div className="mt-2 rounded-lg border border-indigo-200 bg-indigo-50/50 p-3 text-xs text-indigo-900">
+                                                                    <p className="font-semibold">
+                                                                        Calificación independiente: {lesson.homework.score} / {lesson.homework_points} pts
+                                                                    </p>
+                                                                    {lesson.homework.teacher_feedback && (
+                                                                        <p className="mt-1 text-indigo-800">{lesson.homework.teacher_feedback}</p>
+                                                                    )}
+                                                                </div>
+                                                            ) : null}
                                                         </div>
                                                     ) : (
                                                         <div className="w-full">

@@ -123,6 +123,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
 
     // Seguimiento Académico y Desbloqueo de Lecciones
     Route::get('/curso/homework-tracking/{curso_programado_id}/{user_id}', [AcademicTrackingController::class, 'homework'])->name('curso.homework.tracking');
+    Route::get('/homework/{homework}/download', [AcademicTrackingController::class, 'downloadHomework'])->name('homework.download');
+    Route::post('/homework/{homework}/grade', [AcademicTrackingController::class, 'gradeHomework'])->name('homework.grade');
     Route::get('/curso/progress/{curso_programado_id}/{user_id}', [AcademicTrackingController::class, 'progress'])->name('curso.progress');
     Route::post('/curso/lesson/unlock', [AcademicTrackingController::class, 'toggleLessonUnlock'])->name('curso.lesson.unlock');
 

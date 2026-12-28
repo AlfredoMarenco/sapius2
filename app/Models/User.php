@@ -127,12 +127,25 @@ class User extends Authenticatable
     public function getRoleAttribute(): string
     {
         $roles = $this->relationLoaded('roles') ? $this->getRelation('roles') : $this->roles()->get();
-        $role = $roles->first();
-        if (! $role) {
+        if ($roles->isEmpty()) {
             return 'alumno';
         }
 
-        return strtolower($role->slug ?? $role->name);
+        $slugs = $roles->map(fn ($r) => strtolower((string) ($r->slug ?? $r->name ?? '')))->filter()->values();
+        foreach (['admin', 'administrador', 'instructor', 'alumno'] as $priority) {
+            if ($slugs->contains($priority)) {
+                return $priority === 'administrador' ? 'admin' : $priority;
+            }
+        }
+
+        return (string) $slugs->first();
+    }
+
+    public function isInstructorCapable(): bool
+    {
+        $roles = $this->relationLoaded('roles') ? $this->getRelation('roles') : $this->roles()->get();
+
+        return $roles->contains(fn ($r) => strtolower((string) ($r->slug ?? $r->name ?? '')) === 'instructor');
     }
 
     public function getRolAttribute()

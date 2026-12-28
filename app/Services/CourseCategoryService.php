@@ -14,11 +14,13 @@ class CourseCategoryService
         try {
             if (Storage::disk('local')->exists(self::$filePath)) {
                 $decoded = json_decode(Storage::disk('local')->get(self::$filePath), true);
+
                 return is_array($decoded) ? $decoded : [];
             }
         } catch (\Throwable $e) {
             //
         }
+
         return [];
     }
 
@@ -36,12 +38,14 @@ class CourseCategoryService
     public static function getCategoryIdForCourse(int $courseId): ?int
     {
         $map = self::loadMap();
+
         return isset($map[(string) $courseId]) ? (int) $map[(string) $courseId] : null;
     }
 
     public static function getCategoryForCourse(int $courseId): ?Category
     {
         $categoryId = self::getCategoryIdForCourse($courseId);
+
         return $categoryId ? Category::find($categoryId) : null;
     }
 }

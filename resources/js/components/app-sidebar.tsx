@@ -45,6 +45,7 @@ export function AppSidebar() {
     const isInvoicingEnabled = Boolean(invoicingEnabled);
     const userRole = auth.user?.role?.toLowerCase();
     const isAdmin = userRole === 'admin' || userRole === 'administrador';
+    const isAlsoInstructor = Boolean((auth.user as { also_instructor?: boolean } | undefined)?.also_instructor);
     const isInstructor = userRole === 'instructor';
 
     const adminGroups: NavGroup[] = [
@@ -105,6 +106,15 @@ export function AppSidebar() {
                     href: '/admin/envios',
                     icon: Package,
                 },
+                ...(isAdmin && isAlsoInstructor
+                    ? [
+                          {
+                              title: 'Mis Cursos (Vista Docente)',
+                              href: '/instructor/cursos',
+                              icon: Users,
+                          },
+                      ]
+                    : []),
             ],
         },
         {

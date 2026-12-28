@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\YucatanDeliveryUniversity;
 use App\Services\MaterialDeliveryProvisionService;
+use App\Support\SafeUploadValidator;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -78,7 +79,7 @@ class ProfileCompletionController extends Controller
         }
 
         if ($request->hasFile('foto')) {
-            $targetUser->foto = \App\Support\SafeUploadValidator::storeSanitizedImageToDirectory(
+            $targetUser->foto = SafeUploadValidator::storeSanitizedImageToDirectory(
                 $request->file('foto'),
                 storage_path('app/images/usuarios'),
                 'foto'
@@ -86,7 +87,7 @@ class ProfileCompletionController extends Controller
         }
 
         if ($request->hasFile('documento_identificacion')) {
-            \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf(
+            SafeUploadValidator::assertSafeOfficeOrPdf(
                 $request->file('documento_identificacion'),
                 ['pdf'],
                 'documento_identificacion'
@@ -99,7 +100,7 @@ class ProfileCompletionController extends Controller
         }
 
         if ($request->hasFile('pase_ingreso')) {
-            \App\Support\SafeUploadValidator::assertSafeOfficeOrPdf(
+            SafeUploadValidator::assertSafeOfficeOrPdf(
                 $request->file('pase_ingreso'),
                 ['pdf'],
                 'pase_ingreso'

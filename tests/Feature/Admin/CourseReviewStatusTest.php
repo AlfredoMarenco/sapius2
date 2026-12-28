@@ -2,12 +2,10 @@
 
 use App\Models\Category;
 use App\Models\Course;
-use App\Models\CourseDefaultSetting;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\Module;
 use App\Models\ScheduledCourse;
-use App\Models\ScheduledCourseSetting;
 use App\Models\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;

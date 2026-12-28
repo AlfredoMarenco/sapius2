@@ -13,6 +13,9 @@ interface LessonHw {
         id: number;
         is_late: boolean;
         submitted_at: string | null;
+        score?: number | null;
+        max_points?: number | null;
+        teacher_feedback?: string | null;
     } | null;
     is_unlocked: boolean;
     unlock_until: string | null;
@@ -147,6 +150,11 @@ export default function HomeworkTracking({ scheduled, modules = [] }: Props) {
                                                             <CheckCircle2 className="size-3.5" />
                                                             Entregada
                                                         </span>
+                                                        {lesson.homework.score !== null && lesson.homework.score !== undefined && lesson.homework.max_points ? (
+                                                            <span className="rounded-full bg-indigo-500/10 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                                                                {lesson.homework.score} / {lesson.homework.max_points} pts
+                                                            </span>
+                                                        ) : null}
                                                         {lesson.homework.is_late && (
                                                             <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
                                                                 Fuera de tiempo

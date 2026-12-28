@@ -135,7 +135,7 @@ test('student can save fiscal profile and constancia parser extracts SAT fields'
     expect($profile->person_type)->toBe('fisica');
 
     $parser = app(ConstanciaFiscalParserService::class);
-    $parsed = $parser->parseText("
+    $parsed = $parser->parseText('
         CONSTANCIA DE SITUACIÓN FISCAL
         RFC: LOHM950101ABC
         Nombre (s): MARIA FERNANDA
@@ -144,7 +144,7 @@ test('student can save fiscal profile and constancia parser extracts SAT fields'
         Código Postal: 97000
         Regímenes:
         Régimen Simplificado de Confianza
-    ");
+    ');
 
     expect($parsed['detected'])->toBeTrue();
     expect($parsed['rfc'])->toBe('LOHM950101ABC');

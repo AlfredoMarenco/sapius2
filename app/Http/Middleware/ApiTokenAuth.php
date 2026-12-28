@@ -7,6 +7,7 @@ use App\Support\MobileStreamToken;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class ApiTokenAuth
@@ -80,7 +81,7 @@ class ApiTokenAuth
                 ->first();
         } else {
             // Fallback para entornos donde users no tiene api_token (congelamiento de BD)
-            $cachedUserId = \Illuminate\Support\Facades\Cache::get('electron_api_token:'.$token);
+            $cachedUserId = Cache::get('electron_api_token:'.$token);
             $sessionsFile = storage_path('app/electron-auth/sessions.json');
             $sessions = ['tokens' => [], 'macs' => []];
             if (is_file($sessionsFile)) {
@@ -93,7 +94,7 @@ class ApiTokenAuth
 
             if (! $cachedUserId && isset($sessions['tokens'][$token])) {
                 $cachedUserId = (int) $sessions['tokens'][$token];
-                \Illuminate\Support\Facades\Cache::put('electron_api_token:'.$token, $cachedUserId, now()->addDays(30));
+                Cache::put('electron_api_token:'.$token, $cachedUserId, now()->addDays(30));
             }
 
             if (! $cachedUserId) {
@@ -106,7 +107,7 @@ class ApiTokenAuth
                             $sessions['tokens'][$token] = $cachedUserId;
                             @mkdir(dirname($sessionsFile), 0775, true);
                             @file_put_contents($sessionsFile, json_encode($sessions, JSON_PRETTY_PRINT), LOCK_EX);
-                            \Illuminate\Support\Facades\Cache::put('electron_api_token:'.$token, $cachedUserId, now()->addDays(30));
+                            Cache::put('electron_api_token:'.$token, $cachedUserId, now()->addDays(30));
                             break;
                         }
                     }

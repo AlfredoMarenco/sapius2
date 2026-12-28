@@ -20,7 +20,7 @@ class ProgrammingCalendar extends Model
         'group_name',
         'position',
     ];
-    
+
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',

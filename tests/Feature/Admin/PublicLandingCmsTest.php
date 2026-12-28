@@ -2,8 +2,8 @@
 
 use App\Models\Pride;
 use App\Models\PublicFaq;
-use App\Models\PublicPrideSubmission;
 use App\Models\PublicPricingPackage;
+use App\Models\PublicPrideSubmission;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 

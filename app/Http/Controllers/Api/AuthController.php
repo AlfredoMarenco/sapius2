@@ -10,6 +10,7 @@ use App\Services\StrikeService;
 use App\Support\StrikeDetails;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
@@ -69,7 +70,7 @@ class AuthController extends Controller
         } else {
             // Soporte fallback sin alterar la tabla users (Cache + archivo persistente resistente a optimize:clear)
             $this->revokeFallbackTokensForUser((int) $user->id);
-            \Illuminate\Support\Facades\Cache::put('electron_api_token:'.$generatedToken, $user->id, now()->addDays(30));
+            Cache::put('electron_api_token:'.$generatedToken, $user->id, now()->addDays(30));
             $this->persistElectronSession('tokens', $generatedToken, $user->id);
         }
 
@@ -270,7 +271,7 @@ class AuthController extends Controller
         $changed = false;
         foreach ($decoded['tokens'] as $tok => $uid) {
             if ((int) $uid === $userId) {
-                \Illuminate\Support\Facades\Cache::forget('electron_api_token:'.$tok);
+                Cache::forget('electron_api_token:'.$tok);
                 unset($decoded['tokens'][$tok]);
                 $changed = true;
             }
@@ -304,6 +305,7 @@ class AuthController extends Controller
             return null;
         }
         $decoded = json_decode((string) @file_get_contents($file), true);
+
         return is_array($decoded) ? ($decoded[$bucket][$key] ?? null) : null;
     }
 }

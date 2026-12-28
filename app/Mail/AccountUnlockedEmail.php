@@ -3,8 +3,8 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -41,7 +41,7 @@ class AccountUnlockedEmail extends Mailable
         return new Content(
             markdown: 'emails.users.account_unlocked',
             with: [
-                'user' => $this->user
+                'user' => $this->user,
             ]
         );
     }
@@ -49,7 +49,7 @@ class AccountUnlockedEmail extends Mailable
     /**
      * Get the attachments for the message.
      *
-     * @return array<int, \Illuminate\Mail\Mailables\Attachment>
+     * @return array<int, Attachment>
      */
     public function attachments(): array
     {

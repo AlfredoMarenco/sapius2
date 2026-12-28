@@ -14,15 +14,18 @@ class Prueba extends Model
         'prevent_backtrack' => 'boolean',
     ];
 
-    public function Preguntas(){
+    public function Preguntas()
+    {
         return $this->hasMany('App\Models\Cursos\Pregunta');
     }
 
-    public function Leccion(){
+    public function Leccion()
+    {
         return $this->belongsTo('App\Models\Cursos\Leccion');
     }
 
-    public function Examenes(){
+    public function Examenes()
+    {
         return $this->hasMany('App\Models\Evaluacion\Examen');
     }
 }

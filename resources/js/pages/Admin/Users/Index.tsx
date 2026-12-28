@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import {
     Select,
     SelectContent,
@@ -60,6 +61,7 @@ interface UserRecord {
     username: string;
     email: string;
     role: string;
+    also_instructor?: boolean;
     is_active: boolean;
     is_validated: boolean;
     is_blocked: boolean;
@@ -111,6 +113,7 @@ export default function UsersIndex({
         password_confirmation: '',
         rol_id: roles.length > 0 ? String(roles[0].id) : '',
         role: 'alumno',
+        also_instructor: false,
     });
 
     const handleSearchSubmit = (e: React.FormEvent) => {
@@ -282,7 +285,7 @@ export default function UsersIndex({
                                                 {user.name}
                                             </span>
                                             <Badge variant="outline" className="text-[11px] capitalize">
-                                                {user.role}
+                                                {user.role}{user.also_instructor ? ' · Docente' : ''}
                                             </Badge>
                                         </div>
                                         <p className="text-xs text-neutral-500 truncate mt-0.5">
@@ -455,7 +458,7 @@ export default function UsersIndex({
                                                     variant="outline"
                                                     className="text-[11px] font-semibold capitalize"
                                                 >
-                                                    {user.role}
+                                                    {user.role}{user.also_instructor ? ' · Docente' : ''}
                                                 </Badge>
                                                 <Badge
                                                     variant={
@@ -805,6 +808,26 @@ export default function UsersIndex({
                                 </p>
                             )}
                         </div>
+
+                        {createForm.data.role.toLowerCase() === 'admin' && (
+                            <div className="flex items-center justify-between rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/20">
+                                <div className="space-y-0.5 pr-3">
+                                    <Label htmlFor="create_also_instructor" className="text-xs font-semibold">
+                                        También imparte clases como Docente / Maestro
+                                    </Label>
+                                    <p className="text-[11px] text-muted-foreground">
+                                        Aparecerá en el selector de docentes sin perder acceso de Administrador.
+                                    </p>
+                                </div>
+                                <Switch
+                                    id="create_also_instructor"
+                                    checked={createForm.data.also_instructor}
+                                    onCheckedChange={(checked) =>
+                                        createForm.setData('also_instructor', checked)
+                                    }
+                                />
+                            </div>
+                        )}
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">

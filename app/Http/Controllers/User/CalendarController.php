@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\ProgrammingCalendar;
+use App\Models\ScheduledCourseSetting;
 use App\Models\ZoomClass;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -235,7 +236,7 @@ class CalendarController extends Controller
             $scheduledIds = collect($coursesSummary)->pluck('scheduled_id')->filter()->unique()->values()->all();
             if (! empty($scheduledIds) && Schema::hasTable('zoom_classes')) {
                 if (Schema::hasTable('scheduled_course_settings')) {
-                    $asyncIds = \App\Models\ScheduledCourseSetting::whereIn('curso_programado_id', $scheduledIds)
+                    $asyncIds = ScheduledCourseSetting::whereIn('curso_programado_id', $scheduledIds)
                         ->where(function ($q) {
                             $q->where('modality', 'asynchronous')
                                 ->orWhere('has_zoom_advisories', false);

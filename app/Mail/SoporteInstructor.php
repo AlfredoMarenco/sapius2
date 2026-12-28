@@ -3,18 +3,18 @@
 namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Mail\Mailables\Address;
 
 class SoporteInstructor extends Mailable
 {
     use Queueable, SerializesModels;
 
     public $data;
+
     public $user;
 
     public function __construct($data, $user)
@@ -26,9 +26,9 @@ class SoporteInstructor extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Soporte Instructor: ' . $this->data['asunto'],
+            subject: 'Soporte Instructor: '.$this->data['asunto'],
             replyTo: [
-                new Address($this->user->email, $this->user->name . ' ' . $this->user->last_name)
+                new Address($this->user->email, $this->user->name.' '.$this->user->last_name),
             ]
         );
     }
@@ -36,7 +36,7 @@ class SoporteInstructor extends Mailable
     public function content(): Content
     {
         return new Content(
-            htmlString: '<p><strong>Instructor:</strong> ' . $this->user->name . ' ' . $this->user->last_name . ' (' . $this->user->email . ')</p><p><strong>Mensaje:</strong><br/>' . nl2br(e($this->data['mensaje'])) . '</p>'
+            htmlString: '<p><strong>Instructor:</strong> '.$this->user->name.' '.$this->user->last_name.' ('.$this->user->email.')</p><p><strong>Mensaje:</strong><br/>'.nl2br(e($this->data['mensaje'])).'</p>'
         );
     }
 

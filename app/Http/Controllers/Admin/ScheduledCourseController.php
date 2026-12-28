@@ -183,12 +183,18 @@ class ScheduledCourseController extends Controller
                 'title' => $c->titulo,
             ]);
 
-        $instructors = User::whereHas('roles', function ($q) {
-            $q->whereIn('slug', ['admin', 'instructor']);
-        })->get()->map(fn ($u) => [
-            'id' => $u->id,
-            'name' => $u->name ?: ($u->nombre_completo ?: $u->email),
-        ])->sortBy('name')->values();
+        $instructors = User::where('activo', 'si')
+            ->whereHas('roles', function ($q) {
+                $q->where('roles.slug', 'instructor');
+            })
+            ->orderBy('nombre')
+            ->orderBy('apellido')
+            ->get()
+            ->map(fn ($u) => [
+                'id' => $u->id,
+                'name' => trim(($u->nombre ?? $u->first_name ?? '').' '.($u->apellido ?? $u->last_name ?? '')) ?: ($u->name ?: $u->email),
+            ])
+            ->values();
 
         return Inertia::render('Admin/Schedules/Index', [
             'schedules' => $schedules,

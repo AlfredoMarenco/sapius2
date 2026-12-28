@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { 
     Select, 
     SelectContent, 
@@ -26,6 +27,7 @@ interface UserData {
     universidad_procedencia?: string | null;
     especialidad?: string | null;
     rol_id: number | null;
+    also_instructor?: boolean;
 }
 
 interface Role {
@@ -58,7 +60,11 @@ export default function EditUser({ user, roles, yucatanUniversities = [] }: Prop
         universidad_procedencia: user.universidad_procedencia || '',
         especialidad: user.especialidad || '',
         rol_id: user.rol_id ? String(user.rol_id) : '',
+        also_instructor: Boolean(user.also_instructor),
     });
+
+    const selectedRole = roles.find((r) => String(r.id) === data.rol_id);
+    const isAdminRole = (selectedRole?.slug || selectedRole?.name || '').toLowerCase() === 'admin';
 
     const isPresetUni = yucatanUniversities.some(
         (u) => u.name === (user.universidad_procedencia || ''),
@@ -252,6 +258,23 @@ export default function EditUser({ user, roles, yucatanUniversities = [] }: Prop
                                     </Select>
                                     {errors.rol_id && <p className="text-sm text-red-500">{errors.rol_id}</p>}
                                 </div>
+                                {isAdminRole && (
+                                    <div className="md:col-span-2 flex items-center justify-between rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-4 dark:border-indigo-900/50 dark:bg-indigo-950/20">
+                                        <div className="space-y-0.5 pr-4">
+                                            <Label htmlFor="also_instructor" className="font-semibold text-sm">
+                                                También imparte clases como Docente / Maestro
+                                            </Label>
+                                            <p className="text-xs text-muted-foreground">
+                                                Permite que este administrador aparezca como docente en Cursos y Cohortes sin perder su rol de Administrador.
+                                            </p>
+                                        </div>
+                                        <Switch
+                                            id="also_instructor"
+                                            checked={data.also_instructor}
+                                            onCheckedChange={(checked) => setData('also_instructor', checked)}
+                                        />
+                                    </div>
+                                )}
                             </div>
                         </CardContent>
                         <CardFooter className="bg-neutral-50/50 dark:bg-neutral-900/50 border-t border-neutral-100 dark:border-neutral-800 p-6 flex justify-end gap-3">

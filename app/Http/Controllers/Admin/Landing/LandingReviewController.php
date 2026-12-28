@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Admin\Landing;
 
 use App\Http\Controllers\Controller;
-use App\Models\Review;
 use App\Models\Course;
+use App\Models\Review;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -17,6 +17,7 @@ class LandingReviewController extends Controller
             ->get()
             ->map(function (Review $r) {
                 $course = $r->scheduledCourse?->course;
+
                 return [
                     'id' => $r->id,
                     'user_name' => $r->name ?: ($r->user?->name ?? 'Alumno Sapius'),

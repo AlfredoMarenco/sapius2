@@ -2,10 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-
 use App\Concerns\MapsLegacyAttributes;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Matrícula de un alumno en una cohorte (tabla legacy `inscripciones`, usa MapsLegacyAttributes).
@@ -26,11 +25,9 @@ class Enrollment extends Model
         'enrolled_at' => 'created_at',
     ];
 
-
     protected $casts = [
         'enrolled_at' => 'datetime',
     ];
-
 
     public function user()
     {

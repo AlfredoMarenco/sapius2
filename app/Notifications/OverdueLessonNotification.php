@@ -14,7 +14,6 @@ class OverdueLessonNotification extends Notification
     /**
      * Create a new notification instance.
      *
-     * @param  array  $data
      * @return void
      */
     public function __construct(array $data)
@@ -26,7 +25,6 @@ class OverdueLessonNotification extends Notification
      * Get the notification's delivery channels.
      *
      * @param  mixed  $notifiable
-     * @return array
      */
     public function via($notifiable): array
     {
@@ -37,7 +35,6 @@ class OverdueLessonNotification extends Notification
      * Get the array representation of the notification.
      *
      * @param  mixed  $notifiable
-     * @return array
      */
     public function toArray($notifiable): array
     {

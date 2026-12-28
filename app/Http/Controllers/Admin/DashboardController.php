@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ScheduledCourse;
 use App\Models\Course;
+use App\Models\ScheduledCourse;
 use App\Models\User;
-use Illuminate\Http\Request;
+use Carbon\Carbon;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
@@ -26,10 +26,10 @@ class DashboardController extends Controller
                     'id' => $sc->id,
                     'internal_id' => $sc->identificador,
                     'price' => $sc->precio,
-                    'start_date' => $sc->fecha_inicio ? \Carbon\Carbon::parse($sc->fecha_inicio)->format('d/m/Y') : null,
-                    'end_date' => $sc->fecha_fin ? \Carbon\Carbon::parse($sc->fecha_fin)->format('d/m/Y') : null,
-                    'sale_start_date' => $sc->fecha_inicio_venta ? \Carbon\Carbon::parse($sc->fecha_inicio_venta)->format('d/m/Y') : null,
-                    'sale_end_date' => $sc->fecha_fin_venta ? \Carbon\Carbon::parse($sc->fecha_fin_venta)->format('d/m/Y') : null,
+                    'start_date' => $sc->fecha_inicio ? Carbon::parse($sc->fecha_inicio)->format('d/m/Y') : null,
+                    'end_date' => $sc->fecha_fin ? Carbon::parse($sc->fecha_fin)->format('d/m/Y') : null,
+                    'sale_start_date' => $sc->fecha_inicio_venta ? Carbon::parse($sc->fecha_inicio_venta)->format('d/m/Y') : null,
+                    'sale_end_date' => $sc->fecha_fin_venta ? Carbon::parse($sc->fecha_fin_venta)->format('d/m/Y') : null,
                     'enrollments_count' => $sc->enrollments_count,
                     'course' => $sc->course ? [
                         'id' => $sc->course->id,

@@ -208,6 +208,10 @@ trait CreatesLegacySchema
                 $table->unsignedBigInteger('user_id');
                 $table->boolean('is_late')->default(false);
                 $table->string('file_path')->nullable();
+                $table->decimal('score', 6, 2)->nullable();
+                $table->text('teacher_feedback')->nullable();
+                $table->timestamp('graded_at')->nullable();
+                $table->unsignedBigInteger('graded_by')->nullable();
                 $table->timestamps();
             });
         }

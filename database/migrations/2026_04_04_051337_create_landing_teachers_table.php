@@ -11,15 +11,15 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('landing_teachers')) {
+        if (! Schema::hasTable('landing_teachers')) {
             Schema::create('landing_teachers', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
-            $table->string('description')->nullable();
-            $table->string('img');
-            $table->integer('position')->default(0);
-            $table->timestamps();
-        });
+                $table->id();
+                $table->string('name');
+                $table->string('description')->nullable();
+                $table->string('img');
+                $table->integer('position')->default(0);
+                $table->timestamps();
+            });
         }
     }
 

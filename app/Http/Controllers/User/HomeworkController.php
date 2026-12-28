@@ -11,6 +11,7 @@ use App\Support\SafeUploadValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 class HomeworkController extends Controller
@@ -63,6 +64,9 @@ class HomeworkController extends Controller
         $homework->leccion_id = $leccion->id;
         $homework->user_id = $user->id;
         $homework->is_late = $isLate ? 1 : 0;
+        if (Schema::hasColumn('homework', 'file_path')) {
+            $homework->file_path = $relativePath;
+        }
         $homework->save();
 
         $datos = [

@@ -38,7 +38,9 @@ use Tests\TestCase;
 class InstructorChallenger2DataIntegrityTest extends TestCase
 {
     protected Role $instructorRole;
+
     protected Role $adminRole;
+
     protected Role $studentRole;
 
     protected function setUp(): void
@@ -83,7 +85,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             $table->timestamps();
         });
 
-        if (!Schema::hasTable('roles')) {
+        if (! Schema::hasTable('roles')) {
             Schema::create('roles', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
@@ -94,7 +96,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('role_user')) {
+        if (! Schema::hasTable('role_user')) {
             Schema::create('role_user', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('role_id');
@@ -103,7 +105,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('categories')) {
+        if (! Schema::hasTable('categories')) {
             Schema::create('categories', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
@@ -112,7 +114,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('cursos')) {
+        if (! Schema::hasTable('cursos')) {
             Schema::create('cursos', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id')->nullable();
@@ -126,7 +128,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('cursos_programados')) {
+        if (! Schema::hasTable('cursos_programados')) {
             Schema::create('cursos_programados', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id');
@@ -145,7 +147,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('inscripciones')) {
+        if (! Schema::hasTable('inscripciones')) {
             Schema::create('inscripciones', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id');
@@ -157,7 +159,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('lecciones')) {
+        if (! Schema::hasTable('lecciones')) {
             Schema::create('lecciones', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id')->nullable();
@@ -171,7 +173,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('leccion_user')) {
+        if (! Schema::hasTable('leccion_user')) {
             Schema::create('leccion_user', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('user_id');
@@ -182,7 +184,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('pruebas')) {
+        if (! Schema::hasTable('pruebas')) {
             Schema::create('pruebas', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('curso_id')->nullable();
@@ -198,7 +200,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('examenes')) {
+        if (! Schema::hasTable('examenes')) {
             Schema::create('examenes', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('inscripcion_id');
@@ -210,7 +212,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('homework')) {
+        if (! Schema::hasTable('homework')) {
             Schema::create('homework', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('leccion_id');
@@ -220,7 +222,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             });
         }
 
-        if (!Schema::hasTable('media')) {
+        if (! Schema::hasTable('media')) {
             Schema::create('media', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('leccion_id');
@@ -257,7 +259,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
         $user = User::create(array_merge([
             'nombre' => 'Docente',
             'apellido' => 'Sapius',
-            'email' => 'instructor_' . uniqid() . '@example.com',
+            'email' => 'instructor_'.uniqid().'@example.com',
             'password' => Hash::make('password123'),
             'activo' => 'si',
             'is_active' => true,
@@ -274,7 +276,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
         $user = User::create(array_merge([
             'nombre' => 'Alumno',
             'apellido' => 'Prueba',
-            'email' => 'alumno_' . uniqid() . '@example.com',
+            'email' => 'alumno_'.uniqid().'@example.com',
             'password' => Hash::make('password123'),
             'activo' => 'si',
             'is_active' => true,
@@ -289,7 +291,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
     protected function createCourse(array $attributes = []): Course
     {
         return Course::create(array_merge([
-            'titulo' => 'Curso ' . uniqid(),
+            'titulo' => 'Curso '.uniqid(),
             'activo' => 'si',
             'is_active' => true,
         ], $attributes));
@@ -300,7 +302,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
         return ScheduledCourse::create(array_merge([
             'curso_id' => $course->id,
             'user_id' => $instructor->id,
-            'identificador' => 'GRUPO-' . strtoupper(uniqid()),
+            'identificador' => 'GRUPO-'.strtoupper(uniqid()),
             'fecha_inicio' => now()->subDays(5),
             'fecha_fin' => now()->addDays(25),
             'activo' => 'si',
@@ -321,7 +323,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
     {
         return Quiz::create(array_merge([
             'curso_id' => $course->id,
-            'titulo' => 'Evaluación ' . uniqid(),
+            'titulo' => 'Evaluación '.uniqid(),
             'tipo' => 'EXANI',
             'tiempo' => 60,
             'oportunidades' => 1,
@@ -342,7 +344,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
     protected function createLesson(Course $course, array $attributes = []): Lesson
     {
         $module = Module::withoutGlobalScopes()->where('curso_id', $course->id)->where('leccion_id', 0)->first();
-        if (!$module) {
+        if (! $module) {
             $module = Module::withoutGlobalScopes()->create([
                 'curso_id' => $course->id,
                 'leccion_id' => 0,
@@ -354,7 +356,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
         return Lesson::withoutGlobalScopes()->create(array_merge([
             'curso_id' => $course->id,
             'leccion_id' => $module->id,
-            'titulo' => 'Lección ' . uniqid(),
+            'titulo' => 'Lección '.uniqid(),
             'activo' => 'si',
         ], $attributes));
     }
@@ -369,6 +371,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             return (array) $page->props;
         }
         $data = json_decode(json_encode($page), true);
+
         return $data['props'] ?? [];
     }
 
@@ -429,7 +432,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
         $nonAcceptedStatuses = ['pendiente', 'rechazado', 'cancelado', 'espera', 'baja', '', '0', 'false', 'NO', 'None'];
 
         foreach ($nonAcceptedStatuses as $status) {
-            $student = $this->createStudent(['nombre' => 'Student ' . $status]);
+            $student = $this->createStudent(['nombre' => 'Student '.$status]);
             $this->enrollStudent($cohort, $student, $status);
         }
 
@@ -1087,7 +1090,7 @@ class InstructorChallenger2DataIntegrityTest extends TestCase
             $student = $this->createStudent([
                 'nombre' => "Estudiante $i",
                 'apellido' => "Apellido $i",
-                'email' => "stress_student_{$i}_" . uniqid() . "@sapius.com",
+                'email' => "stress_student_{$i}_".uniqid().'@sapius.com',
             ]);
 
             $enrollment = $this->enrollStudent($cohort, $student, $acceptedStatus);

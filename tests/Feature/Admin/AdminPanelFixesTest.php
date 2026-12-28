@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Course;
+use App\Models\Homework;
 use App\Models\Lesson;
 use App\Models\Module;
 use App\Models\Question;
@@ -138,4 +139,95 @@ test('non-allowlisted admin does not receive qa-bot script or __SAPIUS_QA_ADMIN_
     $response->assertOk();
     $response->assertDontSee('window.__SAPIUS_QA_ADMIN__ = true', false);
     $response->assertDontSee('/js/qa-bot.js', false);
+});
+
+test('dual role admin and instructor preserves primary admin role and appears in course instructors', function () {
+    $adminRoleId = DB::table('roles')->where('slug', 'admin')->value('id');
+    $instructorRoleId = DB::table('roles')->where('slug', 'instructor')->value('id');
+
+    $vero = User::factory()->create(['nombre' => 'Vero', 'apellido' => 'Gonzalez', 'activo' => 'si']);
+    $vero->roles()->sync([$instructorRoleId, $adminRoleId]);
+    $vero->unsetRelation('roles');
+
+    expect($vero->role)->toBe('admin');
+    expect($vero->isInstructorCapable())->toBeTrue();
+
+    $course = Course::create(['user_id' => $vero->id, 'titulo' => 'EGEL Nutrición', 'activo' => 'si']);
+
+    $this->actingAs($vero)
+        ->get("/admin/courses/{$course->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('instructors.0.id', $vero->id)
+        );
+});
+
+test('new quiz defaults to 75 percent (1150 pts) and 20 days while legacy null keeps 1000 pts', function () {
+    $admin = $this->assignLegacyRole(User::factory()->create(), 'admin');
+    $course = Course::create(['user_id' => $admin->id, 'titulo' => 'EGEL', 'activo' => 'si']);
+    $module = Module::create(['curso_id' => $course->id, 'leccion_id' => 0, 'titulo' => 'M1', 'posicion' => 1, 'activo' => 'si']);
+    $lesson = Lesson::create(['curso_id' => $course->id, 'leccion_id' => $module->id, 'titulo' => 'L1', 'posicion' => 1, 'activo' => 'si']);
+
+    $this->actingAs($admin)
+        ->post("/admin/lessons/{$lesson->id}/quiz", [
+            'title' => 'Examen Default 2027',
+            'type' => 'EGEL',
+            'time_limit' => 30,
+            'attempts_allowed' => 1,
+        ])
+        ->assertRedirect();
+
+    $newQuiz = Quiz::where('titulo', 'Examen Default 2027')->firstOrFail();
+    expect((int) $newQuiz->tiempo_caducidad)->toBe(20);
+    expect((float) $newQuiz->passing_score)->toBe(75.0);
+    expect($newQuiz->resolveScaleThresholds())->toBe([1150.0, 1300.0]);
+
+    $legacyQuiz = Quiz::create([
+        'curso_id' => $course->id,
+        'leccion_id' => $lesson->id,
+        'titulo' => 'Examen Legacy',
+        'tipo' => 'EGEL',
+        'tiempo' => '00:30:00',
+        'oportunidades' => 1,
+        'activo' => 'si',
+    ]);
+    DB::table('pruebas')->where('id', $legacyQuiz->id)->update(['passing_score' => null]);
+    $legacyQuiz->refresh();
+
+    expect($legacyQuiz->resolveScaleThresholds())->toBe([1000.0, 1300.0]);
+});
+
+test('admin can grade student homework independently', function () {
+    $admin = $this->assignLegacyRole(User::factory()->create(), 'admin');
+    $student = $this->assignLegacyRole(User::factory()->create(), 'alumno');
+    $course = Course::create(['user_id' => $admin->id, 'titulo' => 'EGEL', 'activo' => 'si']);
+    $module = Module::create(['curso_id' => $course->id, 'leccion_id' => 0, 'titulo' => 'M1', 'posicion' => 1, 'activo' => 'si']);
+    $lesson = Lesson::create([
+        'curso_id' => $course->id,
+        'leccion_id' => $module->id,
+        'titulo' => 'Primer Año',
+        'posicion' => 1,
+        'activo' => 'si',
+        'homework_title' => 'Tarea: Primer Año',
+        'homework_points' => 20,
+    ]);
+
+    $hw = Homework::create([
+        'leccion_id' => $lesson->id,
+        'user_id' => $student->id,
+        'is_late' => false,
+        'file_path' => 'tareas/demo.pdf',
+    ]);
+
+    $this->actingAs($admin)
+        ->post("/admin/homework/{$hw->id}/grade", [
+            'score' => 18.5,
+            'teacher_feedback' => 'Excelente resumen clínico.',
+        ])
+        ->assertRedirect();
+
+    $hw->refresh();
+    expect((float) $hw->score)->toBe(18.5);
+    expect($hw->teacher_feedback)->toBe('Excelente resumen clínico.');
+    expect($hw->graded_by)->toBe($admin->id);
 });

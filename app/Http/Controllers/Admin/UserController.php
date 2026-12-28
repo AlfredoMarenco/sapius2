@@ -56,14 +56,15 @@ class UserController extends Controller
         }
 
         $users = $query->orderBy('id', 'desc')->paginate(20)->withQueryString()->through(function ($u) {
-            $role = $u->roles->first();
+            $role = $u->role;
 
             return [
                 'id' => $u->id,
                 'name' => $u->name,
                 'username' => $u->username,
                 'email' => $u->email,
-                'role' => $role ? strtolower($role->slug ?? $role->name) : 'alumno',
+                'role' => $role,
+                'also_instructor' => $role === 'admin' && $u->isInstructorCapable(),
                 'is_active' => $u->activo === 'si',
                 'is_validated' => $u->validado === 'si',
                 'is_blocked' => (bool) $u->is_blocked,
@@ -272,11 +273,14 @@ class UserController extends Controller
             'email' => 'required|email|max:255|unique:users,email',
             'password' => 'nullable|string|min:8',
             'rol_id' => 'required|exists:roles,id',
+            'also_instructor' => 'nullable|boolean',
             'validado' => 'nullable|in:si,no',
             'activo' => 'nullable|in:si,no',
         ]);
 
-        $user = DB::transaction(function () use ($validated) {
+        $alsoInstructor = $request->boolean('also_instructor');
+
+        $user = DB::transaction(function () use ($validated, $alsoInstructor) {
             $user = new User;
             $user->nombre = strip_tags($validated['nombre']);
             $user->apellido = strip_tags($validated['apellido']);
@@ -288,12 +292,23 @@ class UserController extends Controller
             $user->save();
 
             $now = now();
-            $user->roles()->sync([
-                (int) $validated['rol_id'] => [
+            $roleIds = [(int) $validated['rol_id']];
+            $primaryRole = Role::find((int) $validated['rol_id']);
+            if ($alsoInstructor && $primaryRole && strtolower((string) $primaryRole->slug) === 'admin') {
+                $instructorRoleId = Role::where('slug', 'instructor')->value('id');
+                if ($instructorRoleId) {
+                    $roleIds[] = (int) $instructorRoleId;
+                }
+            }
+
+            $syncPayload = [];
+            foreach (array_unique($roleIds) as $rId) {
+                $syncPayload[$rId] = [
                     'created_at' => $now,
                     'updated_at' => $now,
-                ],
-            ]);
+                ];
+            }
+            $user->roles()->sync($syncPayload);
 
             return $user;
         });
@@ -318,6 +333,14 @@ class UserController extends Controller
             ? YucatanDeliveryUniversity::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'short_name', 'city'])
             : [];
 
+        $primaryRole = $user->roles->sortBy(function ($r) {
+            return match (strtolower((string) ($r->slug ?? $r->name ?? ''))) {
+                'admin', 'administrador' => 0,
+                'instructor' => 1,
+                default => 2,
+            };
+        })->first();
+
         return Inertia::render('Admin/Users/Edit', [
             'user' => [
                 'id' => $user->id,
@@ -329,7 +352,8 @@ class UserController extends Controller
                 'folio' => $user->folio,
                 'universidad_procedencia' => $user->universidad_procedencia,
                 'especialidad' => $user->especialidad,
-                'rol_id' => $user->roles->first() ? $user->roles->first()->id : null,
+                'rol_id' => $primaryRole ? $primaryRole->id : null,
+                'also_instructor' => $user->isInstructorCapable(),
             ],
             'roles' => $roles,
             'yucatanUniversities' => $yucatanUniversities,
@@ -435,6 +459,7 @@ class UserController extends Controller
             'username' => 'required|string|max:255|unique:users,username,'.$id,
             'email' => 'required|email|max:255|unique:users,email,'.$id,
             'rol_id' => 'required|exists:roles,id',
+            'also_instructor' => 'nullable|boolean',
             'password' => 'nullable|string|min:8',
             'telefono' => 'nullable|string|max:30',
             'folio' => 'nullable|string|max:100',
@@ -465,12 +490,23 @@ class UserController extends Controller
             $user->save();
 
             $now = now();
-            $user->roles()->sync([
-                (int) $validated['rol_id'] => [
+            $roleIds = [(int) $validated['rol_id']];
+            $primaryRole = Role::find((int) $validated['rol_id']);
+            if ($request->boolean('also_instructor') && $primaryRole && strtolower((string) $primaryRole->slug) === 'admin') {
+                $instructorRoleId = Role::where('slug', 'instructor')->value('id');
+                if ($instructorRoleId) {
+                    $roleIds[] = (int) $instructorRoleId;
+                }
+            }
+
+            $syncPayload = [];
+            foreach (array_unique($roleIds) as $rId) {
+                $syncPayload[$rId] = [
                     'created_at' => $now,
                     'updated_at' => $now,
-                ],
-            ]);
+                ];
+            }
+            $user->roles()->sync($syncPayload);
             $user->unsetRelation('roles');
         });
 

@@ -16,7 +16,21 @@ class Homework extends Model
         'leccion_id',
         'is_late',
         'user_id',
+        'file_path',
+        'score',
+        'teacher_feedback',
+        'graded_at',
+        'graded_by',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_late' => 'boolean',
+            'score' => 'float',
+            'graded_at' => 'datetime',
+        ];
+    }
 
     public function lesson()
     {

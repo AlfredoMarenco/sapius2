@@ -680,6 +680,9 @@ class ElectronPanelController extends Controller
         $homework->leccion_id = $leccion->id;
         $homework->user_id = $user->id;
         $homework->is_late = $isLate;
+        if ($storedPath && Schema::hasColumn('homework', 'file_path')) {
+            $homework->file_path = $storedPath;
+        }
         $homework->save();
 
         return response()->json([

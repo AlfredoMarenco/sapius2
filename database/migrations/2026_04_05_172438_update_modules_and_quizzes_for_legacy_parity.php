@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -14,14 +14,14 @@ return new class extends Migration
     {
         // Add image to modules
         Schema::table('modules', function (Blueprint $table) {
-            if (!Schema::hasColumn('modules', 'image')) {
+            if (! Schema::hasColumn('modules', 'image')) {
                 $table->string('image')->nullable()->after('slug');
             }
         });
 
         // Change to string to allow data mapping.
-        DB::statement("ALTER TABLE quizzes MODIFY COLUMN type VARCHAR(255)");
-        
+        DB::statement('ALTER TABLE quizzes MODIFY COLUMN type VARCHAR(255)');
+
         // Update existing data to match new enum values if they exist
         DB::table('quizzes')->where('type', 'practice')->update(['type' => 'PRÁCTICA']);
         DB::table('quizzes')->where('type', 'exam')->update(['type' => 'EXAMEN']);

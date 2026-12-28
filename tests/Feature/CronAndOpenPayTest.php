@@ -11,6 +11,7 @@ use App\Models\ScheduledCourse;
 use App\Models\User;
 use App\Services\EnrollmentFulfillmentService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -83,9 +84,10 @@ class CronAndOpenPayTest extends TestCase
             });
         }
     }
+
     public function test_artisan_commands_are_registered(): void
     {
-        $commands = \Illuminate\Support\Facades\Artisan::all();
+        $commands = Artisan::all();
 
         $this->assertArrayHasKey('inscripciones:auto-aprobar', $commands);
         $this->assertArrayHasKey('reminders:overdue-lessons', $commands);

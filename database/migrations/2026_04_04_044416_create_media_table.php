@@ -11,18 +11,18 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('media')) {
+        if (! Schema::hasTable('media')) {
             Schema::create('media', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('lesson_id')->constrained()->onDelete('cascade');
-            $table->string('title');
-            $table->string('file_path');
-            $table->string('file_type'); // video, pdf, image, etc.
-            $table->boolean('is_downloadable')->default(false);
-            $table->integer('position')->default(1);
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+                $table->id();
+                $table->foreignId('lesson_id')->constrained()->onDelete('cascade');
+                $table->string('title');
+                $table->string('file_path');
+                $table->string('file_type'); // video, pdf, image, etc.
+                $table->boolean('is_downloadable')->default(false);
+                $table->integer('position')->default(1);
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
         }
     }
 

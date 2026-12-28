@@ -2,16 +2,15 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
+use App\Models\Answer;
 use App\Models\Course;
-use App\Models\Module;
+use App\Models\HomeworkAssignment;
 use App\Models\Lesson;
 use App\Models\Media;
-use App\Models\Quiz;
+use App\Models\Module;
 use App\Models\Question;
-use App\Models\Answer;
-use App\Models\HomeworkAssignment;
-use Illuminate\Support\Str;
+use App\Models\Quiz;
+use Illuminate\Database\Seeder;
 
 class MasterCourseSeeder extends Seeder
 {
@@ -22,7 +21,7 @@ class MasterCourseSeeder extends Seeder
             'user_id' => 1,
             'category_id' => 1,
             'title' => 'Curso Maestro: Dominio Total de Medicina Pre-Universitaria',
-            'slug' => 'curso-maestro-medicina-pre-universitaria-' . time(),
+            'slug' => 'curso-maestro-medicina-pre-universitaria-'.time(),
             'description' => 'Este es un curso integral diseñado para demostrar la potencia de Sapius 2.0. Aprenderás desde las bases de la anatomía hasta procesos bioquímicos complejos con videolecciones de alta calidad y evaluaciones rigurosas.',
             'image' => 'https://images.unsplash.com/photo-1576091160550-217359f42f8c?auto=format&fit=crop&q=80&w=2070',
             'is_active' => true,
@@ -32,7 +31,7 @@ class MasterCourseSeeder extends Seeder
         $module1 = Module::create([
             'course_id' => $course->id,
             'title' => 'Módulo 1: Anatomía & Fisiología Vital',
-            'slug' => 'modulo-1-anatomia-fisiologia-' . time(),
+            'slug' => 'modulo-1-anatomia-fisiologia-'.time(),
             'image' => 'https://images.unsplash.com/photo-1530026405186-ed1f139313f8?auto=format&fit=crop&q=80&w=500',
             'position' => 1,
         ]);
@@ -41,7 +40,7 @@ class MasterCourseSeeder extends Seeder
         $lesson1 = Lesson::create([
             'module_id' => $module1->id,
             'title' => 'El Esqueleto Humano y sus Funciones',
-            'slug' => 'sistema-oseo-humano-' . time(),
+            'slug' => 'sistema-oseo-humano-'.time(),
             'position' => 1,
             'content' => '<h2>Introducción al Sitema Óseo</h2><p>El sistema óseo humano es una estructura compleja compuesta por 206 huesos que brindan soporte, protección y movimiento al cuerpo.</p><p>En esta lección cubriremos los huesos principales, el tejido óseo y su importancia en la hematopoyesis.</p>',
         ]);
@@ -94,7 +93,7 @@ class MasterCourseSeeder extends Seeder
         $lesson2 = Lesson::create([
             'module_id' => $module1->id,
             'title' => 'Fisiología Cardiovascular Básica',
-            'slug' => 'fisiologia-cardiovascular-' . time(),
+            'slug' => 'fisiologia-cardiovascular-'.time(),
             'position' => 2,
             'content' => '<h2>El Corazón: El Motor del Cuerpo</h2><p>El corazón es un órgano muscular hueco que bombea sangre a través de la red de vasos sanguíneos del sistema circulatorio.</p>',
         ]);
@@ -118,7 +117,7 @@ class MasterCourseSeeder extends Seeder
         $module2 = Module::create([
             'course_id' => $course->id,
             'title' => 'Módulo 2: Bioquímica Clínica Aplicada',
-            'slug' => 'modulo-2-bioquímica-' . time(),
+            'slug' => 'modulo-2-bioquímica-'.time(),
             'image' => 'https://images.unsplash.com/photo-1532187875605-181502c9e883?auto=format&fit=crop&q=80&w=500',
             'position' => 2,
         ]);
@@ -126,7 +125,7 @@ class MasterCourseSeeder extends Seeder
         $lesson3 = Lesson::create([
             'module_id' => $module2->id,
             'title' => 'Metabolismo de Carbohidratos: Glucólisis',
-            'slug' => 'glucólisis-clínica-' . time(),
+            'slug' => 'glucólisis-clínica-'.time(),
             'position' => 1,
             'content' => '<h2>Glucólisis: Energía para la Vida</h2><p>La glucólisis es la vía metabólica encargada de oxidar la glucosa con la finalidad de obtener energía para la célula.</p>',
         ]);

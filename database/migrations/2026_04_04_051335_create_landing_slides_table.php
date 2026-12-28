@@ -11,16 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('landing_slides')) {
+        if (! Schema::hasTable('landing_slides')) {
             Schema::create('landing_slides', function (Blueprint $table) {
-            $table->id();
-            $table->string('title')->nullable();
-            $table->string('img');
-            $table->string('section')->default('slider-index');
-            $table->integer('position')->default(0);
-            $table->boolean('active')->default(true);
-            $table->timestamps();
-        });
+                $table->id();
+                $table->string('title')->nullable();
+                $table->string('img');
+                $table->string('section')->default('slider-index');
+                $table->integer('position')->default(0);
+                $table->boolean('active')->default(true);
+                $table->timestamps();
+            });
         }
     }
 

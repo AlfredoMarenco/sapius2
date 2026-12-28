@@ -62,7 +62,8 @@ class QaReportsCommand extends Command
                     $component = (string) ($report['component'] ?? '');
                     $viewport = (string) ($report['viewport'] ?? '');
                     $isDesktop = $platform === 'desktop' || str_contains($component, 'Desktop') || str_contains($viewport, 'Desktop');
-                    return $platformFilter === 'desktop' ? $isDesktop : !$isDesktop;
+
+                    return $platformFilter === 'desktop' ? $isDesktop : ! $isDesktop;
                 }
             ));
         }

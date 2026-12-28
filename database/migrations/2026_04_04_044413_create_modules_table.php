@@ -11,17 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('modules')) {
+        if (! Schema::hasTable('modules')) {
             Schema::create('modules', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('course_id')->constrained()->onDelete('cascade');
-            $table->string('title');
-            $table->string('slug')->unique();
-            $table->text('description')->nullable();
-            $table->integer('position')->default(1);
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+                $table->id();
+                $table->foreignId('course_id')->constrained()->onDelete('cascade');
+                $table->string('title');
+                $table->string('slug')->unique();
+                $table->text('description')->nullable();
+                $table->integer('position')->default(1);
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
         }
     }
 

@@ -10,15 +10,17 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Category extends Model
 {
-    protected $fillable = ['name','slug'];
+    protected $fillable = ['name', 'slug'];
 
     protected $appends = ['name_category'];
 
-    public function CursosProgramados(){
+    public function CursosProgramados()
+    {
         return $this->hasMany('App\Models\Registro\CursoProgramado');
     }
 
-    public function getNameCategoryAttribute(){
+    public function getNameCategoryAttribute()
+    {
         return $this->attributes['name'];
     }
 }

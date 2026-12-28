@@ -11,14 +11,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('answers')) {
+        if (! Schema::hasTable('answers')) {
             Schema::create('answers', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('question_id')->constrained()->onDelete('cascade');
-            $table->text('text');
-            $table->boolean('is_correct')->default(false);
-            $table->timestamps();
-        });
+                $table->id();
+                $table->foreignId('question_id')->constrained()->onDelete('cascade');
+                $table->text('text');
+                $table->boolean('is_correct')->default(false);
+                $table->timestamps();
+            });
         }
     }
 

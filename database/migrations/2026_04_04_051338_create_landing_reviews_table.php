@@ -11,16 +11,16 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('landing_reviews')) {
+        if (! Schema::hasTable('landing_reviews')) {
             Schema::create('landing_reviews', function (Blueprint $table) {
-            $table->id();
-            $table->string('user_name');
-            $table->text('content');
-            $table->integer('rating')->default(5);
-            $table->boolean('visible')->default(true);
-            $table->foreignId('course_id')->nullable()->constrained()->onDelete('set null');
-            $table->timestamps();
-        });
+                $table->id();
+                $table->string('user_name');
+                $table->text('content');
+                $table->integer('rating')->default(5);
+                $table->boolean('visible')->default(true);
+                $table->foreignId('course_id')->nullable()->constrained()->onDelete('set null');
+                $table->timestamps();
+            });
         }
     }
 

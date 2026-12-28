@@ -3,17 +3,21 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\ScheduledCourse;
-use App\Models\User;
-use App\Models\Module;
-use App\Models\Lesson;
 use App\Models\Enrollment;
 use App\Models\Exam;
+use App\Models\Homework;
 use App\Models\InteractivePdfAnswer;
+use App\Models\Lesson;
 use App\Models\LessonUnlock;
+use App\Models\Module;
+use App\Models\ScheduledCourse;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
 
 class AcademicTrackingController extends Controller
 {
@@ -39,6 +43,8 @@ class AcademicTrackingController extends Controller
                         return [
                             'id' => $l->id,
                             'title' => $l->title,
+                            'homework_title' => $l->homework_title ?? ('Tarea: '.$l->title),
+                            'homework_points' => $l->homework_points !== null ? (int) $l->homework_points : null,
                         ];
                     })->values() : [],
                 ];
@@ -48,6 +54,11 @@ class AcademicTrackingController extends Controller
         $homeworks = DB::table('homework')
             ->where('user_id', $user_id)
             ->get()
+            ->map(function ($hw) {
+                $hw->has_file = ! empty($hw->file_path) && Storage::disk('local')->exists($hw->file_path);
+
+                return $hw;
+            })
             ->keyBy('leccion_id');
 
         // Desbloqueos manuales
@@ -94,7 +105,7 @@ class AcademicTrackingController extends Controller
             ->toArray();
 
         // Exámenes presentados en esta inscripción
-        $exams = $enrollment ? Exam::where('inscripcion_id', $enrollment->id)->get()->keyBy('prueba_id')->map(function($e) {
+        $exams = $enrollment ? Exam::where('inscripcion_id', $enrollment->id)->get()->keyBy('prueba_id')->map(function ($e) {
             return [
                 'id' => $e->id,
                 'calificacion' => $e->score,
@@ -225,7 +236,7 @@ class AcademicTrackingController extends Controller
 
                 return response()->json(['status' => 'locked']);
             }
-            $unlock->until_date = $untilDate ? \Carbon\Carbon::parse(str_replace('/', '-', $untilDate)) : null;
+            $unlock->until_date = $untilDate ? Carbon::parse(str_replace('/', '-', $untilDate)) : null;
             $unlock->save();
             if ($request->header('X-Inertia') || ! $request->expectsJson()) {
                 return back()->with('success', 'Desbloqueo actualizado correctamente.');
@@ -240,11 +251,11 @@ class AcademicTrackingController extends Controller
 
                 return response()->json(['status' => 'locked']);
             }
-            $unlock = new LessonUnlock();
+            $unlock = new LessonUnlock;
             $unlock->user_id = $userId;
             $unlock->curso_programado_id = $cohortId;
             $unlock->leccion_id = $lessonId;
-            $unlock->until_date = $untilDate ? \Carbon\Carbon::parse(str_replace('/', '-', $untilDate)) : null;
+            $unlock->until_date = $untilDate ? Carbon::parse(str_replace('/', '-', $untilDate)) : null;
             $unlock->save();
             if ($request->header('X-Inertia') || ! $request->expectsJson()) {
                 return back()->with('success', 'Lección desbloqueada correctamente.');
@@ -252,5 +263,52 @@ class AcademicTrackingController extends Controller
 
             return response()->json(['status' => 'unlocked', 'deadline' => $unlock->until_date ? $unlock->until_date->format('d/m/Y') : null]);
         }
+    }
+
+    public function downloadHomework(Homework $homework)
+    {
+        if (! Schema::hasColumn('homework', 'file_path') || empty($homework->file_path)) {
+            abort(404, 'Esta entrega no tiene archivo guardado en el servidor.');
+        }
+
+        $relative = ltrim(str_replace('\\', '/', (string) $homework->file_path), '/');
+        if ($relative === '' || str_contains($relative, '..') || ! str_starts_with($relative, 'tareas/')) {
+            abort(404);
+        }
+
+        if (! Storage::disk('local')->exists($relative)) {
+            abort(404, 'El archivo de la tarea no fue encontrado.');
+        }
+
+        return Storage::disk('local')->download($relative);
+    }
+
+    public function gradeHomework(Request $request, Homework $homework)
+    {
+        if (! Schema::hasColumn('homework', 'score')) {
+            return back()->with('error', 'La base de datos aún no tiene habilitada la calificación de tareas.');
+        }
+
+        $lesson = Lesson::withoutGlobalScopes()->find($homework->leccion_id);
+        $maxPoints = $lesson && $lesson->homework_points !== null ? (int) $lesson->homework_points : 100;
+
+        $validated = $request->validate([
+            'score' => ['nullable', 'numeric', 'min:0', 'max:'.max(1, $maxPoints)],
+            'teacher_feedback' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $homework->score = $validated['score'] !== null && $validated['score'] !== '' ? round((float) $validated['score'], 2) : null;
+        if (Schema::hasColumn('homework', 'teacher_feedback')) {
+            $homework->teacher_feedback = $validated['teacher_feedback'] ? strip_tags($validated['teacher_feedback']) : null;
+        }
+        if (Schema::hasColumn('homework', 'graded_at')) {
+            $homework->graded_at = $homework->score !== null ? now() : null;
+        }
+        if (Schema::hasColumn('homework', 'graded_by')) {
+            $homework->graded_by = $homework->score !== null ? $request->user()?->id : null;
+        }
+        $homework->save();
+
+        return back()->with('success', 'Calificación de tarea guardada correctamente.');
     }
 }

@@ -2,15 +2,15 @@
 
 namespace Tests\Unit;
 
-use Tests\TestCase;
 use App\Http\Controllers\Api\OpenPayWebhookController;
 use Illuminate\Http\Request;
+use Tests\TestCase;
 
 class OpenPayWebhookTest extends TestCase
 {
     public function test_webhook_verification(): void
     {
-        $controller = new OpenPayWebhookController();
+        $controller = new OpenPayWebhookController;
         $request = Request::create('/api/webhooks/openpay', 'POST', [
             'type' => 'verification',
             'verification_code' => 'VERIF_TEST_CODE',
@@ -26,7 +26,7 @@ class OpenPayWebhookTest extends TestCase
 
     public function test_webhook_order_id_parser(): void
     {
-        $controller = new OpenPayWebhookController();
+        $controller = new OpenPayWebhookController;
         $reflection = new \ReflectionClass($controller);
         $method = $reflection->getMethod('parseOrderId');
         $method->setAccessible(true);

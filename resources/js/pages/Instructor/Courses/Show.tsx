@@ -58,6 +58,12 @@ export interface HomeworkItem {
     is_late: boolean;
     submitted_at: string | null;
     status: string;
+    max_points?: number | null;
+    score?: number | null;
+    teacher_feedback?: string | null;
+    has_file?: boolean;
+    download_url?: string | null;
+    grade_url?: string | null;
 }
 
 export interface InteractivePdfStudentItem {
@@ -520,7 +526,20 @@ export default function Show({
                                                     {selectedStudent.homeworks.map((hw) => (
                                                         <TableRow key={hw.id}>
                                                             <TableCell className="font-medium text-sm">
-                                                                {hw.lesson_title || hw.title || 'Tarea'}
+                                                                <div>{hw.lesson_title || hw.title || 'Tarea'}</div>
+                                                                {hw.max_points !== null && hw.max_points !== undefined && hw.max_points > 0 && (
+                                                                    <div className="text-xs text-muted-foreground mt-0.5">
+                                                                        Calificación independiente: {hw.score !== null && hw.score !== undefined ? `${hw.score} / ${hw.max_points} pts` : `Pendiente (máx. ${hw.max_points} pts)`}
+                                                                    </div>
+                                                                )}
+                                                                {hw.download_url && (
+                                                                    <a
+                                                                        href={hw.download_url}
+                                                                        className="text-xs font-medium text-indigo-600 hover:underline inline-block mt-0.5"
+                                                                    >
+                                                                        Descargar entrega
+                                                                    </a>
+                                                                )}
                                                             </TableCell>
                                                             <TableCell className="text-center">
                                                                 <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">

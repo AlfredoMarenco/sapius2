@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\ProgrammingCalendar;
+use App\Support\SafeUploadValidator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -57,7 +58,7 @@ class CourseCalendarController extends Controller
 
             foreach ($request->file('images') as $image) {
                 $lastPosition++;
-                $path = \App\Support\SafeUploadValidator::storeSanitizedImage($image, 'calendars', 'public', 'images');
+                $path = SafeUploadValidator::storeSanitizedImage($image, 'calendars', 'public', 'images');
                 ProgrammingCalendar::create([
                     'curso_id' => $course->id,
                     'image_path' => $path,

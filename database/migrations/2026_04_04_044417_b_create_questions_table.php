@@ -11,17 +11,17 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('questions')) {
+        if (! Schema::hasTable('questions')) {
             Schema::create('questions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('quiz_id')->constrained()->onDelete('cascade');
-            $table->text('text');
-            $table->string('image')->nullable();
-            $table->decimal('points', 5, 2)->default(1.00);
-            $table->text('explanation')->nullable(); // Feedback for the answer
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+                $table->id();
+                $table->foreignId('quiz_id')->constrained()->onDelete('cascade');
+                $table->text('text');
+                $table->string('image')->nullable();
+                $table->decimal('points', 5, 2)->default(1.00);
+                $table->text('explanation')->nullable(); // Feedback for the answer
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
         }
     }
 

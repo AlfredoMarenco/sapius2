@@ -17,12 +17,12 @@ class MaterialPdf extends Model
         'titulo',
         'file_path',
         'fields_config',
-        'allow_download'
+        'allow_download',
     ];
 
     protected $casts = [
         'fields_config' => 'array',
-        'allow_download' => 'boolean'
+        'allow_download' => 'boolean',
     ];
 
     public function leccion()

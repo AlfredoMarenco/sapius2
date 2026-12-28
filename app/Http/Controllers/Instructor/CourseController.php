@@ -15,6 +15,8 @@ use App\Models\ScheduledCourse;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
 class CourseController extends Controller
@@ -218,14 +220,23 @@ class CourseController extends Controller
                         $lesson = $hw->lesson ?? $lessonMap->get($hw->leccion_id);
                         $lessonTitle = $lesson?->titulo ?? $lesson?->title ?? 'Tarea';
 
+                        $maxPoints = $lesson && $lesson->homework_points !== null ? (int) $lesson->homework_points : null;
+                        $hasFile = ! empty($hw->file_path) && Storage::disk('local')->exists($hw->file_path);
+
                         $studentHomeworksList[] = [
                             'id' => $hw->id,
                             'lesson_id' => $hw->leccion_id,
                             'lesson_title' => $lessonTitle,
-                            'title' => $lessonTitle,
+                            'title' => $lesson?->homework_title ?: $lessonTitle,
                             'is_late' => (bool) $hw->is_late,
                             'submitted_at' => $hw->created_at ? $hw->created_at->format('Y-m-d H:i') : null,
                             'status' => 'Entregado',
+                            'max_points' => $maxPoints,
+                            'score' => $hw->score !== null ? (float) $hw->score : null,
+                            'teacher_feedback' => $hw->teacher_feedback ?? null,
+                            'has_file' => $hasFile,
+                            'download_url' => $hasFile ? "/instructor/homework/{$hw->id}/download" : null,
+                            'grade_url' => "/instructor/homework/{$hw->id}/grade",
                         ];
                     }
                 }
@@ -322,13 +333,15 @@ class CourseController extends Controller
             ->orderBy('id', 'asc')
             ->get()
             ->map(function ($ex) {
+                [$minScore, $maxScore] = $ex->quiz ? $ex->quiz->resolveScaleThresholds() : [1000.0, 1300.0];
+
                 return [
                     'id' => $ex->id,
                     'quiz_id' => $ex->prueba_id,
                     'quiz_title' => $ex->quiz ? $ex->quiz->title : 'Evaluación',
                     'quiz_description' => $ex->quiz ? $ex->quiz->description : '',
-                    'min_score' => $ex->quiz ? ($ex->quiz->min_score ?? 60) : 60,
-                    'max_score' => $ex->quiz ? ($ex->quiz->score ?? 100) : 100,
+                    'min_score' => $minScore,
+                    'max_score' => $maxScore,
                     'duration' => $ex->quiz ? ($ex->quiz->duration ?? 0) : 0,
                     'score' => $ex->score_total ?? $ex->score ?? $ex->calificacion ?? 0,
                     'correct_answers' => $ex->total_correctas ?? $ex->aciertos ?? 0,
@@ -355,5 +368,74 @@ class CourseController extends Controller
             'isInstructorView' => ! $isAdmin,
             'backUrl' => ! $isAdmin && $course ? "/instructor/cursos/{$course->id}/view" : null,
         ]);
+    }
+
+    protected function authorizeHomeworkAccess(Homework $homework): Lesson
+    {
+        $user = auth()->user();
+        $lesson = Lesson::withoutGlobalScopes()->findOrFail($homework->leccion_id);
+        $isAdmin = ($user && method_exists($user, 'hasRole') && $user->hasRole('admin'))
+            || ($user && isset($user->role) && $user->role === 'admin');
+
+        if (! $isAdmin) {
+            $isAssigned = $user && ScheduledCourse::where('curso_id', $lesson->curso_id)
+                ->where('user_id', $user->id)
+                ->exists();
+            if (! $isAssigned) {
+                abort(403, 'No tienes autorización para acceder a esta tarea.');
+            }
+        }
+
+        return $lesson;
+    }
+
+    public function downloadHomework(Homework $homework)
+    {
+        $this->authorizeHomeworkAccess($homework);
+
+        if (! Schema::hasColumn('homework', 'file_path') || empty($homework->file_path)) {
+            abort(404, 'Esta entrega no tiene archivo guardado en el servidor.');
+        }
+
+        $relative = ltrim(str_replace('\\', '/', (string) $homework->file_path), '/');
+        if ($relative === '' || str_contains($relative, '..') || ! str_starts_with($relative, 'tareas/')) {
+            abort(404);
+        }
+
+        if (! Storage::disk('local')->exists($relative)) {
+            abort(404, 'El archivo de la tarea no fue encontrado.');
+        }
+
+        return Storage::disk('local')->download($relative);
+    }
+
+    public function gradeHomework(Request $request, Homework $homework)
+    {
+        $lesson = $this->authorizeHomeworkAccess($homework);
+
+        if (! Schema::hasColumn('homework', 'score')) {
+            return back()->with('error', 'La base de datos aún no tiene habilitada la calificación de tareas.');
+        }
+
+        $maxPoints = $lesson->homework_points !== null ? (int) $lesson->homework_points : 100;
+
+        $validated = $request->validate([
+            'score' => ['nullable', 'numeric', 'min:0', 'max:'.max(1, $maxPoints)],
+            'teacher_feedback' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $homework->score = $validated['score'] !== null && $validated['score'] !== '' ? round((float) $validated['score'], 2) : null;
+        if (Schema::hasColumn('homework', 'teacher_feedback')) {
+            $homework->teacher_feedback = $validated['teacher_feedback'] ? strip_tags($validated['teacher_feedback']) : null;
+        }
+        if (Schema::hasColumn('homework', 'graded_at')) {
+            $homework->graded_at = $homework->score !== null ? now() : null;
+        }
+        if (Schema::hasColumn('homework', 'graded_by')) {
+            $homework->graded_by = $homework->score !== null ? $request->user()?->id : null;
+        }
+        $homework->save();
+
+        return back()->with('success', 'Calificación de tarea guardada correctamente.');
     }
 }

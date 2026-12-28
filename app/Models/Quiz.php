@@ -85,7 +85,7 @@ class Quiz extends Model
 
         static::saving(function ($quiz) {
             if ($quiz->tiempo_caducidad === null || $quiz->tiempo_caducidad === '' || ! is_numeric($quiz->tiempo_caducidad)) {
-                $quiz->tiempo_caducidad = 3;
+                $quiz->tiempo_caducidad = 20;
             } else {
                 $quiz->tiempo_caducidad = max(0, (int) $quiz->tiempo_caducidad);
             }
@@ -140,6 +140,34 @@ class Quiz extends Model
         }
 
         return str_contains(strtoupper((string) ($this->attributes['tipo'] ?? '')), 'ENARM') ? 60.0 : 50.0;
+    }
+
+    /**
+     * Resolve [minScore, maxScore] on the quiz's official scale.
+     * Preserves legacy 1000/60 thresholds when passing_score is NULL in DB.
+     *
+     * @return array{0: float, 1: float}
+     */
+    public function resolveScaleThresholds(): array
+    {
+        $quizType = strtoupper((string) ($this->attributes['tipo'] ?? $this->type ?? 'EXANI'));
+        $rawPassing = array_key_exists('passing_score', $this->attributes) ? $this->attributes['passing_score'] : null;
+
+        if (str_contains($quizType, 'ENARM')) {
+            $maxScore = isset($this->score) && (float) $this->score > 0 ? (float) $this->score : 100.0;
+            $minScore = $rawPassing !== null ? round(((float) $rawPassing / 100.0) * $maxScore, 2) : (float) ($this->min_score ?? 60.0);
+
+            return [$minScore, $maxScore];
+        }
+
+        $maxScore = (isset($this->score) && (float) $this->score >= 700) ? (float) $this->score : 1300.0;
+        if ($rawPassing !== null) {
+            $minScore = round(700.0 + (((float) $rawPassing / 100.0) * 600.0), 2);
+        } else {
+            $minScore = (isset($this->min_score) && (float) $this->min_score >= 700) ? (float) $this->min_score : 1000.0;
+        }
+
+        return [$minScore, $maxScore];
     }
 
     public function course()

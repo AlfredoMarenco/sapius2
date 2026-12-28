@@ -599,7 +599,7 @@ class CourseBuilderController extends Controller
                         $quiz->tiempo_caducidad = max(0, (int) $caducidadRaw);
                     }
                 } elseif (! $quiz->exists || $quiz->tiempo_caducidad === null || $quiz->tiempo_caducidad === '') {
-                    $quiz->tiempo_caducidad = 3;
+                    $quiz->tiempo_caducidad = 20;
                 }
             }
 
@@ -612,8 +612,12 @@ class CourseBuilderController extends Controller
                 }
             }
 
-            if (Schema::hasColumn('pruebas', 'passing_score') && $request->filled('passing_score')) {
-                $quiz->passing_score = round((float) $validated['passing_score'], 2);
+            if (Schema::hasColumn('pruebas', 'passing_score')) {
+                if ($request->filled('passing_score')) {
+                    $quiz->passing_score = round((float) $validated['passing_score'], 2);
+                } elseif (! $quiz->exists) {
+                    $quiz->passing_score = 75.00;
+                }
             }
 
             if (Schema::hasColumn('pruebas', 'feedback_scope')) {
@@ -990,6 +994,19 @@ class CourseBuilderController extends Controller
             mkdir($tempDir, 0750, true);
         }
 
+        if ($index === 0) {
+            $chunksRoot = storage_path('app/chunks');
+            $cutoff = time() - 86400;
+            foreach (glob($chunksRoot.'/*', GLOB_ONLYDIR) ?: [] as $staleDir) {
+                if ($staleDir !== $tempDir && @filemtime($staleDir) < $cutoff) {
+                    foreach (glob($staleDir.'/*') ?: [] as $staleFile) {
+                        @unlink($staleFile);
+                    }
+                    @rmdir($staleDir);
+                }
+            }
+        }
+
         $chunkName = 'chunk_'.$index;
         $chunk->move($tempDir, $chunkName);
 
@@ -1005,6 +1022,7 @@ class CourseBuilderController extends Controller
                 }
             }
 
+            @ignore_user_abort(true);
             @set_time_limit(600);
             $finalFilename = $identifier.'.mp4';
 

@@ -11,19 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('quizzes')) {
+        if (! Schema::hasTable('quizzes')) {
             Schema::create('quizzes', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('lesson_id')->constrained()->onDelete('cascade');
-            $table->string('title');
-            $table->text('description')->nullable();
-            $table->enum('type', ['practice', 'exam'])->default('practice');
-            $table->integer('time_limit')->nullable(); // in minutes
-            $table->integer('attempts_allowed')->default(1);
-            $table->decimal('passing_score', 5, 2)->default(70.00);
-            $table->boolean('is_active')->default(true);
-            $table->timestamps();
-        });
+                $table->id();
+                $table->foreignId('lesson_id')->constrained()->onDelete('cascade');
+                $table->string('title');
+                $table->text('description')->nullable();
+                $table->enum('type', ['practice', 'exam'])->default('practice');
+                $table->integer('time_limit')->nullable(); // in minutes
+                $table->integer('attempts_allowed')->default(1);
+                $table->decimal('passing_score', 5, 2)->default(70.00);
+                $table->boolean('is_active')->default(true);
+                $table->timestamps();
+            });
         }
     }
 

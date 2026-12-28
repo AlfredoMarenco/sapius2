@@ -2,10 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-
 use App\Concerns\MapsLegacyAttributes;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Archivo multimedia asociado a una lección o módulo (tabla legacy `media`, usa MapsLegacyAttributes).
@@ -54,14 +53,16 @@ class Media extends Model
 
     public function getTitleAttribute(): string
     {
-        if (!empty($this->attributes['ruta'])) {
+        if (! empty($this->attributes['ruta'])) {
             $path = parse_url($this->attributes['ruta'], PHP_URL_PATH) ?? $this->attributes['ruta'];
             $name = basename($path);
             if (str_contains($this->attributes['ruta'], 'watch?v=')) {
                 return 'Video de YouTube';
             }
+
             return $name ?: 'Recurso';
         }
+
         return 'Recurso';
     }
 

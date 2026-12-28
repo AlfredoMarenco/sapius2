@@ -480,23 +480,11 @@ class ExamResultController extends Controller
      */
     protected function resolveScaleThresholds(?Quiz $quiz): array
     {
-        $quizType = strtoupper((string) ($quiz?->tipo ?? $quiz?->type ?? 'EXANI'));
-        if (str_contains($quizType, 'ENARM')) {
-            $minScore = (float) ($quiz?->min_score ?? 60);
-            $maxScore = (float) ($quiz?->score ?? 100);
-
-            return [$minScore, $maxScore];
+        if ($quiz) {
+            return $quiz->resolveScaleThresholds();
         }
 
-        // Escala CENEVAL 700-1300: nivel satisfactorio >= 1000
-        $minScore = ($quiz && isset($quiz->min_score) && (float) $quiz->min_score >= 700)
-            ? (float) $quiz->min_score
-            : 1000.0;
-        $maxScore = ($quiz && isset($quiz->score) && (float) $quiz->score >= 700)
-            ? (float) $quiz->score
-            : 1300.0;
-
-        return [$minScore, $maxScore];
+        return [1000.0, 1300.0];
     }
 
     protected function resolveBestExam(Collection $exams, int $quizId): ?Exam
