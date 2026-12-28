@@ -231,3 +231,63 @@ test('admin can grade student homework independently', function () {
     expect($hw->teacher_feedback)->toBe('Excelente resumen clínico.');
     expect($hw->graded_by)->toBe($admin->id);
 });
+
+test('admin can create new instructors, pure admins, and dual admin-instructors via users store', function () {
+    $admin = $this->assignLegacyRole(User::factory()->create(), 'admin');
+    $adminRoleId = DB::table('roles')->where('slug', 'admin')->value('id');
+    $instructorRoleId = DB::table('roles')->where('slug', 'instructor')->value('id');
+
+    $this->actingAs($admin)->post('/admin/users/store', [
+        'nombre' => 'Nuevo',
+        'apellido' => 'Instructor',
+        'username' => 'nuevo_inst',
+        'email' => 'nuevo.inst@sapius.com.mx',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'rol_id' => $instructorRoleId,
+    ])->assertRedirect();
+
+    $this->actingAs($admin)->post('/admin/users/store', [
+        'nombre' => 'Nuevo',
+        'apellido' => 'AdminPuro',
+        'username' => 'nuevo_admin_puro',
+        'email' => 'nuevo.admin@sapius.com.mx',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'rol_id' => $adminRoleId,
+        'also_instructor' => false,
+    ])->assertRedirect();
+
+    $this->actingAs($admin)->post('/admin/users/store', [
+        'nombre' => 'Nuevo',
+        'apellido' => 'AdminDocente',
+        'username' => 'nuevo_admin_doc',
+        'email' => 'nuevo.admindoc@sapius.com.mx',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+        'rol_id' => $adminRoleId,
+        'also_instructor' => true,
+    ])->assertRedirect();
+
+    $inst = User::where('email', 'nuevo.inst@sapius.com.mx')->firstOrFail();
+    $adminPuro = User::where('email', 'nuevo.admin@sapius.com.mx')->firstOrFail();
+    $adminDoc = User::where('email', 'nuevo.admindoc@sapius.com.mx')->firstOrFail();
+
+    expect($inst->role)->toBe('instructor');
+    expect($adminPuro->role)->toBe('admin')->and($adminPuro->isInstructorCapable())->toBeFalse();
+    expect($adminDoc->role)->toBe('admin')->and($adminDoc->isInstructorCapable())->toBeTrue();
+
+    $course = Course::create(['user_id' => $admin->id, 'titulo' => 'Curso Test', 'activo' => 'si']);
+    $this->actingAs($admin)
+        ->get("/admin/courses/{$course->id}")
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('instructors', function ($list) use ($inst, $adminPuro, $adminDoc) {
+                $ids = collect($list)->pluck('id')->all();
+
+                return in_array($inst->id, $ids, true)
+                    && in_array($adminDoc->id, $ids, true)
+                    && ! in_array($adminPuro->id, $ids, true);
+            })
+        );
+});

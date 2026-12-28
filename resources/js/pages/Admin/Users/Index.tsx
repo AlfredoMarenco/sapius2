@@ -104,6 +104,11 @@ export default function UsersIndex({
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [deleteTargetUser, setDeleteTargetUser] = useState<UserRecord | null>(null);
 
+    const defaultRole =
+        roles.find(
+            (r) => (r.slug || r.name || '').toLowerCase() === 'alumno',
+        ) ?? roles[0];
+
     const createForm = useForm({
         nombre: '',
         apellido: '',
@@ -111,10 +116,21 @@ export default function UsersIndex({
         email: '',
         password: '',
         password_confirmation: '',
-        rol_id: roles.length > 0 ? String(roles[0].id) : '',
-        role: 'alumno',
+        rol_id: defaultRole ? String(defaultRole.id) : '',
+        role: (defaultRole?.slug || defaultRole?.name || 'alumno').toLowerCase(),
         also_instructor: false,
     });
+
+    const selectedCreateRole = roles.find(
+        (r) => String(r.id) === createForm.data.rol_id,
+    );
+    const isCreateAdminRole =
+        (
+            selectedCreateRole?.slug ||
+            selectedCreateRole?.name ||
+            createForm.data.role ||
+            ''
+        ).toLowerCase() === 'admin';
 
     const handleSearchSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -767,10 +783,19 @@ export default function UsersIndex({
                                         const found = roles.find(
                                             (r) => String(r.id) === val,
                                         );
+                                        const nextSlug = (
+                                            found?.slug ||
+                                            found?.name ||
+                                            'alumno'
+                                        ).toLowerCase();
                                         createForm.setData((prev) => ({
                                             ...prev,
                                             rol_id: val,
-                                            role: found?.slug || found?.name || 'alumno',
+                                            role: nextSlug,
+                                            also_instructor:
+                                                nextSlug === 'admin'
+                                                    ? prev.also_instructor
+                                                    : false,
                                         }));
                                     }}
                                 >
@@ -809,7 +834,7 @@ export default function UsersIndex({
                             )}
                         </div>
 
-                        {createForm.data.role.toLowerCase() === 'admin' && (
+                        {isCreateAdminRole && (
                             <div className="flex items-center justify-between rounded-xl border border-indigo-200/70 bg-indigo-50/40 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/20">
                                 <div className="space-y-0.5 pr-3">
                                     <Label htmlFor="create_also_instructor" className="text-xs font-semibold">

@@ -271,7 +271,7 @@ class UserController extends Controller
             'apellido' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username',
             'email' => 'required|email|max:255|unique:users,email',
-            'password' => 'nullable|string|min:8',
+            'password' => $request->has('password_confirmation') ? 'nullable|string|min:8|confirmed' : 'nullable|string|min:8',
             'rol_id' => 'required|exists:roles,id',
             'also_instructor' => 'nullable|boolean',
             'validado' => 'nullable|in:si,no',
