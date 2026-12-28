@@ -1,4 +1,6 @@
 @php
+    use App\Services\EmailTemplateService;
+
     $resolvedScheduled = $scheduledCourse ?? null;
     if (! $resolvedScheduled && isset($inscripcion)) {
         try {
@@ -39,6 +41,8 @@
         ?? $resolvedScheduled?->internal_id
         ?? 'SAPIUS';
 
+    $headingTitle = EmailTemplateService::normalizeProductHeading((string) $resolvedTitle, 'Curso');
+
     $studentName = $resolvedUser?->nombre_completo
         ?: ($resolvedUser?->nombre ?? $resolvedUser?->name ?? 'Estudiante');
 
@@ -47,36 +51,38 @@
     $categoryName = strtolower((string) ($resolvedScheduled?->category?->name ?? ''));
     $isGuide = str_contains($categoryName, 'guia') || str_contains($categoryName, 'guía');
     $isSim = str_contains($categoryName, 'simulador');
+    $templateKey = $isGuide ? 'auto_aceptacion_guia' : ($isSim ? 'auto_aceptacion_simulador' : 'auto_aceptacion_curso');
+
+    $tpl = app(EmailTemplateService::class)->getTemplate($templateKey);
+    $vars = [
+        '{curso}' => (string) $resolvedTitle,
+        '{alumno}' => (string) $studentName,
+        '{usuario}' => (string) $studentUsername,
+        '{whatsapp_soporte}' => '999 364 8594',
+    ];
+
+    $rulesLines = array_values(array_filter(array_map('trim', explode("\n", (string) ($tpl['rules_text'] ?? '')))));
 
     $fechaInicio = $resolvedScheduled?->fecha_inicio ?? $resolvedScheduled?->start_date ?? null;
     $fechaFin = $resolvedScheduled?->fecha_fin ?? $resolvedScheduled?->end_date ?? null;
 @endphp
 <x-mail::message>
-# Curso {{ $resolvedTitle }}
+# {{ $headingTitle }}
 <div style="text-align: center; color: #cc0000; font-size: 16px; margin-bottom: 20px;">
-**Nosotros sabemos el enorme esfuerzo y compromiso dedicado a tu preparación.**
+<strong>{{ EmailTemplateService::replacePlaceholders($tpl['banner_quote'] ?? '', $vars) }}</strong>
 </div>
 
-¡Buenos días, **{{ $studentName }}**!
+¡Buenos días, <strong>{{ $studentName }}</strong>!
 
-Confirmamos la recepción de tu pago o validación de inscripción, por el cual ya cuentas con acceso al curso.
+{{ EmailTemplateService::formatInlineHtml($tpl['intro_text'] ?? '', $vars) }}
 
-**Usuario:** {{ $studentUsername }}
+<strong>Usuario:</strong> {{ $studentUsername }}
 
-@if($isGuide)
-*Esta guía se encuentra disponible para su descarga y consulta inmediata en tu panel de alumno.*<br>
-Te recomendamos leer cuidadosamente las instrucciones para ingresar a la plataforma y descargar tu guía. En caso de que presentes alguna duda, comunícate a **Sapius Soporte vía WhatsApp al 999 364 8594**.
-@elseif($isSim)
-*Estos simuladores se encuentran divididos en áreas y cada examen incluye intentos con su respectiva retroalimentación.*<br>
-Te compartimos las instrucciones para ingresar a la plataforma y al apartado de simuladores. En caso de que presentes alguna duda, comunícate a **Sapius Soporte vía WhatsApp al 999 364 8594**.
-@else
-*Ya puedes acceder a todas las lecciones, videos y material complementario de tu curso.*<br>
-Te compartimos las instrucciones para ingresar a la plataforma y comenzar tus clases. En caso de que presentes alguna duda, comunícate a **Sapius Soporte vía WhatsApp al 999 364 8594**.
-@endif
+{{ EmailTemplateService::formatInlineHtml($tpl['body_text'] ?? '', $vars) }}
 
 @if($fechaInicio && $fechaFin)
 <x-mail::panel>
-**Nota:** El acceso se abre el **{{ \Carbon\Carbon::parse($fechaInicio)->translatedFormat('d \d\e F') }}** y se cierra el **{{ \Carbon\Carbon::parse($fechaFin)->translatedFormat('d \d\e F') }} a las 11:59 pm.**
+<strong>Nota:</strong> El acceso se abre el <strong>{{ \Carbon\Carbon::parse($fechaInicio)->translatedFormat('d \d\e F') }}</strong> y se cierra el <strong>{{ \Carbon\Carbon::parse($fechaFin)->translatedFormat('d \d\e F') }} a las 11:59 pm.</strong>
 </x-mail::panel>
 @endif
 
@@ -87,22 +93,22 @@ Si requieres factura, solicita tu comprobante dentro del mismo mes en la secció
 ---
 @endif
 
+@if(count($rulesLines) > 0)
 ### 🔒 Normas importantes de la plataforma:
-- Puedes acceder desde tu computadora o dispositivos compatibles usando únicamente tu sesión personal y las aplicaciones oficiales cuando correspondan.
-- Solo se permite un acceso por usuario y dispositivo. Compartir contraseña o permitir acceso a terceros ocasionará la suspensión definitiva.
-- Durante la presentación del simulador no se debe tener abierta ninguna otra página ni aplicación, incluyendo servicios de mensajería como WhatsApp.
-- Está prohibido realizar capturas de pantalla, grabaciones, fotografías, impresiones o copias del material. El incumplimiento implica la cancelación inmediata del acceso.
+@foreach($rulesLines as $ruleLine)
+- {{ $ruleLine }}
+@endforeach
+@endif
 
 <br>
 
-**Contacto:**<br>
+<strong>Contacto:</strong><br>
 Correo: [sapius.com.mx@gmail.com](mailto:sapius.com.mx@gmail.com)<br>
 Móvil: 9992-98-87-44
 
 <x-mail::button :url="config('app.url') . '/login'">
-Acceder a SAPIUS
+{{ EmailTemplateService::replacePlaceholders($tpl['cta_label'] ?? 'Acceder a SAPIUS', $vars) }}
 </x-mail::button>
 
-🌟 ¡Te deseamos mucho éxito!<br>
-Recuerda que en Sapius… “Tu formación, nuestra pasión”
+{{ EmailTemplateService::formatInlineHtml($tpl['closing_text'] ?? '', $vars) }}
 </x-mail::message>

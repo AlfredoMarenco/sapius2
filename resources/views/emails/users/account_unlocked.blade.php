@@ -1,18 +1,23 @@
+@php
+    use App\Services\EmailTemplateService;
+
+    $tpl = app(EmailTemplateService::class)->getTemplate('cuenta_reactivada');
+    $studentName = $user->nombre ?? $user['nombre'] ?? 'Alumno';
+    $vars = ['{alumno}' => (string) $studentName];
+@endphp
 <x-mail::message>
-# ¡Tu cuenta ha sido reactivada!
+# {{ EmailTemplateService::replacePlaceholders($tpl['heading'] ?? '¡Tu cuenta ha sido reactivada!', $vars) }}
 
-Hola **{{ $user->nombre ?? $user['nombre'] }}**,
+Hola **{{ $studentName }}**,
 
-Nos complace informarte que tu cuenta en Sapius ha sido desbloqueada exitosamente.
-
-Se han restablecido tus permisos y ahora puedes acceder nuevamente a todo el contenido y funcionalidades de la plataforma.
+{{ EmailTemplateService::formatInlineHtml($tpl['body_text'] ?? '', $vars) }}
 
 <x-mail::button :url="config('app.url') . '/login'">
-Acceder a mi cuenta
+{{ EmailTemplateService::replacePlaceholders($tpl['cta_label'] ?? 'Acceder a mi cuenta', $vars) }}
 </x-mail::button>
 
 Si tienes alguna duda, por favor contacta a soporte técnico respondiendo a este correo.
 
 Gracias,<br>
-{{ config('app.name') }}
+{{ str_starts_with(strtolower((string) config('app.name')), 'sapius') ? 'Sapius' : config('app.name') }}
 </x-mail::message>

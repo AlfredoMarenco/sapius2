@@ -19,7 +19,8 @@ import {
     Users,
     Percent,
     Ticket,
-    CalendarDays
+    CalendarDays,
+    Mail
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -159,6 +160,12 @@ export default function Show({ course, instructors }: Props) {
                         <Link href={`/admin/courses/${course.id}/calendars`}>
                             <CalendarDays className="w-4 h-4 text-blue-600" />
                             Calendarios
+                        </Link>
+                    </Button>
+                    <Button asChild variant="outline" size="sm" className="h-9 rounded-lg px-3.5 text-xs font-medium gap-1.5">
+                        <Link href="/admin/correos">
+                            <Mail className="w-4 h-4 text-indigo-600" />
+                            Vista previa de correo
                         </Link>
                     </Button>
                     <Button

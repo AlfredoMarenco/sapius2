@@ -10,6 +10,7 @@ import {
     Info,
     LayoutTemplate,
     List,
+    Mail,
     MessageSquare,
     Package,
     PieChart,
@@ -145,6 +146,11 @@ export function AppSidebar() {
                     href: '/admin/soporte',
                     icon: MessageSquare,
                 },
+                {
+                    title: 'Correos y Plantillas',
+                    href: '/admin/correos',
+                    icon: Mail,
+                },
             ],
         },
         {
@@ -186,6 +192,11 @@ export function AppSidebar() {
                     title: 'Soporte Técnico',
                     href: '/instructor/soporte',
                     icon: Info,
+                },
+                {
+                    title: 'Vista Previa de Correos',
+                    href: '/instructor/correos',
+                    icon: Mail,
                 },
             ],
         },

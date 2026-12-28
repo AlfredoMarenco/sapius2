@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\CourseController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DiscountController;
 use App\Http\Controllers\Admin\ElectronUpdaterController;
+use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\ExamResultController;
 use App\Http\Controllers\Admin\InteractivePdfController;
 use App\Http\Controllers\Admin\Landing\LandingReviewController;
@@ -229,6 +230,15 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('/mini-test', [MiniTestConfigController::class, 'index'])->name('mini-test.index');
     Route::post('/mini-test', [MiniTestConfigController::class, 'update'])->name('mini-test.update');
     Route::post('/mini-test/reset', [MiniTestConfigController::class, 'reset'])->name('mini-test.reset');
+
+    // Plantillas de Correo Administrables + Vista Previa (/admin/correos)
+    Route::get('/correos', [EmailTemplateController::class, 'index'])->name('emails.index');
+    Route::post('/correos/preview', [EmailTemplateController::class, 'preview'])->name('emails.preview');
+    Route::put('/correos/{key}', [EmailTemplateController::class, 'update'])->name('emails.update');
+    Route::post('/correos/{key}/reset', [EmailTemplateController::class, 'reset'])->name('emails.reset');
+    Route::post('/correos/{key}/send-test', [EmailTemplateController::class, 'sendTest'])
+        ->middleware('throttle:5,1')
+        ->name('emails.send-test');
 
     // Users Management & Verification (Legacy URLs)
     Route::get('/users/search', [UserController::class, 'search'])->name('users.search');

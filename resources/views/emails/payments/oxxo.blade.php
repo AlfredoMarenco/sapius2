@@ -1,9 +1,15 @@
+@php
+    use App\Services\EmailTemplateService;
+
+    $tpl = app(EmailTemplateService::class)->getTemplate('pago_oxxo');
+    $vars = ['{alumno}' => ''];
+@endphp
 <x-mail::message>
-# Bienvenido(a) al curso
+# {{ EmailTemplateService::replacePlaceholders($tpl['heading'] ?? 'Bienvenido(a) al curso', $vars) }}
 
 **¡Gracias por iniciar tu inscripción!**
 
-Para finalizar tu proceso, debes realizar el pago en cualquier tienda OXXO. No es necesario imprimir esta ficha.
+{{ EmailTemplateService::formatInlineHtml($tpl['intro_text'] ?? '', $vars) }}
 
 <x-mail::panel>
 ### Ficha de Pago OXXOPay
@@ -22,12 +28,12 @@ Para finalizar tu proceso, debes realizar el pago en cualquier tienda OXXO. No e
 
 1. Acude a la tienda OXXO más cercana. [Encuéntrala aquí](https://www.google.com.mx/maps/search/oxxo/).
 2. Indica en caja que quieres realizar un pago de **OXXOPay**.
-3. Dicta al cajero el número de referencia en esta ficha para que tecleé directamete en la pantalla de venta.
+3. Dicta al cajero el número de referencia en esta ficha para que tecleé directamente en la pantalla de venta.
 4. Realiza el pago correspondiente con dinero en efectivo.
 5. Al confirmar tu pago, el cajero te entregará un comprobante impreso. **En él podrás verificar que se haya realizado correctamente.** Conserva este comprobante de pago.
 
-Al completar estos pasos, nuestro sistema registrará tu pago automáticamente y recibirás un correo confirmando tu acceso.
+{{ EmailTemplateService::formatInlineHtml($tpl['closing_text'] ?? '', $vars) }}
 
 Gracias,<br>
-{{ config('app.name') }}
+{{ str_starts_with(strtolower((string) config('app.name')), 'sapius') ? 'Sapius' : config('app.name') }}
 </x-mail::message>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\EmailTemplateController;
 use App\Http\Controllers\Admin\InteractivePdfController;
 use App\Http\Controllers\Admin\QuizImportController;
 use App\Http\Controllers\Admin\ZoomClassController;
@@ -61,6 +62,13 @@ Route::middleware(['auth', 'verified', 'role:instructor', 'restrict.mobile'])->p
     // Soporte
     Route::get('/soporte', [SupportController::class, 'index'])->name('soporte');
     Route::post('/soporte', [SupportController::class, 'send'])->name('soporte.send');
+
+    // Vista Previa de Correos para Docentes
+    Route::get('/correos', [EmailTemplateController::class, 'index'])->name('emails.index');
+    Route::post('/correos/preview', [EmailTemplateController::class, 'preview'])->name('emails.preview');
+    Route::post('/correos/{key}/send-test', [EmailTemplateController::class, 'sendTest'])
+        ->middleware('throttle:5,1')
+        ->name('emails.send-test');
 
     // Clases en Vivo Zoom (solo cohortes asignadas al instructor)
     Route::get('/schedules/{schedule}/zoom-classes', [ZoomClassController::class, 'index'])->name('schedules.zoom.index');

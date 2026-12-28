@@ -1,7 +1,14 @@
-<x-mail::message>
-# Hola {{ $student->nombre ?? $student['nombre'] ?? 'Estudiante' }},
+@php
+    use App\Services\EmailTemplateService;
 
-Hemos notado que te has atrasado en el contenido de tu curso. Mantener un ritmo constante es clave para completar tu formación con éxito.
+    $tpl = app(EmailTemplateService::class)->getTemplate('lecciones_atrasadas');
+    $studentName = $student->nombre ?? $student['nombre'] ?? 'Estudiante';
+    $vars = ['{alumno}' => (string) $studentName];
+@endphp
+<x-mail::message>
+# Hola {{ $studentName }},
+
+{{ EmailTemplateService::formatInlineHtml($tpl['intro_text'] ?? '', $vars) }}
 
 ### Lecciones pendientes de completar:
 
@@ -10,23 +17,23 @@ Hemos notado que te has atrasado en el contenido de tu curso. Mantener un ritmo 
 **Módulo:** {{ $lesson['modulo'] }}<br>
 **Lección:** {{ $lesson['titulo'] }}
 
-**Fecha Límite:** {{ $lesson['fecha_final'] }} 
+**Fecha Límite:** {{ $lesson['fecha_final'] }}
 @if($lesson['is_expired'] ?? false)
-<span style="color: #C53030;">**(CERRADA)**</span>
+<span style="color: #C53030;"><strong>(CERRADA)</strong></span>
 @else
-<span style="color: #B7791F;">**(ATRASADA)**</span>
+<span style="color: #B7791F;"><strong>(ATRASADA)</strong></span>
 @endif
 </x-mail::panel>
 @endforeach
 
-Te animamos a retomar tus clases lo antes posible para no perder el hilo del aprendizaje.
+{{ EmailTemplateService::formatInlineHtml($tpl['closing_text'] ?? '', $vars) }}
 
 <x-mail::button :url="config('app.url') . '/alumno'">
-Ir a mis cursos
+{{ EmailTemplateService::replacePlaceholders($tpl['cta_label'] ?? 'Ir a mis cursos', $vars) }}
 </x-mail::button>
 
 Si tienes alguna duda o necesitas apoyo técnico, no dudes en contactarnos.
 
 Atentamente,<br>
-**El equipo de {{ config('app.name') }}**
+<strong>El equipo de {{ str_starts_with(strtolower((string) config('app.name')), 'sapius') ? 'Sapius' : config('app.name') }}</strong>
 </x-mail::message>

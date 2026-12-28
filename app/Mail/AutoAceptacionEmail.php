@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use App\Models\ScheduledCourse;
 use App\Models\User;
+use App\Services\EmailTemplateService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
@@ -31,9 +32,38 @@ class AutoAceptacionEmail extends Mailable
      */
     public function envelope(): Envelope
     {
-        return new Envelope(
-            subject: 'Confirmación de Acceso: '.$this->resolveCourseTitle(),
+        $scheduled = $this->resolveScheduledCourse();
+        $course = $this->resolveCourse($scheduled);
+        $user = $this->resolveUser();
+        $courseTitle = $this->resolveCourseTitle($scheduled, $course);
+        $studentName = $user?->nombre_completo ?: ($user?->nombre ?? $user?->name ?? 'Estudiante');
+        $templateKey = $this->resolveTemplateKey($scheduled);
+        $tpl = app(EmailTemplateService::class)->getTemplate($templateKey);
+        $subject = EmailTemplateService::replacePlaceholders(
+            $tpl['subject'] ?? 'Confirmación de Acceso: {curso}',
+            [
+                '{curso}' => $courseTitle,
+                '{alumno}' => $studentName,
+                '{usuario}' => $user?->username ?? '',
+            ],
         );
+
+        return new Envelope(
+            subject: $subject,
+        );
+    }
+
+    protected function resolveTemplateKey($scheduled): string
+    {
+        $categoryName = strtolower((string) ($scheduled?->category?->name ?? ''));
+        if (str_contains($categoryName, 'guia') || str_contains($categoryName, 'guía')) {
+            return 'auto_aceptacion_guia';
+        }
+        if (str_contains($categoryName, 'simulador')) {
+            return 'auto_aceptacion_simulador';
+        }
+
+        return 'auto_aceptacion_curso';
     }
 
     /**

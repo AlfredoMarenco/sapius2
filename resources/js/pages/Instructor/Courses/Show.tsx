@@ -17,6 +17,7 @@ import {
     BookOpen,
     Video,
     Eye,
+    Mail,
 } from 'lucide-react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -175,6 +176,15 @@ export default function Show({
                         >
                             <Video className="h-4 w-4" />
                             Clases en Vivo (Zoom)
+                        </Link>
+                    )}
+                    {currentCohort && (
+                        <Link
+                            href={`/instructor/correos?cohort_id=${currentCohort.id}`}
+                            className="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-background hover:bg-accent h-10 px-4 py-2 gap-2"
+                        >
+                            <Mail className="h-4 w-4" />
+                            Vista previa de correo
                         </Link>
                     )}
                     <Link

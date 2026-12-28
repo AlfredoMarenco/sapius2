@@ -1,8 +1,16 @@
+@php
+    use App\Services\EmailTemplateService;
+
+    $tpl = app(EmailTemplateService::class)->getTemplate('pago_tarjeta');
+    $vars = [
+        '{alumno}' => (string) ($datos['name_alumno'] ?? 'Estudiante'),
+        '{curso}' => (string) ($datos['identificador'] ?? ''),
+    ];
+@endphp
 <x-mail::message>
 # ¡Hola {{ $datos['name_alumno'] }}!
 
-Has adquirido exitosamente el curso. <br>
-¡Gracias por tu compra!
+{{ EmailTemplateService::formatInlineHtml($tpl['intro_text'] ?? '', $vars) }}
 
 <x-mail::panel>
 **Curso:** {{ $datos['identificador'] }}<br>
@@ -17,8 +25,8 @@ Has adquirido exitosamente el curso. <br>
 
 Si tienes alguna duda, responde a este correo y te ayudaremos.
 
-> **Nota:** Debes esperar la aprobación de tu pago para poder acceder al contenido del curso.
+> **Nota:** {{ EmailTemplateService::replacePlaceholders($tpl['note_text'] ?? '', $vars) }}
 
 Gracias,<br>
-{{ config('app.name') }}
+{{ str_starts_with(strtolower((string) config('app.name')), 'sapius') ? 'Sapius' : config('app.name') }}
 </x-mail::message>

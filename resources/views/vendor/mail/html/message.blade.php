@@ -21,7 +21,7 @@
 {{-- Footer --}}
 <x-slot:footer>
 <x-mail::footer>
-© {{ date('Y') }} {{ config('app.name') }}. Todos los derechos reservados.
+© {{ date('Y') }} {{ str_starts_with(strtolower((string) config('app.name')), 'sapius') ? 'Sapius' : config('app.name') }}. Todos los derechos reservados.
 </x-mail::footer>
 </x-slot:footer>
 </x-mail::layout>

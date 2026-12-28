@@ -1,7 +1,14 @@
-<x-mail::message>
-# ¡Hola {{ $usuario->nombre ?? $usuario['nombre'] ?? 'usuario' }}!
+@php
+    use App\Services\EmailTemplateService;
 
-Te recordamos que para completar y validar tu perfil necesitamos que subas los documentos solicitados.
+    $tpl = app(EmailTemplateService::class)->getTemplate('recordatorio_datos');
+    $studentName = $usuario->nombre ?? $usuario['nombre'] ?? 'usuario';
+    $vars = ['{alumno}' => (string) $studentName];
+@endphp
+<x-mail::message>
+# ¡Hola {{ $studentName }}!
+
+{{ EmailTemplateService::formatInlineHtml($tpl['intro_text'] ?? '', $vars) }}
 
 @php
     $faltantes = [];
@@ -25,7 +32,7 @@ Para validar tu perfil necesitamos que completes la siguiente información:
 </x-mail::panel>
 
 <x-mail::button :url="config('app.url') . '/alumno'">
-Subir documentos ahora
+{{ EmailTemplateService::replacePlaceholders($tpl['cta_label'] ?? 'Subir documentos ahora', $vars) }}
 </x-mail::button>
 
 Una vez subidos, revisaremos y te notificaremos cuando tu perfil esté validado. Si ya subiste alguno de estos archivos y consideras que hay un error, responde a este correo.
@@ -38,5 +45,5 @@ Una vez subidos, revisaremos y te notificaremos cuando tu perfil esté validado.
 Recuerda: tu perfil será validado una vez que los documentos sean revisados. Si necesitas ayuda, responde a este correo.
 
 Gracias,<br>
-{{ config('app.name') }}
+{{ str_starts_with(strtolower((string) config('app.name')), 'sapius') ? 'Sapius' : config('app.name') }}
 </x-mail::message>

@@ -1,7 +1,12 @@
-<x-mail::message>
-# Resultados de Examen
+@php
+    use App\Services\EmailTemplateService;
 
-Has finalizado la prueba con el siguiente puntaje:
+    $tpl = app(EmailTemplateService::class)->getTemplate('examen_finalizado');
+@endphp
+<x-mail::message>
+# {{ $tpl['heading'] ?? 'Resultados de Examen' }}
+
+{{ EmailTemplateService::formatInlineHtml($tpl['intro_text'] ?? 'Has finalizado la prueba con el siguiente puntaje:') }}
 
 <x-mail::table>
 | Total preguntas | Respuestas correctas | Puntaje final |
@@ -10,9 +15,9 @@ Has finalizado la prueba con el siguiente puntaje:
 </x-mail::table>
 
 <x-mail::button :url="config('app.url') . '/alumno'">
-Ver detalles en mi panel
+{{ $tpl['cta_label'] ?? 'Ver detalles en mi panel' }}
 </x-mail::button>
 
 Gracias,<br>
-{{ config('app.name') }}
+{{ str_starts_with(strtolower((string) config('app.name')), 'sapius') ? 'Sapius' : config('app.name') }}
 </x-mail::message>
