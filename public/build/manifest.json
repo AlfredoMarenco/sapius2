@@ -240,7 +240,7 @@
     "src": "F:/laragon/www/sapius2/node_modules/katex/dist/fonts/KaTeX_Typewriter-Regular.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-HJ5xvltJ.css",
+    "file": "assets/app-DlbEokAA.css",
     "name": "app",
     "names": [
       "app.css"
@@ -249,7 +249,7 @@
     "isEntry": true
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-DRNkHV90.js",
+    "file": "assets/app-j_at_814.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,

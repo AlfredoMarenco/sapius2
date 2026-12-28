@@ -286,6 +286,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         typeof document !== 'undefined' ? document.hasFocus() : true,
     );
     const isMouseInsideRef = useRef<boolean>(true);
+    const fullscreenGraceUntilRef = useRef<number>(0);
     const strikeCountRef = useRef<number>(safeInitialStrikes);
     const focusTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -460,7 +461,7 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         }
 
         const timer = window.setTimeout(() => {
-            if (typeof document !== 'undefined' && (!document.hasFocus() || document.hidden || !isMouseInsideRef.current)) {
+            if (typeof document !== 'undefined' && (!document.hasFocus() || document.hidden)) {
                 setUnlockCountdown(null);
                 return;
             }
@@ -515,6 +516,8 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                 user-select: none !important;
                 pointer-events: none !important;
             }
+            html[data-anticheat-shield="active"] :fullscreen,
+            html[data-anticheat-shield="active"] :-webkit-full-screen,
             html[data-anticheat-shield="active"] [data-anticheat-portal="true"] {
                 filter: none !important;
                 pointer-events: auto !important;
@@ -854,6 +857,10 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                 return;
             }
 
+            if (Date.now() < fullscreenGraceUntilRef.current && !document.hidden) {
+                return;
+            }
+
             if (focusTimeoutRef.current) {
                 clearTimeout(focusTimeoutRef.current);
                 focusTimeoutRef.current = null;
@@ -875,6 +882,9 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         };
 
         const handleMouseLeave = () => {
+            if (typeof document !== 'undefined' && document.hasFocus() && !document.hidden) {
+                return;
+            }
             isMouseInsideRef.current = false;
             activateInstantDomShield();
             setIsWindowBlurred(true);
@@ -883,6 +893,27 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
 
         const handleMouseEnter = () => {
             isMouseInsideRef.current = true;
+        };
+
+        const handlePointerActivity = () => {
+            isMouseInsideRef.current = true;
+        };
+
+        const handleFullscreenTransition = () => {
+            fullscreenGraceUntilRef.current = Date.now() + 1600;
+            isMouseInsideRef.current = true;
+            hasWindowFocusRef.current = true;
+            if (!document.hidden) {
+                setIsWindowBlurred(false);
+                releaseInstantDomShield();
+            }
+        };
+
+        const handleWindowResize = () => {
+            if (!document.hidden) {
+                fullscreenGraceUntilRef.current = Math.max(fullscreenGraceUntilRef.current, Date.now() + 800);
+                isMouseInsideRef.current = true;
+            }
         };
 
         const handleFocus = () => {
@@ -941,6 +972,13 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
         window.addEventListener('focus', handleFocus);
         document.documentElement.addEventListener('mouseleave', handleMouseLeave);
         document.documentElement.addEventListener('mouseenter', handleMouseEnter);
+        window.addEventListener('pointermove', handlePointerActivity, { passive: true });
+        window.addEventListener('mousemove', handlePointerActivity, { passive: true });
+        window.addEventListener('pointerdown', handlePointerActivity, { passive: true });
+        window.addEventListener('mousedown', handlePointerActivity, { passive: true });
+        document.addEventListener('fullscreenchange', handleFullscreenTransition);
+        document.addEventListener('webkitfullscreenchange', handleFullscreenTransition);
+        window.addEventListener('resize', handleWindowResize);
         document.addEventListener('copy', handleCopyOrCut, { capture: true });
         document.addEventListener('cut', handleCopyOrCut, { capture: true });
         document.addEventListener('paste', handlePaste, { capture: true });
@@ -949,6 +987,9 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
 
         const focusWatchInterval = window.setInterval(() => {
             if (document.hidden || !document.hasFocus()) {
+                if (Date.now() < fullscreenGraceUntilRef.current && !document.hidden) {
+                    return;
+                }
                 const wasFocused = hasWindowFocusRef.current;
                 hasWindowFocusRef.current = false;
                 activateInstantDomShield();
@@ -972,6 +1013,13 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
             window.clearInterval(focusWatchInterval);
             document.documentElement.removeEventListener('mouseleave', handleMouseLeave);
             document.documentElement.removeEventListener('mouseenter', handleMouseEnter);
+            window.removeEventListener('pointermove', handlePointerActivity);
+            window.removeEventListener('mousemove', handlePointerActivity);
+            window.removeEventListener('pointerdown', handlePointerActivity);
+            window.removeEventListener('mousedown', handlePointerActivity);
+            document.removeEventListener('fullscreenchange', handleFullscreenTransition);
+            document.removeEventListener('webkitfullscreenchange', handleFullscreenTransition);
+            window.removeEventListener('resize', handleWindowResize);
             if (focusTimeoutRef.current) {
                 clearTimeout(focusTimeoutRef.current);
             }
@@ -1004,11 +1052,11 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
             return null;
         }
 
-        const fullName = authUser?.nombre_completo || authUser?.name || 'Alumno';
         const emailOrText = authUser?.email || authUser?.username || watermarkText;
         const userId = authUser?.id ?? '0';
         const todayStr = new Date().toLocaleDateString('es-MX');
-        const forensicText = `${fullName} · ${emailOrText} · ID #${userId} · ${todayStr} · PROHIBIDA SU CAPTURA`;
+        const brandLine = 'SAPIUS® · PROPIEDAD INTELECTUAL · PROHIBIDA SU REPRODUCCIÓN';
+        const studentLine = `LICENCIA PERSONAL: ${emailOrText} · ID #${userId} · ${todayStr}`;
 
         const marks = Array.from({ length: 24 });
         const portalTarget = fullscreenEl || document.body;
@@ -1023,9 +1071,10 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                 {marks.map((_, i) => (
                     <div
                         key={i}
-                        className="m-8 -rotate-30 whitespace-nowrap text-sm font-extrabold tracking-wider text-black md:text-base dark:text-white"
+                        className="m-7 -rotate-30 whitespace-nowrap text-center font-extrabold tracking-wider text-black dark:text-white"
                     >
-                        {forensicText}
+                        <div className="text-[11px] md:text-xs">{brandLine}</div>
+                        <div className="text-[10px] md:text-[11px] opacity-90">{studentLine}</div>
                     </div>
                 ))}
             </div>,
@@ -1093,7 +1142,10 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                         <button
                             type="button"
                             disabled={unlockCountdown !== null}
-                            onClick={() => setUnlockCountdown(5)}
+                            onClick={() => {
+                                isMouseInsideRef.current = true;
+                                setUnlockCountdown(5);
+                            }}
                             className="cursor-pointer rounded-full bg-[#e11d48] px-8 py-4 text-lg font-bold text-white shadow-lg transition-colors hover:bg-rose-700 hover:shadow-rose-900/50 disabled:cursor-not-allowed disabled:opacity-70"
                         >
                             {unlockCountdown !== null
@@ -1114,12 +1166,15 @@ export function useAntiCheat(options: AntiCheatOptions = {}) {
                         <button
                             type="button"
                             disabled={unlockCountdown !== null}
-                            onClick={() => setUnlockCountdown(5)}
+                            onClick={() => {
+                                isMouseInsideRef.current = true;
+                                setUnlockCountdown(2);
+                            }}
                             className="cursor-pointer rounded-full bg-[#e11d48] px-8 py-4 text-base font-bold text-white shadow-lg transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-70 md:text-lg"
                         >
                             {unlockCountdown !== null
-                                ? `Verificando ventana segura... (${unlockCountdown}s) — Mantén el cursor dentro`
-                                : 'Reanudar contenido (5s)'}
+                                ? `Verificando ventana segura... (${unlockCountdown}s)`
+                                : 'Reanudar contenido (2s)'}
                         </button>
                     </div>
                 ) : null}

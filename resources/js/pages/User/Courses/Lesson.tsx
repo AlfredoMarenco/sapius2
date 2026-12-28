@@ -115,7 +115,23 @@ export default function Lesson({
     } | null>(null);
     const [pdfNumPages, setPdfNumPages] = useState(0);
     const [pdfPage, setPdfPage] = useState(1);
+    const [pdfPageInput, setPdfPageInput] = useState('1');
     const [pdfZoom, setPdfZoom] = useState(1.0);
+
+    useEffect(() => {
+        setPdfPageInput(String(pdfPage));
+    }, [pdfPage]);
+
+    useEffect(() => {
+        if (!protectedViewer || protectedViewer.kind !== 'pdf') return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+            if (e.key === 'ArrowLeft') setPdfPage((p) => Math.max(1, p - 1));
+            if (e.key === 'ArrowRight') setPdfPage((p) => (pdfNumPages > 0 ? Math.min(pdfNumPages, p + 1) : p + 1));
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [protectedViewer, pdfNumPages]);
 
     const { isBlurred, Watermark, StrikeAlert } = useAntiCheat({
         enabled: true,
@@ -905,9 +921,25 @@ export default function Lesson({
                                     >
                                         Ant
                                     </Button>
-                                    <span className="text-xs font-mono">
-                                        {pdfPage}/{pdfNumPages || '--'}
-                                    </span>
+                                    <form
+                                        data-anticheat-allow-input="true"
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            const parsed = parseInt(pdfPageInput, 10);
+                                            if (!isNaN(parsed) && parsed >= 1 && parsed <= (pdfNumPages || 1)) {
+                                                setPdfPage(parsed);
+                                            }
+                                        }}
+                                        className="flex items-center gap-1 text-xs font-mono"
+                                    >
+                                        <input
+                                            type="text"
+                                            value={pdfPageInput}
+                                            onChange={(e) => setPdfPageInput(e.target.value)}
+                                            className="w-10 text-center bg-slate-800 border border-slate-700 rounded px-1 py-0.5 text-white focus:outline-none focus:border-blue-500"
+                                        />
+                                        <span>/{pdfNumPages || '--'}</span>
+                                    </form>
                                     <Button
                                         type="button"
                                         size="sm"
@@ -934,18 +966,28 @@ export default function Lesson({
 
                     <div className="flex-1 bg-neutral-900 rounded-b-xl overflow-auto flex justify-center items-start p-4">
                         {protectedViewer.kind === 'pdf' ? (
-                            <Document
-                                file={protectedViewer.url}
-                                options={pdfOptions}
-                                onLoadSuccess={({ numPages }) => setPdfNumPages(numPages)}
-                            >
-                                <Page
-                                    pageNumber={pdfPage}
-                                    scale={pdfZoom}
-                                    renderTextLayer={false}
-                                    renderAnnotationLayer={false}
-                                />
-                            </Document>
+                            <div className="relative bg-white shadow-lg">
+                                <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden select-none flex flex-wrap items-center justify-around opacity-[0.07]">
+                                    {Array.from({ length: 6 }).map((_, idx) => (
+                                        <div key={idx} className="-rotate-30 whitespace-nowrap text-center font-extrabold tracking-wider text-neutral-900 m-6">
+                                            <div className="text-[11px]">SAPIUS® · PROPIEDAD INTELECTUAL</div>
+                                            <div className="text-[10px] opacity-85">LICENCIA: {userEmail} · ID #{auth?.user?.id ?? '0'}</div>
+                                        </div>
+                                    ))}
+                                </div>
+                                <Document
+                                    file={protectedViewer.url}
+                                    options={pdfOptions}
+                                    onLoadSuccess={({ numPages }) => setPdfNumPages(numPages)}
+                                >
+                                    <Page
+                                        pageNumber={pdfPage}
+                                        scale={pdfZoom}
+                                        renderTextLayer={false}
+                                        renderAnnotationLayer={false}
+                                    />
+                                </Document>
+                            </div>
                         ) : protectedViewer.kind === 'image' ? (
                             <img
                                 src={protectedViewer.url}
