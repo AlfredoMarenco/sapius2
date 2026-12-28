@@ -11,9 +11,8 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\Concerns\CreatesLegacySchema;
-use Tests\TestCase;
 
-uses(TestCase::class, CreatesLegacySchema::class);
+uses(CreatesLegacySchema::class);
 
 beforeEach(function () {
     $this->setUpAcademicSchema();

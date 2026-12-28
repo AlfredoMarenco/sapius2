@@ -35,5 +35,6 @@
         <env name="NIGHTWATCH_ENABLED" value="false" force="true"/>
         <env name="CAPTCHA_SECRET_KEY" value="" force="true"/>
         <env name="INVOICING_ENABLED" value="false" force="true"/>
+        <env name="QA_BOT_ENABLED" value="true" force="true"/>
     </php>
 </phpunit>
