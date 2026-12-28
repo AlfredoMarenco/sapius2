@@ -414,7 +414,7 @@ class EmailTemplateService
             return $defaultPrefix.' SAPIUS';
         }
 
-        if (preg_match('/^(curso|gu[ií]a|simulador|paquete)\b/i', $trimmed)) {
+        if (preg_match('/^(curso|gu[ií]a|simulador|paquete)\b/iu', $trimmed)) {
             return $trimmed;
         }
 
