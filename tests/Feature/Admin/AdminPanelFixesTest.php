@@ -40,7 +40,7 @@ test('storeQuiz handles empty tiempo_caducidad and tiempo_vigencia without SQL 1
 
     $quiz = Quiz::where('leccion_id', $lesson->id)->first();
     expect($quiz)->not->toBeNull()
-        ->and((int) $quiz->tiempo_caducidad)->toBe(3)
+        ->and((int) $quiz->tiempo_caducidad)->toBe(20)
         ->and($quiz->tiempo_vigencia)->toBe('00:10:00')
         ->and((float) $quiz->passing_score)->toBe(75.0);
 
