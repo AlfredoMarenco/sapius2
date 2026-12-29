@@ -12,6 +12,7 @@ import type {
     CommunicationTemplate,
     CommunicationVisualSetting,
     MailServiceStatus,
+    SystemEmailTemplateCandidate,
     TemplateVariableDef,
 } from './types';
 import { VisualIdentityTab } from './VisualIdentityTab';
@@ -19,6 +20,7 @@ import { VisualIdentityTab } from './VisualIdentityTab';
 interface Props {
     categories: CommunicationCategory[];
     templates: CommunicationTemplate[];
+    systemTemplates: SystemEmailTemplateCandidate[];
     visualSettings: CommunicationVisualSetting;
     mailStatus: MailServiceStatus;
     builtInVariables: TemplateVariableDef[];
@@ -28,12 +30,22 @@ interface Props {
 export default function PredefinedEmails({
     categories: initialCategories,
     templates: initialTemplates,
+    systemTemplates = [],
     visualSettings: initialVisualSettings,
     mailStatus,
     builtInVariables,
     initialHistory,
 }: Props) {
-    const [activeTab, setActiveTab] = useState<'generator' | 'library' | 'visual' | 'history'>('generator');
+    const initialParams =
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const requestedTab = initialParams?.get('tab');
+    const initialSystemKey = initialParams?.get('system_key') ?? null;
+
+    const [activeTab, setActiveTab] = useState<'generator' | 'library' | 'visual' | 'history'>(
+        requestedTab === 'library' || requestedTab === 'visual' || requestedTab === 'history'
+            ? requestedTab
+            : 'generator',
+    );
     const [categories, setCategories] = useState<CommunicationCategory[]>(initialCategories);
     const [templates, setTemplates] = useState<CommunicationTemplate[]>(initialTemplates);
     const [visualSettings, setVisualSettings] = useState<CommunicationVisualSetting>(initialVisualSettings);
@@ -110,6 +122,8 @@ export default function PredefinedEmails({
                     <TabsContent value="generator" className="mt-4">
                         <EmailGeneratorTab
                             templates={templates}
+                            systemTemplates={systemTemplates}
+                            initialSystemKey={initialSystemKey}
                             visualSettings={visualSettings}
                             mailStatus={mailStatus}
                             builtInVariables={builtInVariables}
@@ -127,6 +141,7 @@ export default function PredefinedEmails({
                         <TemplateLibraryTab
                             categories={categories}
                             templates={templates}
+                            systemTemplates={systemTemplates}
                             builtInVariables={builtInVariables}
                             visualSettings={visualSettings}
                             onCategoriesChange={setCategories}

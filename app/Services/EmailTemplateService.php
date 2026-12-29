@@ -18,6 +18,7 @@ use App\Models\Exam;
 use App\Models\PublicSiteSetting;
 use App\Models\ScheduledCourse;
 use App\Models\User;
+use App\Services\Communications\EmailHtmlRendererService;
 use Illuminate\Database\QueryException;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Schema;
@@ -288,6 +289,85 @@ class EmailTemplateService
         }
 
         return $catalog;
+    }
+
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public function getExportableTemplatesForCommunications(EmailHtmlRendererService $renderer): array
+    {
+        $exportable = [];
+        $appUrl = rtrim((string) config('app.url', 'https://sapius.com.mx'), '/');
+
+        foreach ($this->getCatalog() as $item) {
+            $key = (string) $item['key'];
+            $values = is_array($item['values'] ?? null) ? $item['values'] : [];
+            $parts = [];
+
+            if (! empty($values['heading'])) {
+                $parts[] = '<h2>'.e((string) $values['heading']).'</h2>';
+            }
+
+            $parts[] = '<p>Hola <strong>{{nombre}}</strong>,</p>';
+
+            if (! empty($values['banner_quote'])) {
+                $parts[] = '<blockquote><strong>'.e((string) $values['banner_quote']).'</strong></blockquote>';
+            }
+
+            foreach (['intro_text', 'body_text'] as $textField) {
+                if (! empty($values[$textField])) {
+                    $paragraphs = preg_split('/\R{2,}/', trim((string) $values[$textField])) ?: [];
+                    foreach ($paragraphs as $paragraph) {
+                        $paragraph = trim($paragraph);
+                        if ($paragraph !== '') {
+                            $parts[] = '<p>'.(string) self::formatInlineHtml($paragraph).'</p>';
+                        }
+                    }
+                }
+            }
+
+            if (! empty($values['rules_text'])) {
+                $rules = array_values(array_filter(array_map('trim', explode("\n", (string) $values['rules_text']))));
+                if ($rules !== []) {
+                    $lis = implode('', array_map(static fn (string $r): string => '<li>'.e($r).'</li>', $rules));
+                    $parts[] = '<h3>Normas importantes de la plataforma</h3><ul>'.$lis.'</ul>';
+                }
+            }
+
+            if (! empty($values['note_text'])) {
+                $parts[] = '<blockquote>'.(string) self::formatInlineHtml((string) $values['note_text']).'</blockquote>';
+            }
+
+            if (! empty($values['cta_label'])) {
+                $ctaUrl = $key === 'cuenta_bloqueada' ? 'https://wa.me/5219993648594' : $appUrl.'/login';
+                $parts[] = '<p style="text-align: center"><a href="'.e($ctaUrl).'">'.e((string) $values['cta_label']).'</a></p>';
+            }
+
+            if (! empty($values['closing_text'])) {
+                $parts[] = '<p>'.(string) self::formatInlineHtml((string) $values['closing_text']).'</p>';
+            }
+
+            $rawSubject = str_replace('{whatsapp_soporte}', '999 364 8594', (string) ($values['subject'] ?? $item['name']));
+            $rawBody = str_replace('{whatsapp_soporte}', '999 364 8594', implode("\n", $parts));
+
+            $subject = $renderer->normalizePlaceholders($rawSubject);
+            $bodyHtml = $renderer->normalizePlaceholders($rawBody);
+            $variables = $renderer->syncVariableDefinitions($subject, $bodyHtml);
+
+            $exportable[] = [
+                'system_key' => $key,
+                'source_tag' => 'sistema:'.$key,
+                'category' => (string) $item['category'],
+                'name' => (string) $item['name'],
+                'description' => (string) $item['description'],
+                'is_customized' => (bool) ($item['is_customized'] ?? false),
+                'subject' => $subject,
+                'body_html' => $bodyHtml,
+                'variables' => $variables,
+            ];
+        }
+
+        return $exportable;
     }
 
     /**

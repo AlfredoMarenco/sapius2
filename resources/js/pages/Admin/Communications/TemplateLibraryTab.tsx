@@ -8,6 +8,7 @@ import {
     FolderPlus,
     MoreHorizontal,
     Plus,
+    RefreshCw,
     Search,
     Sparkles,
     Trash2,
@@ -58,6 +59,7 @@ import type {
     CommunicationTemplate,
     CommunicationVisualSetting,
     DocxCandidate,
+    SystemEmailTemplateCandidate,
     TemplateVariableDef,
 } from './types';
 import { extractTemplateVariables, renderClientEmailHtml } from './types';
@@ -65,6 +67,7 @@ import { extractTemplateVariables, renderClientEmailHtml } from './types';
 interface Props {
     categories: CommunicationCategory[];
     templates: CommunicationTemplate[];
+    systemTemplates?: SystemEmailTemplateCandidate[];
     builtInVariables: TemplateVariableDef[];
     visualSettings: CommunicationVisualSetting;
     onCategoriesChange: (categories: CommunicationCategory[]) => void;
@@ -75,6 +78,7 @@ interface Props {
 export function TemplateLibraryTab({
     categories,
     templates,
+    systemTemplates = [],
     builtInVariables,
     visualSettings,
     onCategoriesChange,
@@ -112,6 +116,13 @@ export function TemplateLibraryTab({
     const [docxFilename, setDocxFilename] = useState('');
     const [docxCandidates, setDocxCandidates] = useState<DocxCandidate[]>([]);
     const [confirmingDocx, setConfirmingDocx] = useState(false);
+
+    // System templates sync state
+    const [systemModalOpen, setSystemModalOpen] = useState(false);
+    const [selectedSystemKeys, setSelectedSystemKeys] = useState<string[]>(() =>
+        systemTemplates.map((s) => s.system_key),
+    );
+    const [importingSystem, setImportingSystem] = useState(false);
 
     const filteredTemplates = useMemo(() => {
         const q = search.trim().toLowerCase();
@@ -363,6 +374,31 @@ export function TemplateLibraryTab({
         }
     };
 
+    const handleImportSystemTemplates = async () => {
+        if (selectedSystemKeys.length === 0) {
+            toast.error('Selecciona al menos una plantilla del sistema.');
+            return;
+        }
+        setImportingSystem(true);
+        try {
+            const res = await axios.post<{
+                imported_count: number;
+                templates: CommunicationTemplate[];
+                categories: CommunicationCategory[];
+            }>('/admin/comunicaciones/plantillas/importar-sistema', {
+                keys: selectedSystemKeys,
+            });
+            onTemplatesChange(res.data.templates);
+            onCategoriesChange(res.data.categories);
+            setSystemModalOpen(false);
+            toast.success(`${res.data.imported_count} plantilla(s) del sistema sincronizadas en tu biblioteca.`);
+        } catch {
+            toast.error('No se pudieron importar las plantillas del sistema.');
+        } finally {
+            setImportingSystem(false);
+        }
+    };
+
     const previewHtml = useMemo(() => {
         if (editorMode !== 'preview') return '';
         return renderClientEmailHtml(tplSubject, tplBody, {}, visualSettings).fullHtml;
@@ -392,6 +428,19 @@ export function TemplateLibraryTab({
                             </CardDescription>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
+                            {systemTemplates.length > 0 && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        setSelectedSystemKeys(systemTemplates.map((s) => s.system_key));
+                                        setSystemModalOpen(true);
+                                    }}
+                                >
+                                    <RefreshCw className="mr-1.5 h-4 w-4 text-[#FF6B52]" />
+                                    Sincronizar Correos del Sistema ({systemTemplates.length})
+                                </Button>
+                            )}
                             <Button variant="outline" size="sm" onClick={() => setCatModalOpen(true)}>
                                 <FolderPlus className="mr-1.5 h-4 w-4" />
                                 Categorías ({categories.length})
@@ -935,6 +984,68 @@ export function TemplateLibraryTab({
                         </Button>
                         <Button onClick={handleConfirmDocxImport} disabled={confirmingDocx}>
                             {confirmingDocx ? 'Guardando...' : 'Guardar plantillas seleccionadas'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* Modal Sincronizar Correos del Sistema */}
+            <Dialog open={systemModalOpen} onOpenChange={setSystemModalOpen}>
+                <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle>Sincronizar Correos Automáticos del Sistema</DialogTitle>
+                        <DialogDescription>
+                            Importa o actualiza las plantillas de <em>Correos y Plantillas</em> dentro de tu biblioteca de Correos Predefinidos para enviarlas manualmente a cualquier alumno.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-2 py-2">
+                        {systemTemplates.map((st) => {
+                            const checked = selectedSystemKeys.includes(st.system_key);
+                            const alreadyImported = templates.some((t) => t.source_filename === st.source_tag);
+                            return (
+                                <label
+                                    key={st.system_key}
+                                    className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-muted/40"
+                                >
+                                    <Checkbox
+                                        checked={checked}
+                                        onCheckedChange={(val) => {
+                                            setSelectedSystemKeys((prev) =>
+                                                val
+                                                    ? Array.from(new Set([...prev, st.system_key]))
+                                                    : prev.filter((k) => k !== st.system_key),
+                                            );
+                                        }}
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-sm font-semibold">{st.name}</span>
+                                            <Badge variant="outline" className="text-[10px]">
+                                                {st.category}
+                                            </Badge>
+                                            {alreadyImported && (
+                                                <Badge variant="secondary" className="text-[10px]">
+                                                    Ya en biblioteca
+                                                </Badge>
+                                            )}
+                                            {st.is_customized && (
+                                                <Badge className="bg-[#FF6B52] text-[10px] text-white">
+                                                    Texto personalizado
+                                                </Badge>
+                                            )}
+                                        </div>
+                                        <p className="mt-0.5 text-xs text-muted-foreground">{st.description}</p>
+                                    </div>
+                                </label>
+                            );
+                        })}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setSystemModalOpen(false)}>
+                            Cancelar
+                        </Button>
+                        <Button onClick={handleImportSystemTemplates} disabled={importingSystem}>
+                            {importingSystem ? 'Sincronizando...' : `Importar / Actualizar (${selectedSystemKeys.length})`}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

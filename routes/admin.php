@@ -254,6 +254,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
         Route::delete('/plantillas/{id}', [PredefinedEmailController::class, 'destroyTemplate'])->name('plantillas.destroy');
         Route::post('/plantillas/importar-docx', [PredefinedEmailController::class, 'parseDocx'])->name('plantillas.import-docx');
         Route::post('/plantillas/importar-docx/confirmar', [PredefinedEmailController::class, 'confirmDocxImport'])->name('plantillas.confirm-docx');
+        Route::post('/plantillas/importar-sistema', [PredefinedEmailController::class, 'importSystemTemplates'])->name('plantillas.import-system');
         Route::put('/identidad-visual', [PredefinedEmailController::class, 'updateVisualIdentity'])->name('identidad.update');
         Route::post('/imagenes', [PredefinedEmailController::class, 'uploadImage'])->name('imagenes.upload');
         Route::get('/alumnos/buscar', [PredefinedEmailController::class, 'searchStudents'])->name('alumnos.search');

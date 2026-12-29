@@ -15,13 +15,13 @@
 ### Ficha de Pago OXXOPay
 
 **Monto a pagar:**<br>
-<span style="font-size: 24px; font-weight: bold; color: #2d3748;">$ {{ number_format(isset($datos['monto']) ? $datos['monto']/100 : 0, 2) }} MXN</span><br>
+<span style="font-size: 24px; font-weight: bold; color: #101E33;">$ {{ number_format(isset($datos['monto']) ? $datos['monto']/100 : 0, 2) }} MXN</span><br>
 <small>OXXO cobrará una comisión adicional al momento de realizar el pago.</small>
 
 <br>
 
 **Referencia:**<br>
-<span style="font-size: 28px; font-weight: bold; color: #e53e3e; letter-spacing: 2px;">{{ isset($datos['referencia']) ? join("-", str_split($datos['referencia'], 4)) : '' }}</span>
+<span style="font-size: 28px; font-weight: bold; color: #FF6B52; letter-spacing: 2px;">{{ isset($datos['referencia']) ? join("-", str_split($datos['referencia'], 4)) : '' }}</span>
 </x-mail::panel>
 
 ### Instrucciones

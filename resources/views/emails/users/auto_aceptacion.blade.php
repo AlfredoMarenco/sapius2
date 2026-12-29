@@ -68,7 +68,7 @@
 @endphp
 <x-mail::message>
 # {{ $headingTitle }}
-<div style="text-align: center; color: #cc0000; font-size: 16px; margin-bottom: 20px;">
+<div style="text-align: center; color: #E8553E; font-size: 16px; margin-bottom: 20px;">
 <strong>{{ EmailTemplateService::replacePlaceholders($tpl['banner_quote'] ?? '', $vars) }}</strong>
 </div>
 

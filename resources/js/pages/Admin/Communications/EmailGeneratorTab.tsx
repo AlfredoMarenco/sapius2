@@ -44,12 +44,15 @@ import type {
     CommunicationVisualSetting,
     MailServiceStatus,
     StudentSearchResult,
+    SystemEmailTemplateCandidate,
     TemplateVariableDef,
 } from './types';
 import { extractTemplateVariables, renderClientEmailHtml } from './types';
 
 interface Props {
     templates: CommunicationTemplate[];
+    systemTemplates?: SystemEmailTemplateCandidate[];
+    initialSystemKey?: string | null;
     visualSettings: CommunicationVisualSetting;
     mailStatus: MailServiceStatus;
     builtInVariables: TemplateVariableDef[];
@@ -61,6 +64,8 @@ interface Props {
 
 export function EmailGeneratorTab({
     templates,
+    systemTemplates = [],
+    initialSystemKey = null,
     visualSettings,
     mailStatus,
     builtInVariables,
@@ -90,6 +95,20 @@ export function EmailGeneratorTab({
     const [savingDraft, setSavingDraft] = useState(false);
     const [confirmSendOpen, setConfirmSendOpen] = useState(false);
     const [sending, setSending] = useState(false);
+
+    useEffect(() => {
+        if (!initialSystemKey || selectedTemplate || loadedLog) return;
+        const sys = systemTemplates.find((s) => s.system_key === initialSystemKey);
+        if (!sys) return;
+        setTemplateId(`sys:${sys.system_key}`);
+        setTemplateName(`[Sistema] ${sys.name}`);
+        setDraftId(null);
+        setSubject(sys.subject);
+        setBodyHtml(sys.body_html);
+        setVariableDefs(
+            extractTemplateVariables(sys.subject, sys.body_html, sys.variables ?? [], builtInVariables),
+        );
+    }, [initialSystemKey, systemTemplates, selectedTemplate, loadedLog, builtInVariables]);
 
     useEffect(() => {
         if (!selectedTemplate) return;
@@ -178,6 +197,18 @@ export function EmailGeneratorTab({
             setTemplateName(null);
             return;
         }
+        if (val.startsWith('sys:')) {
+            const sysKey = val.slice(4);
+            const sys = systemTemplates.find((s) => s.system_key === sysKey);
+            if (!sys) return;
+            setTemplateName(`[Sistema] ${sys.name}`);
+            setSubject(sys.subject);
+            setBodyHtml(sys.body_html);
+            setVariableDefs(
+                extractTemplateVariables(sys.subject, sys.body_html, sys.variables ?? [], builtInVariables),
+            );
+            return;
+        }
         const found = templates.find((t) => String(t.id) === val);
         if (!found) return;
         setTemplateName(found.name);
@@ -214,7 +245,7 @@ export function EmailGeneratorTab({
         try {
             const res = await axios.post<{ draft: CommunicationLogItem }>('/admin/comunicaciones/borradores', {
                 draft_id: draftId,
-                template_id: templateId === 'none' ? null : Number(templateId),
+                template_id: templateId === 'none' || templateId.startsWith('sys:') ? null : Number(templateId),
                 template_name: templateName,
                 student_user_id: selectedStudent?.id ?? null,
                 recipient_name: recipientName || 'Borrador sin destinatario',
@@ -270,7 +301,7 @@ export function EmailGeneratorTab({
         try {
             const res = await axios.post<{ message: string }>('/admin/comunicaciones/enviar', {
                 draft_id: draftId,
-                template_id: templateId === 'none' ? null : Number(templateId),
+                template_id: templateId === 'none' || templateId.startsWith('sys:') ? null : Number(templateId),
                 template_name: templateName,
                 student_user_id: selectedStudent?.id ?? null,
                 recipient_name: recipientName,
@@ -409,6 +440,11 @@ export function EmailGeneratorTab({
                                             <SelectItem key={t.id} value={String(t.id)}>
                                                 {t.category_name ? `[${t.category_name}] ` : ''}
                                                 {t.name}
+                                            </SelectItem>
+                                        ))}
+                                        {systemTemplates.map((st) => (
+                                            <SelectItem key={`sys:${st.system_key}`} value={`sys:${st.system_key}`}>
+                                                ⚡ [Sistema · {st.category}] {st.name}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>

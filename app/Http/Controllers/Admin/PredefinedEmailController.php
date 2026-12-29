@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Communications\CommunicationsStorageService;
 use App\Services\Communications\DocxTemplateImporterService;
 use App\Services\Communications\EmailHtmlRendererService;
+use App\Services\EmailTemplateService;
 use App\Support\SafeUploadValidator;
 use App\Traits\SanitizesRichHtml;
 use Carbon\Carbon;
@@ -29,6 +30,7 @@ class PredefinedEmailController extends Controller
         protected CommunicationsStorageService $storage,
         protected EmailHtmlRendererService $renderer,
         protected DocxTemplateImporterService $docxImporter,
+        protected EmailTemplateService $systemEmailService,
     ) {}
 
     public function index(): Response
@@ -38,6 +40,7 @@ class PredefinedEmailController extends Controller
         return Inertia::render('Admin/Communications/PredefinedEmails', [
             'categories' => $this->formatCategories(),
             'templates' => $this->formatTemplates(),
+            'systemTemplates' => $this->systemEmailService->getExportableTemplatesForCommunications($this->renderer),
             'visualSettings' => $this->getVisualSettings(),
             'mailStatus' => $this->renderer->mailServiceStatus(),
             'builtInVariables' => EmailHtmlRendererService::builtInVariables(),
@@ -285,6 +288,83 @@ class PredefinedEmailController extends Controller
             'templates' => $this->formatTemplates(),
             'categories' => $this->formatCategories(),
         ], 201);
+    }
+
+    public function importSystemTemplates(Request $request): JsonResponse
+    {
+        $this->storage->ensureStorageReady();
+
+        $validated = $request->validate([
+            'keys' => ['nullable', 'array'],
+            'keys.*' => ['string', 'max:100'],
+        ]);
+
+        $selectedKeys = $validated['keys'] ?? [];
+        $allExportable = $this->systemEmailService->getExportableTemplatesForCommunications($this->renderer);
+        $items = $selectedKeys === []
+            ? $allExportable
+            : array_values(array_filter(
+                $allExportable,
+                static fn (array $item): bool => in_array($item['system_key'], $selectedKeys, true)
+            ));
+
+        $categoryColors = [
+            'Accesos e Inscripciones' => '#101E33',
+            'Cuenta y Seguridad' => '#FF6B52',
+            'Pagos' => '#06C156',
+            'Académico' => '#0A4DA6',
+        ];
+
+        $importedCount = 0;
+        $userId = $request->user()?->id;
+
+        foreach ($items as $item) {
+            $catName = (string) $item['category'];
+            $catSlug = Str::slug($catName);
+            $category = CommunicationCategory::firstOrCreate(
+                ['slug' => $catSlug],
+                [
+                    'name' => $catName,
+                    'color' => $categoryColors[$catName] ?? '#101E33',
+                    'sort_order' => (int) (CommunicationCategory::max('sort_order') ?? 0) + 1,
+                    'is_active' => true,
+                ]
+            );
+
+            $existing = CommunicationTemplate::where('source_filename', $item['source_tag'])->first();
+            if ($existing) {
+                $existing->update([
+                    'category_id' => $category->id,
+                    'name' => $item['name'],
+                    'subject' => $item['subject'],
+                    'body_html' => $item['body_html'],
+                    'variables_json' => $item['variables'],
+                    'notes' => $item['description'],
+                    'updated_by' => $userId,
+                ]);
+            } else {
+                CommunicationTemplate::create([
+                    'category_id' => $category->id,
+                    'name' => $item['name'],
+                    'subject' => $item['subject'],
+                    'body_html' => $item['body_html'],
+                    'variables_json' => $item['variables'],
+                    'notes' => $item['description'],
+                    'is_active' => true,
+                    'source_filename' => $item['source_tag'],
+                    'created_by' => $userId,
+                    'updated_by' => $userId,
+                ]);
+            }
+
+            $importedCount++;
+        }
+
+        return response()->json([
+            'imported_count' => $importedCount,
+            'templates' => $this->formatTemplates(),
+            'categories' => $this->formatCategories(),
+        ]);
     }
 
     public function updateVisualIdentity(Request $request): JsonResponse

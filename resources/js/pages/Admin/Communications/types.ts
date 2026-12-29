@@ -106,6 +106,18 @@ export interface DocxCandidate {
     category_id?: number | null;
 }
 
+export interface SystemEmailTemplateCandidate {
+    system_key: string;
+    source_tag: string;
+    category: string;
+    name: string;
+    description: string;
+    is_customized: boolean;
+    subject: string;
+    body_html: string;
+    variables: TemplateVariableDef[];
+}
+
 function escapeHtml(raw: string): string {
     return raw
         .replace(/&/g, '&amp;')
@@ -134,18 +146,25 @@ function applyEmailInlineStylesClient(
     textColor: string,
 ): string {
     if (!html.trim()) return '';
-    return html
-        .replace(/<p(\s|>)/gi, `<p style="margin:0 0 14px 0;line-height:1.65;color:${textColor};"$1`)
-        .replace(/<h2(\s|>)/gi, `<h2 style="margin:20px 0 10px 0;font-size:19px;font-weight:700;color:${primary};line-height:1.3;"$1`)
-        .replace(/<h3(\s|>)/gi, `<h3 style="margin:16px 0 8px 0;font-size:16px;font-weight:700;color:${primary};line-height:1.35;"$1`)
-        .replace(/<ul(\s|>)/gi, `<ul style="margin:0 0 14px 0;padding-left:22px;color:${textColor};"$1`)
-        .replace(/<ol(\s|>)/gi, `<ol style="margin:0 0 14px 0;padding-left:22px;color:${textColor};"$1`)
-        .replace(/<li(\s|>)/gi, `<li style="margin:0 0 6px 0;line-height:1.55;"$1`)
-        .replace(/<a(\s)/gi, `<a style="color:${accent};font-weight:600;text-decoration:underline;"$1`)
-        .replace(/<blockquote(\s|>)/gi, `<blockquote style="margin:14px 0;padding:10px 14px;border-left:3px solid ${accent};background-color:#F8FAFC;color:${textColor};"$1`)
-        .replace(/<table(\s|>)/gi, `<table style="width:100%;border-collapse:collapse;margin:14px 0;"$1`)
-        .replace(/<th(\s|>)/gi, `<th style="border:1px solid #CBD5E1;padding:8px 10px;background-color:#F1F5F9;text-align:left;font-size:13px;"$1`)
-        .replace(/<td(\s|>)/gi, `<td style="border:1px solid #CBD5E1;padding:8px 10px;font-size:13px;"$1`);
+    const withButtons = html.replace(
+        /<p\s+style="[^"]*text-align:\s*center[^"]*"\s*>\s*<a\s+([^>]*?)>(.*?)<\/a>\s*<\/p>/gis,
+        (_match, rawAttrs: string, label: string) => {
+            const attrs = rawAttrs.replace(/\s*style\s*=\s*(?:"[^"]*"|'[^']*')/gi, '').trim();
+            return `<p style="margin:24px 0;text-align:center;"><a style="display:inline-block;padding:13px 30px;border-radius:999px;background-color:${accent};color:#FFFFFF !important;font-weight:700;font-size:14px;line-height:1.2;text-decoration:none;box-shadow:0 8px 18px -6px rgba(255,107,82,0.5);" ${attrs}>${label}</a></p>`;
+        },
+    );
+    return withButtons
+        .replace(/<p(?![^>]*\bstyle=)(\s|>)/gi, `<p style="margin:0 0 14px 0;line-height:1.65;color:${textColor};"$1`)
+        .replace(/<h2(?![^>]*\bstyle=)(\s|>)/gi, `<h2 style="margin:20px 0 10px 0;font-size:20px;font-weight:800;color:${primary};line-height:1.25;letter-spacing:-0.3px;"$1`)
+        .replace(/<h3(?![^>]*\bstyle=)(\s|>)/gi, `<h3 style="margin:16px 0 8px 0;font-size:16px;font-weight:800;color:${primary};line-height:1.35;"$1`)
+        .replace(/<ul(?![^>]*\bstyle=)(\s|>)/gi, `<ul style="margin:0 0 14px 0;padding-left:22px;color:${textColor};"$1`)
+        .replace(/<ol(?![^>]*\bstyle=)(\s|>)/gi, `<ol style="margin:0 0 14px 0;padding-left:22px;color:${textColor};"$1`)
+        .replace(/<li(?![^>]*\bstyle=)(\s|>)/gi, `<li style="margin:0 0 6px 0;line-height:1.55;"$1`)
+        .replace(/<a(?![^>]*\bstyle=)(\s)/gi, `<a style="color:${accent};font-weight:600;text-decoration:underline;"$1`)
+        .replace(/<blockquote(?![^>]*\bstyle=)(\s|>)/gi, `<blockquote style="margin:16px 0;padding:14px 18px;border-left:4px solid ${accent};background-color:#FFF6F3;border-radius:12px;color:${primary};"$1`)
+        .replace(/<table(?![^>]*\bstyle=)(\s|>)/gi, `<table style="width:100%;border-collapse:collapse;margin:14px 0;"$1`)
+        .replace(/<th(?![^>]*\bstyle=)(\s|>)/gi, `<th style="border:1px solid #CBD5E1;padding:8px 10px;background-color:#F1F5F9;text-align:left;font-size:13px;"$1`)
+        .replace(/<td(?![^>]*\bstyle=)(\s|>)/gi, `<td style="border:1px solid #CBD5E1;padding:8px 10px;font-size:13px;"$1`);
 }
 
 export function extractTemplateVariables(
@@ -217,12 +236,12 @@ export function renderClientEmailHtml(
     const styledFooter = applyEmailInlineStylesClient(renderedFooter, primary, accent, '#64748B');
 
     const accentBarHtml = visual.show_accent_bar
-        ? `<tr><td style="height:4px;background-color:${accent};font-size:0;line-height:0;">&nbsp;</td></tr>`
+        ? `<tr><td style="height:5px;background-color:${accent};background-image:linear-gradient(90deg, ${accent} 0%, #FF8E75 55%, #CFE4FF 100%);font-size:0;line-height:0;">&nbsp;</td></tr>`
         : '';
 
     const badgeHtml =
         visual.show_header_badge && (visual.header_badge_text || '').trim() !== ''
-            ? `<div style="margin-top:8px;"><span style="display:inline-block;padding:4px 12px;border-radius:999px;background-color:${accent};color:#FFFFFF;font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;">${escapeHtml(visual.header_badge_text || '')}</span></div>`
+            ? `<div style="margin-top:10px;"><span style="display:inline-block;padding:4px 14px;border-radius:999px;background-color:${accent};color:#FFFFFF;font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;">${escapeHtml(visual.header_badge_text || '')}</span></div>`
             : '';
 
     const logoHtml = logoUrl
@@ -230,7 +249,7 @@ export function renderClientEmailHtml(
         : `<span style="font-size:22px;font-weight:800;color:#FFFFFF;letter-spacing:-0.5px;">${escapeHtml(visual.header_title || 'SAPIUS')}</span>`;
 
     const subtitleHtml = (visual.header_subtitle || '').trim() !== ''
-        ? `<p style="margin:6px 0 0 0;font-size:13px;color:#CBD5E1;line-height:1.4;">${escapeHtml(visual.header_subtitle || '')}</p>`
+        ? `<p style="margin:6px 0 0 0;font-size:13px;color:#CFE4FF;line-height:1.4;">${escapeHtml(visual.header_subtitle || '')}</p>`
         : '';
 
     const bannerHtml = bannerUrl
@@ -242,8 +261,10 @@ export function renderClientEmailHtml(
         : '';
 
     const footerBlock = styledFooter
-        ? `<tr><td style="padding:18px 28px;background-color:#F8FAFC;border-top:1px solid #E2E8F0;text-align:center;font-size:12px;line-height:1.5;color:#64748B;">${styledFooter}</td></tr>`
+        ? `<tr><td style="padding:22px 28px;background-color:${primary};background-image:linear-gradient(180deg, ${primary} 0%, #0B1524 100%);text-align:center;font-size:12px;line-height:1.55;color:#CBD5E1;"><div style="color:${accent};font-family:monospace;font-size:12px;letter-spacing:6px;font-weight:700;margin-bottom:8px;">+ + + +</div><div style="font-size:12px;font-weight:700;color:#FFFFFF;margin-bottom:6px;">“Tu formación, nuestra pasión”</div>${styledFooter}</td></tr>`
         : '';
+
+    const plusGrid = `<div style="color:${accent};opacity:0.65;font-family:monospace;font-size:11px;line-height:1.25;letter-spacing:5px;font-weight:700;">+ + +<br>+ + +</div>`;
 
     const fullHtml = `<!DOCTYPE html>
 <html lang="es">
@@ -251,27 +272,40 @@ export function renderClientEmailHtml(
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${escapeHtml(renderedSubject)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 @media only screen and (max-width: 620px) {
     .sapius-container { width: 100% !important; }
     .sapius-pad { padding: 20px 18px !important; }
+    .sapius-plus-col { display: none !important; }
 }
 </style>
 </head>
 <body style="margin:0;padding:0;background-color:${bg};font-family:${font};color:${text};-webkit-font-smoothing:antialiased;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${bg};width:100%;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${bg};background-image:linear-gradient(135deg, #E6F0FF 0%, ${bg} 50%, #FFEAE2 100%);width:100%;">
     <tr>
-        <td align="center" style="padding:24px 12px;">
-            <table role="presentation" class="sapius-container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:${surface};border-radius:14px;overflow:hidden;border:1px solid #E2E8F0;">
+        <td align="center" style="padding:28px 12px;">
+            <table role="presentation" class="sapius-container" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:${surface};border-radius:20px;overflow:hidden;border:1px solid #FFD4C8;box-shadow:0 14px 34px -14px rgba(16,30,51,0.14);">
                 ${accentBarHtml}
                 <tr>
-                    <td class="sapius-pad" style="padding:24px 28px;background-color:${primary};text-align:center;">
-                        ${logoHtml}
-                        ${subtitleHtml}
-                        ${badgeHtml}
+                    <td class="sapius-pad" style="padding:24px 28px;background-color:${primary};background-image:linear-gradient(135deg, ${primary} 0%, #192B47 100%);text-align:center;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                            <tr>
+                                <td class="sapius-plus-col" width="64" align="left" valign="middle">${plusGrid}</td>
+                                <td align="center" valign="middle">
+                                    ${logoHtml}
+                                    ${subtitleHtml}
+                                    ${badgeHtml}
+                                </td>
+                                <td class="sapius-plus-col" width="64" align="right" valign="middle">${plusGrid}</td>
+                            </tr>
+                        </table>
                     </td>
                 </tr>
                 ${bannerHtml}
+                <tr>
+                    <td style="height:6px;background-color:#FFF4F0;background-image:linear-gradient(90deg, #CFE4FF 0%, #FFF7F4 50%, #FFD9CE 100%);font-size:0;line-height:0;">&nbsp;</td>
+                </tr>
                 <tr>
                     <td class="sapius-pad" style="padding:28px;font-size:15px;line-height:1.65;color:${text};">
                         ${styledBody}

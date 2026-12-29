@@ -1,5 +1,6 @@
+import { Link } from '@inertiajs/react';
 import axios from 'axios';
-import { Monitor, RotateCcw, Save, Smartphone, Upload } from 'lucide-react';
+import { ExternalLink, Monitor, RotateCcw, Save, Smartphone, Sparkles, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import RichTextEditor from '@/components/editor/RichTextEditor';
@@ -121,6 +122,21 @@ export function VisualIdentityTab({ visualSettings, onUpdated }: Props) {
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#FF6B52]/30 bg-[#FFF6F3] px-3 py-2.5 text-xs text-[#101E33]">
+                            <div className="flex items-center gap-2">
+                                <Sparkles className="h-4 w-4 shrink-0 text-[#FF6B52]" />
+                                <span>
+                                    <strong>Identidad compartida:</strong> estos colores, logotipo y encabezado se aplican también a los 11 correos automáticos de <em>Correos y Plantillas</em>.
+                                </span>
+                            </div>
+                            <Link
+                                href="/admin/correos"
+                                className="inline-flex items-center gap-1 font-semibold text-[#FF6B52] hover:underline"
+                            >
+                                Ver correos del sistema
+                                <ExternalLink className="h-3 w-3" />
+                            </Link>
+                        </div>
                         <input
                             ref={logoInputRef}
                             type="file"

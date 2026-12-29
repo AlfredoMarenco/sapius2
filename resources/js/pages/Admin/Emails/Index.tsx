@@ -4,11 +4,13 @@ import {
     Eye,
     Mail,
     Monitor,
+    Palette,
     RefreshCw,
     RotateCcw,
     Save,
     Send,
     Smartphone,
+    Users,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
@@ -218,6 +220,30 @@ export default function EmailTemplatesIndex({
                         </Button>
                         {canEdit && (
                             <>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => router.visit('/admin/comunicaciones/correos-predefinidos?tab=visual')}
+                                    className="h-9 gap-1.5"
+                                >
+                                    <Palette className="w-4 h-4 text-[#FF6B52]" />
+                                    Identidad Visual Sapius
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        router.visit(
+                                            `/admin/comunicaciones/correos-predefinidos?system_key=${encodeURIComponent(selectedKey)}`,
+                                        )
+                                    }
+                                    className="h-9 gap-1.5"
+                                >
+                                    <Users className="w-4 h-4 text-[#101E33]" />
+                                    Enviar a alumno en Predefinidos
+                                </Button>
                                 <Button
                                     type="button"
                                     variant="outline"
