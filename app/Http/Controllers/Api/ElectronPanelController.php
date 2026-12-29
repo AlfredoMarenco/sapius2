@@ -27,11 +27,13 @@ use App\Models\User;
 use App\Services\CourseCategoryService;
 use App\Services\DeviceLicenseService;
 use App\Services\EnrollmentAccessService;
+use App\Services\ExamRandomizerService;
 use App\Support\NotificationFormatter;
 use App\Support\SafeUploadValidator;
 use Carbon\Carbon;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -865,6 +867,7 @@ class ElectronPanelController extends Controller
         }
 
         [$minScore, $maxScore] = $this->resolvePruebaThresholds($examen);
+        $randomizer = app(ExamRandomizerService::class);
 
         return response()->json([
             'success' => true,
@@ -873,6 +876,8 @@ class ElectronPanelController extends Controller
                 'oportunidades_restantes' => max(0, (int) $examen->oportunidades - (int) $examen->examenes_count),
                 'min_score' => $minScore,
                 'max_score' => $maxScore,
+                'shuffle_questions' => $randomizer->shouldShuffleQuestions($examen),
+                'shuffle_answers' => $randomizer->shouldShuffleAnswers($examen),
             ],
         ]);
     }
@@ -998,34 +1003,49 @@ class ElectronPanelController extends Controller
             }
         }
 
-        // Obtener slugs ordenados determinísticamente para poder validar qué preguntas pertenecen a $minAllowedPage
-        $validQuizQuestionIds = Pregunta::where('prueba_id', $prueba_id)
+        $randomizer = app(ExamRandomizerService::class);
+        $shuffleQuestions = $randomizer->shouldShuffleQuestions($prueba);
+        $shuffleAnswers = $randomizer->shouldShuffleAnswers($prueba);
+
+        $allActiveQuestions = Pregunta::with(['Respuestas' => function ($q1) {
+            $q1->select('id', 'pregunta_id', 'respuesta', 'activo')
+                ->where('activo', 'si')
+                ->orderBy('posicion', 'asc')
+                ->orderBy('id', 'asc');
+        }])
+            ->select('id', 'prueba_id', 'slug', 'pregunta', 'imagen', 'activo')
             ->where('activo', 'si')
+            ->where('prueba_id', $prueba_id)
+            ->orderBy('id', 'asc')
+            ->get();
+
+        $orderedGroups = $randomizer->orderQuestionGroups(
+            $allActiveQuestions,
+            (int) $user->id,
+            $prueba_id,
+            (int) $examen->id,
+            $shuffleQuestions
+        );
+
+        $totalGroups = $orderedGroups->count();
+        $lastPage = max(1, $totalGroups);
+        $effectivePage = min($effectivePage, $lastPage);
+
+        // Obtener slugs ordenados determinísticamente para poder validar qué preguntas pertenecen a $minAllowedPage
+        $validQuizQuestionIds = $allActiveQuestions
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->flip()
             ->all();
 
         $currentAllowedQuestionIds = null;
-        if ($preventBacktrack && $minAllowedPage >= 1) {
-            $currentPageSlug = Pregunta::where('activo', 'si')
-                ->where('prueba_id', $prueba_id)
-                ->select('slug')
-                ->inRandomOrder($user->id)
-                ->groupBy('slug')
-                ->skip($minAllowedPage - 1)
-                ->take(1)
-                ->value('slug');
-
-            if ($currentPageSlug !== null) {
-                $currentAllowedQuestionIds = Pregunta::where('prueba_id', $prueba_id)
-                    ->where('activo', 'si')
-                    ->where('slug', $currentPageSlug)
-                    ->pluck('id')
-                    ->map(fn ($id) => (int) $id)
-                    ->flip()
-                    ->all();
-            }
+        if ($preventBacktrack && $minAllowedPage >= 1 && $totalGroups > 0) {
+            $lockedGroup = $orderedGroups->get(min($minAllowedPage - 1, $totalGroups - 1), collect());
+            $currentAllowedQuestionIds = $lockedGroup
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->flip()
+                ->all();
         }
 
         $respuestasMap = [];
@@ -1069,56 +1089,59 @@ class ElectronPanelController extends Controller
             }
         }
 
-        $preguntas = Pregunta::with(['GrupoPreguntas' => function ($q) use ($prueba_id) {
-            $q->select('id', 'prueba_id', 'slug', 'pregunta', 'imagen', 'activo')
-                ->with(['Respuestas' => function ($q1) {
-                    $q1->select('id', 'pregunta_id', 'respuesta', 'activo')
-                        ->where('activo', 'si');
-                }])
-                ->where('prueba_id', $prueba_id);
-        }])
-            ->where('activo', 'si')
-            ->where('prueba_id', $prueba_id)
-            ->select('slug')
-            ->inRandomOrder($user->id)
-            ->groupBy('slug')
-            ->paginate(1, ['*'], 'page', $effectivePage);
+        $currentGroup = $orderedGroups->get($effectivePage - 1, collect());
+        $pageItems = collect();
+        if ($currentGroup->isNotEmpty()) {
+            $formattedGroup = $currentGroup->map(function (Pregunta $gp) use ($randomizer, $user, $prueba_id, $examen, $shuffleAnswers) {
+                $gp->makeHidden(['score', 'opciones']);
+                $orderedRespuestas = $randomizer->orderAnswersForQuestion(
+                    $gp->Respuestas ?? collect(),
+                    (int) $user->id,
+                    $prueba_id,
+                    (int) $examen->id,
+                    (int) $gp->id,
+                    $shuffleAnswers
+                )->values();
+                $orderedRespuestas->each->makeHidden(['correcto']);
+                $gp->setRelation('Respuestas', $orderedRespuestas);
 
-        $preguntas->getCollection()->each(function ($mainPreg) {
-            if ($mainPreg->GrupoPreguntas) {
-                $mainPreg->GrupoPreguntas->each(function ($gp) {
-                    $gp->makeHidden(['score', 'opciones']);
-                    if ($gp->Respuestas) {
-                        $gp->Respuestas->each->makeHidden(['correcto']);
-                    }
-                });
-            }
-        });
+                return $gp;
+            })->values();
+
+            $pageItems->push([
+                'slug' => $formattedGroup->first()->slug ?? null,
+                'grupo_preguntas' => $formattedGroup->values()->all(),
+            ]);
+        }
+
+        $preguntas = new LengthAwarePaginator(
+            $pageItems,
+            $totalGroups,
+            1,
+            $effectivePage,
+            ['path' => $request->url(), 'pageName' => 'page']
+        );
 
         if ($preventBacktrack && $effectivePage > $minAllowedPage && Schema::hasColumn('examenes', 'current_group_index')) {
-            $examen->current_group_index = min(max(0, $effectivePage - 1), max(0, $preguntas->lastPage() - 1));
+            $examen->current_group_index = min(max(0, $effectivePage - 1), max(0, $lastPage - 1));
             $examen->save();
         }
 
         $respuestas = collect(array_values($respuestasMap));
         $final = $preguntas->currentPage() == $preguntas->lastPage();
 
-        $preguntasAll = Pregunta::with(['GrupoPreguntas' => function ($q) use ($prueba_id) {
-            $q->select('id', 'prueba_id', 'slug')
-                ->where('prueba_id', $prueba_id);
-        }])
-            ->where('activo', 'si')
-            ->where('prueba_id', $prueba_id)
-            ->select('slug')
-            ->inRandomOrder($user->id)
-            ->groupBy('slug')
-            ->get();
+        $preguntasAll = $orderedGroups->map(function ($grp) {
+            $first = $grp->first();
 
-        $preguntasAll->each(function ($mainPreg) {
-            if ($mainPreg->GrupoPreguntas) {
-                $mainPreg->GrupoPreguntas->each->makeHidden(['score', 'opciones']);
-            }
-        });
+            return [
+                'slug' => $first ? $first->slug : null,
+                'grupo_preguntas' => $grp->map(fn (Pregunta $gp) => [
+                    'id' => $gp->id,
+                    'prueba_id' => $gp->prueba_id,
+                    'slug' => $gp->slug,
+                ])->values()->all(),
+            ];
+        })->values();
 
         return response()->json([
             'success' => true,
@@ -1318,22 +1341,35 @@ class ElectronPanelController extends Controller
             ->keyBy(fn ($item) => (string) $item->name)
             ->values();
 
+        $randomizer = app(ExamRandomizerService::class);
+        $shuffleQuestions = $randomizer->shouldShuffleQuestions($examen->Prueba);
+        $shuffleAnswers = $randomizer->shouldShuffleAnswers($examen->Prueba);
+
         $respuestas_db = Respuesta::whereHas('Pregunta', function ($q) use ($examen) {
             $q->where('prueba_id', $examen->prueba_id)->where('activo', 'si');
         })
             ->with(['Pregunta' => function ($q1) {
                 $q1->with(['Respuestas' => function ($q2) {
-                    $q2->where('activo', 'si');
+                    $q2->where('activo', 'si')->orderBy('posicion', 'asc')->orderBy('id', 'asc');
                 }]);
             }])
             ->where('correcto', 1)
             ->where('activo', 'si')
             ->get();
 
-        $respuestas_db->each(function ($rdb) {
+        $respuestas_db->each(function ($rdb) use ($randomizer, $user, $examen, $shuffleAnswers) {
             $rdb->makeVisible('correcto');
             if ($rdb->Pregunta && $rdb->Pregunta->Respuestas) {
-                $rdb->Pregunta->Respuestas->each->makeVisible('correcto');
+                $ordered = $randomizer->orderAnswersForQuestion(
+                    $rdb->Pregunta->Respuestas,
+                    (int) $user->id,
+                    (int) $examen->prueba_id,
+                    (int) $examen->id,
+                    (int) $rdb->Pregunta->id,
+                    $shuffleAnswers
+                )->values();
+                $ordered->each->makeVisible('correcto');
+                $rdb->Pregunta->setRelation('Respuestas', $ordered);
             }
         });
 
@@ -1383,6 +1419,25 @@ class ElectronPanelController extends Controller
                     }
                 });
             }
+        }
+
+        if ($feedbackScope !== 'none' && ! empty($feedback)) {
+            $allQuestionsForOrder = Pregunta::where('prueba_id', $examen->prueba_id)
+                ->where('activo', 'si')
+                ->orderBy('id', 'asc')
+                ->get(['id', 'slug']);
+            $orderIndexMap = $randomizer
+                ->orderQuestionGroups($allQuestionsForOrder, (int) $user->id, (int) $examen->prueba_id, (int) $examen->id, $shuffleQuestions)
+                ->flatten(1)
+                ->pluck('id')
+                ->flip();
+
+            usort($feedback, function ($a, $b) use ($orderIndexMap) {
+                $qIdA = $a['correct_answer']?->pregunta_id ?? $a['correct_answer']?->pregunta?->id ?? 0;
+                $qIdB = $b['correct_answer']?->pregunta_id ?? $b['correct_answer']?->pregunta?->id ?? 0;
+
+                return ($orderIndexMap->get($qIdA, PHP_INT_MAX)) <=> ($orderIndexMap->get($qIdB, PHP_INT_MAX));
+            });
         }
 
         [$minScore, $maxScore] = $this->resolvePruebaThresholds($examen->Prueba);

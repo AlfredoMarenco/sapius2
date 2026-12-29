@@ -193,6 +193,15 @@ export default function Preview({
                                 </div>
                             )}
 
+                            {(quiz.shuffle_questions !== false || quiz.shuffle_answers !== false) && (
+                                <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 text-xs text-indigo-900 flex items-start gap-2.5">
+                                    <span>🔀</span>
+                                    <span>
+                                        <strong>Orden personalizado:</strong> Las preguntas y opciones de respuesta se presentan en una secuencia aleatoria única para tu intento.
+                                    </span>
+                                </div>
+                            )}
+
                             {exams.length > 0 && (() => {
                                 const latestExam = exams[0];
                                 const totalQuestions = Number(latestExam.total_preguntas || quiz.questions_count || 0);

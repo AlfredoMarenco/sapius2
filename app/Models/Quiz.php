@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
  * Traduce course_id->curso_id, lesson_id->leccion_id, title->titulo, time_limit->tiempo, attempts_allowed->oportunidades, is_active->activo.
  * Relaciones: course(), lesson(), questions().
  */
-#[Fillable(['course_id', 'lesson_id', 'title', 'description', 'type', 'time_limit', 'attempts_allowed', 'is_active', 'feedback_scope', 'prevent_backtrack', 'tiempo_caducidad', 'tiempo_vigencia', 'passing_score'])]
+#[Fillable(['course_id', 'lesson_id', 'title', 'description', 'type', 'time_limit', 'attempts_allowed', 'is_active', 'feedback_scope', 'prevent_backtrack', 'shuffle_questions', 'shuffle_answers', 'tiempo_caducidad', 'tiempo_vigencia', 'passing_score'])]
 class Quiz extends Model
 {
     use MapsLegacyAttributes;
@@ -103,6 +103,8 @@ class Quiz extends Model
         return [
             'is_active' => 'boolean',
             'prevent_backtrack' => 'boolean',
+            'shuffle_questions' => 'boolean',
+            'shuffle_answers' => 'boolean',
         ];
     }
 

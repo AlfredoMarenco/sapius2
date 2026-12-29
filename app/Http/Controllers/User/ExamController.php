@@ -7,8 +7,10 @@ use App\Models\Answer;
 use App\Models\Exam;
 use App\Models\Lesson;
 use App\Models\Question;
+use App\Models\Quiz;
 use App\Services\EnrollmentAccessService;
 use App\Services\ExamCriteriaService;
+use App\Services\ExamRandomizerService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -116,6 +118,8 @@ class ExamController extends Controller
                 'questions_count' => (int) ($quiz->questions_count ?? 0),
                 'feedback_scope' => $quiz->resolvedFeedbackScope(),
                 'prevent_backtrack' => (bool) ($quiz->prevent_backtrack ?? false),
+                'shuffle_questions' => app(ExamRandomizerService::class)->shouldShuffleQuestions($quiz),
+                'shuffle_answers' => app(ExamRandomizerService::class)->shouldShuffleAnswers($quiz),
             ],
             'enrollment_id' => $enrollment->id,
             'scheduled_course_id' => $enrollment->curso_programado_id,
@@ -221,7 +225,7 @@ class ExamController extends Controller
             }
         }
 
-        $orderedGroups = $this->buildOrderedQuestionGroups((int) $user->id, (int) $quiz->id);
+        $orderedGroups = $this->buildOrderedQuestionGroups((int) $user->id, (int) $quiz->id, (int) $exam->id, $quiz);
 
         $projectedQuestions = collect();
         foreach ($orderedGroups as $group) {
@@ -272,6 +276,8 @@ class ExamController extends Controller
                 'attempts_allowed' => (int) ($quiz->oportunidades ?? $quiz->attempts_allowed ?? 1),
                 'feedback_scope' => $quiz->resolvedFeedbackScope(),
                 'prevent_backtrack' => $preventBacktrack,
+                'shuffle_questions' => app(ExamRandomizerService::class)->shouldShuffleQuestions($quiz),
+                'shuffle_answers' => app(ExamRandomizerService::class)->shouldShuffleAnswers($quiz),
             ],
             'exam' => [
                 'id' => $exam->id,
@@ -357,7 +363,7 @@ class ExamController extends Controller
                 }
             }
 
-            $orderedGroups = $this->buildOrderedQuestionGroups((int) $request->user()->id, (int) $exam->prueba_id);
+            $orderedGroups = $this->buildOrderedQuestionGroups((int) $request->user()->id, (int) $exam->prueba_id, (int) $exam->id, $exam->quiz);
             $maxGroupIndex = max(0, $orderedGroups->count() - 1);
             $currentIndex = max(0, (int) ($exam->current_group_index ?? 0));
             $requestedNext = (int) $request->input('next_group_index', $currentIndex + 1);
@@ -485,13 +491,13 @@ class ExamController extends Controller
         $correctAnswersByQuestion = $correctAnswersDb->keyBy('pregunta_id');
         $userAnswersByQuestion = $answers->keyBy('name');
 
-        $questions = Question::with(['answers' => function ($q) {
-            $q->where('activo', 'si')->orderBy('posicion', 'asc')->orderBy('id', 'asc');
-        }])
-            ->where('prueba_id', $exam->prueba_id)
-            ->where('activo', 'si')
-            ->orderBy('id', 'asc')
-            ->get();
+        $orderedGroups = $this->buildOrderedQuestionGroups(
+            (int) $request->user()->id,
+            (int) $exam->prueba_id,
+            (int) $exam->id,
+            $exam->quiz
+        );
+        $questions = $orderedGroups->flatten(1)->values();
 
         $questions->each(function (Question $question) {
             $question->answers->each(fn (Answer $ans) => $ans->makeVisible(['correcto', 'is_correct']));
@@ -808,8 +814,13 @@ class ExamController extends Controller
             ->all();
     }
 
-    protected function buildOrderedQuestionGroups(int $userId, int $quizId)
+    protected function buildOrderedQuestionGroups(int $userId, int $quizId, int $examId = 0, ?Quiz $quiz = null)
     {
+        $quiz ??= Quiz::find($quizId);
+        $randomizer = app(ExamRandomizerService::class);
+        $shuffleQuestions = $randomizer->shouldShuffleQuestions($quiz);
+        $shuffleAnswers = $randomizer->shouldShuffleAnswers($quiz);
+
         $allQuestions = Question::with(['answers' => function ($q) {
             $q->where('activo', 'si')
                 ->orderBy('posicion', 'asc')
@@ -820,17 +831,21 @@ class ExamController extends Controller
             ->orderBy('id', 'asc')
             ->get();
 
-        $groups = $allQuestions->groupBy(function (Question $q) {
-            $slug = trim((string) ($q->slug ?? ''));
-
-            return $slug !== '' ? $slug : '__single_'.$q->id;
+        $allQuestions->each(function (Question $q) use ($randomizer, $userId, $quizId, $examId, $shuffleAnswers) {
+            $q->setRelation(
+                'answers',
+                $randomizer->orderAnswersForQuestion(
+                    $q->answers,
+                    $userId,
+                    $quizId,
+                    $examId,
+                    (int) $q->id,
+                    $shuffleAnswers
+                )
+            );
         });
 
-        $sortedGroupKeys = $groups->keys()
-            ->sortBy(fn (string $groupKey) => md5($userId.'|'.$quizId.'|'.$groupKey))
-            ->values();
-
-        return $sortedGroupKeys->map(fn (string $groupKey) => $groups->get($groupKey, collect()))->values();
+        return $randomizer->orderQuestionGroups($allQuestions, $userId, $quizId, $examId, $shuffleQuestions);
     }
 
     protected function mergeAndDeduplicateAnswers(Exam $exam, array $newAnswers): array
@@ -845,7 +860,7 @@ class ExamController extends Controller
         $lockedQuestionIds = [];
         if ((bool) ($exam->quiz?->prevent_backtrack ?? false) && $exam->enrollment) {
             $activeGroupIndex = max(0, (int) ($exam->current_group_index ?? 0));
-            $orderedGroups = $this->buildOrderedQuestionGroups((int) $exam->enrollment->user_id, (int) $exam->prueba_id);
+            $orderedGroups = $this->buildOrderedQuestionGroups((int) $exam->enrollment->user_id, (int) $exam->prueba_id, (int) $exam->id, $exam->quiz);
             foreach ($orderedGroups as $groupIdx => $groupQuestions) {
                 if ($groupIdx !== $activeGroupIndex) {
                     foreach ($groupQuestions as $q) {
