@@ -12,6 +12,8 @@ class Prueba extends Model
 {
     protected $casts = [
         'prevent_backtrack' => 'boolean',
+        'shuffle_questions' => 'boolean',
+        'shuffle_answers' => 'boolean',
     ];
 
     public function Preguntas()

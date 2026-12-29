@@ -128,6 +128,8 @@ interface Quiz {
     tiempo_vigencia?: string | null;
     feedback_scope?: 'incorrect_only' | 'all' | 'correct_only' | 'none' | null;
     prevent_backtrack?: boolean;
+    shuffle_questions?: boolean;
+    shuffle_answers?: boolean;
     is_scheduled: boolean;
     available_at: string | null;
     expires_at: string | null;
@@ -693,6 +695,8 @@ export default function Builder({ course, routePrefix }: Props) {
         tiempo_vigencia: '10',
         feedback_scope: 'incorrect_only' as string,
         prevent_backtrack: false as boolean,
+        shuffle_questions: true as boolean,
+        shuffle_answers: true as boolean,
     });
 
     const homeworkForm = useForm({
@@ -739,6 +743,14 @@ export default function Builder({ course, routePrefix }: Props) {
                 : '10',
             feedback_scope: qz?.feedback_scope || 'incorrect_only',
             prevent_backtrack: Boolean(qz?.prevent_backtrack ?? false),
+            shuffle_questions:
+                qz?.shuffle_questions !== undefined && qz?.shuffle_questions !== null
+                    ? Boolean(qz.shuffle_questions)
+                    : true,
+            shuffle_answers:
+                qz?.shuffle_answers !== undefined && qz?.shuffle_answers !== null
+                    ? Boolean(qz.shuffle_answers)
+                    : true,
         });
 
         const hw =
@@ -776,6 +788,14 @@ export default function Builder({ course, routePrefix }: Props) {
                 : '10',
             feedback_scope: qz?.feedback_scope || 'incorrect_only',
             prevent_backtrack: Boolean(qz?.prevent_backtrack ?? false),
+            shuffle_questions:
+                qz?.shuffle_questions !== undefined && qz?.shuffle_questions !== null
+                    ? Boolean(qz.shuffle_questions)
+                    : true,
+            shuffle_answers:
+                qz?.shuffle_answers !== undefined && qz?.shuffle_answers !== null
+                    ? Boolean(qz.shuffle_answers)
+                    : true,
         });
     };
 
@@ -2792,6 +2812,40 @@ return;
                                                             checked={Boolean(quizForm.data.prevent_backtrack)}
                                                             onCheckedChange={(checked) =>
                                                                 quizForm.setData('prevent_backtrack', Boolean(checked))
+                                                            }
+                                                        />
+                                                    </div>
+
+                                                    <div className="flex items-center justify-between gap-3 rounded-xl border border-orange-100 bg-orange-50/40 p-3.5">
+                                                        <div className="space-y-0.5">
+                                                            <Label className="text-xs font-black text-orange-950">
+                                                                Orden aleatorio de preguntas
+                                                            </Label>
+                                                            <p className="text-[11px] leading-snug text-orange-900/70">
+                                                                Presenta los reactivos y casos clínicos en un orden distinto para cada alumno e intento.
+                                                            </p>
+                                                        </div>
+                                                        <Switch
+                                                            checked={Boolean(quizForm.data.shuffle_questions)}
+                                                            onCheckedChange={(checked) =>
+                                                                quizForm.setData('shuffle_questions', Boolean(checked))
+                                                            }
+                                                        />
+                                                    </div>
+
+                                                    <div className="flex items-center justify-between gap-3 rounded-xl border border-orange-100 bg-orange-50/40 p-3.5">
+                                                        <div className="space-y-0.5">
+                                                            <Label className="text-xs font-black text-orange-950">
+                                                                Orden aleatorio de respuestas
+                                                            </Label>
+                                                            <p className="text-[11px] leading-snug text-orange-900/70">
+                                                                Mezcla también el orden de las opciones de respuesta dentro de cada pregunta.
+                                                            </p>
+                                                        </div>
+                                                        <Switch
+                                                            checked={Boolean(quizForm.data.shuffle_answers)}
+                                                            onCheckedChange={(checked) =>
+                                                                quizForm.setData('shuffle_answers', Boolean(checked))
                                                             }
                                                         />
                                                     </div>

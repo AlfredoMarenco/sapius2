@@ -537,6 +537,8 @@ class CourseBuilderController extends Controller
                 Quiz::FEEDBACK_SCOPE_NONE,
             ])],
             'prevent_backtrack' => ['nullable', 'boolean'],
+            'shuffle_questions' => ['nullable', 'boolean'],
+            'shuffle_answers' => ['nullable', 'boolean'],
             'is_scheduled' => 'boolean',
             'available_at' => 'nullable|date',
             'expires_at' => 'nullable|date|after_or_equal:available_at',
@@ -633,6 +635,22 @@ class CourseBuilderController extends Controller
                     $quiz->prevent_backtrack = $request->boolean('prevent_backtrack');
                 } elseif (! $quiz->exists) {
                     $quiz->prevent_backtrack = false;
+                }
+            }
+
+            if (Schema::hasColumn('pruebas', 'shuffle_questions')) {
+                if ($request->has('shuffle_questions')) {
+                    $quiz->shuffle_questions = $request->boolean('shuffle_questions');
+                } elseif (! $quiz->exists) {
+                    $quiz->shuffle_questions = true;
+                }
+            }
+
+            if (Schema::hasColumn('pruebas', 'shuffle_answers')) {
+                if ($request->has('shuffle_answers')) {
+                    $quiz->shuffle_answers = $request->boolean('shuffle_answers');
+                } elseif (! $quiz->exists) {
+                    $quiz->shuffle_answers = true;
                 }
             }
 
