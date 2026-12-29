@@ -548,7 +548,7 @@ class EmailTemplateService
                 return new RecordatorioDatosEmail($sampleUser);
 
             case 'cuenta_bloqueada':
-                return new AccountBlockedEmail($sampleUser, 100, 'Intento de captura de pantalla (Ejemplo)');
+                return new AccountBlockedEmail($sampleUser, 'Intento de captura de pantalla (Ejemplo)', 100);
 
             case 'cuenta_reactivada':
                 return new AccountUnlockedEmail($sampleUser);
