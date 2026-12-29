@@ -98,6 +98,18 @@ export function EmailGeneratorTab({
 
     useEffect(() => {
         if (!initialSystemKey || selectedTemplate || loadedLog) return;
+        const synced = templates.find((t) => t.source_filename === `sistema:${initialSystemKey}`);
+        if (synced) {
+            setTemplateId(String(synced.id));
+            setTemplateName(synced.name);
+            setDraftId(null);
+            setSubject(synced.subject);
+            setBodyHtml(synced.body_html);
+            setVariableDefs(
+                extractTemplateVariables(synced.subject, synced.body_html, synced.variables ?? [], builtInVariables),
+            );
+            return;
+        }
         const sys = systemTemplates.find((s) => s.system_key === initialSystemKey);
         if (!sys) return;
         setTemplateId(`sys:${sys.system_key}`);
@@ -108,7 +120,7 @@ export function EmailGeneratorTab({
         setVariableDefs(
             extractTemplateVariables(sys.subject, sys.body_html, sys.variables ?? [], builtInVariables),
         );
-    }, [initialSystemKey, systemTemplates, selectedTemplate, loadedLog, builtInVariables]);
+    }, [initialSystemKey, templates, systemTemplates, selectedTemplate, loadedLog, builtInVariables]);
 
     useEffect(() => {
         if (!selectedTemplate) return;
@@ -327,6 +339,9 @@ export function EmailGeneratorTab({
     };
 
     const activeTemplates = templates.filter((t) => t.is_active);
+    const unsyncedSystemTemplates = systemTemplates.filter(
+        (st) => !activeTemplates.some((t) => t.source_filename === st.source_tag),
+    );
 
     return (
         <div className="space-y-4">
@@ -442,7 +457,7 @@ export function EmailGeneratorTab({
                                                 {t.name}
                                             </SelectItem>
                                         ))}
-                                        {systemTemplates.map((st) => (
+                                        {unsyncedSystemTemplates.map((st) => (
                                             <SelectItem key={`sys:${st.system_key}`} value={`sys:${st.system_key}`}>
                                                 ⚡ [Sistema · {st.category}] {st.name}
                                             </SelectItem>

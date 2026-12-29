@@ -36,6 +36,7 @@ class PredefinedEmailController extends Controller
     public function index(): Response
     {
         $this->storage->ensureStorageReady();
+        $this->systemEmailService->syncToPredefinedCommunications(null, request()->user()?->id);
 
         return Inertia::render('Admin/Communications/PredefinedEmails', [
             'categories' => $this->formatCategories(),
@@ -299,66 +300,10 @@ class PredefinedEmailController extends Controller
             'keys.*' => ['string', 'max:100'],
         ]);
 
-        $selectedKeys = $validated['keys'] ?? [];
-        $allExportable = $this->systemEmailService->getExportableTemplatesForCommunications($this->renderer);
-        $items = $selectedKeys === []
-            ? $allExportable
-            : array_values(array_filter(
-                $allExportable,
-                static fn (array $item): bool => in_array($item['system_key'], $selectedKeys, true)
-            ));
-
-        $categoryColors = [
-            'Accesos e Inscripciones' => '#101E33',
-            'Cuenta y Seguridad' => '#FF6B52',
-            'Pagos' => '#06C156',
-            'Académico' => '#0A4DA6',
-        ];
-
-        $importedCount = 0;
-        $userId = $request->user()?->id;
-
-        foreach ($items as $item) {
-            $catName = (string) $item['category'];
-            $catSlug = Str::slug($catName);
-            $category = CommunicationCategory::firstOrCreate(
-                ['slug' => $catSlug],
-                [
-                    'name' => $catName,
-                    'color' => $categoryColors[$catName] ?? '#101E33',
-                    'sort_order' => (int) (CommunicationCategory::max('sort_order') ?? 0) + 1,
-                    'is_active' => true,
-                ]
-            );
-
-            $existing = CommunicationTemplate::where('source_filename', $item['source_tag'])->first();
-            if ($existing) {
-                $existing->update([
-                    'category_id' => $category->id,
-                    'name' => $item['name'],
-                    'subject' => $item['subject'],
-                    'body_html' => $item['body_html'],
-                    'variables_json' => $item['variables'],
-                    'notes' => $item['description'],
-                    'updated_by' => $userId,
-                ]);
-            } else {
-                CommunicationTemplate::create([
-                    'category_id' => $category->id,
-                    'name' => $item['name'],
-                    'subject' => $item['subject'],
-                    'body_html' => $item['body_html'],
-                    'variables_json' => $item['variables'],
-                    'notes' => $item['description'],
-                    'is_active' => true,
-                    'source_filename' => $item['source_tag'],
-                    'created_by' => $userId,
-                    'updated_by' => $userId,
-                ]);
-            }
-
-            $importedCount++;
-        }
+        $importedCount = $this->systemEmailService->syncToPredefinedCommunications(
+            $validated['keys'] ?? null,
+            $request->user()?->id
+        );
 
         return response()->json([
             'imported_count' => $importedCount,
@@ -714,8 +659,7 @@ class PredefinedEmailController extends Controller
     protected function formatTemplates(): array
     {
         return CommunicationTemplate::with('category')
-            ->orderByDesc('updated_at')
-            ->orderByDesc('id')
+            ->orderBy('id')
             ->get()
             ->map(fn (CommunicationTemplate $t): array => $this->formatTemplate($t))
             ->values()

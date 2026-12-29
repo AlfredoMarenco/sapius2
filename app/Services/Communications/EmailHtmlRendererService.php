@@ -231,7 +231,7 @@ class EmailHtmlRendererService
 
         $styledBody = $this->applyEmailInlineStyles($renderedBody, $primary, $accent, $text);
         $styledSignature = $this->applyEmailInlineStyles($renderedSignature, $primary, $accent, $text);
-        $styledFooter = $this->applyEmailInlineStyles($renderedFooter, $primary, $accent, '#64748B');
+        $styledFooter = $this->applyEmailInlineStyles($renderedFooter, '#FFFFFF', $accent, '#CBD5E1');
 
         $accentBarHtml = $visual->show_accent_bar
             ? "<tr><td style=\"height:5px;background-color:{$accent};background-image:linear-gradient(90deg, {$accent} 0%, #FF8E75 55%, #CFE4FF 100%);font-size:0;line-height:0;\">&nbsp;</td></tr>"

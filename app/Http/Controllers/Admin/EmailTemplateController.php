@@ -102,6 +102,7 @@ class EmailTemplateController extends Controller
         ]);
 
         $this->service->saveTemplate($key, $validated['fields'], $user->id);
+        $this->service->syncToPredefinedCommunications([$key], $user->id);
 
         return back()->with('success', 'Plantilla de correo actualizada correctamente.');
     }
@@ -119,6 +120,7 @@ class EmailTemplateController extends Controller
         }
 
         $this->service->resetTemplate($key, $user->id);
+        $this->service->syncToPredefinedCommunications([$key], $user->id);
 
         return back()->with('success', 'Plantilla restaurada a los valores por defecto.');
     }

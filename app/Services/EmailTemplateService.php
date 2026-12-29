@@ -12,17 +12,22 @@ use App\Mail\RecordatorioDatosEmail;
 use App\Mail\RegistroEmail;
 use App\Mail\TarjetaEmail;
 use App\Models\Category;
+use App\Models\Communications\CommunicationCategory;
+use App\Models\Communications\CommunicationTemplate;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\PublicSiteSetting;
 use App\Models\ScheduledCourse;
 use App\Models\User;
+use App\Services\Communications\CommunicationsStorageService;
 use App\Services\Communications\EmailHtmlRendererService;
 use Illuminate\Database\QueryException;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\HtmlString;
+use Illuminate\Support\Str;
+use Throwable;
 
 class EmailTemplateService
 {
@@ -299,52 +304,160 @@ class EmailTemplateService
         $exportable = [];
         $appUrl = rtrim((string) config('app.url', 'https://sapius.com.mx'), '/');
 
+        $optionalSystemVarDefs = [
+            ['key' => 'fecha_inicio', 'label' => 'Fecha de inicio de acceso', 'required' => false],
+            ['key' => 'fecha_fin', 'label' => 'Fecha de cierre de acceso', 'required' => false],
+            ['key' => 'monto_pago', 'label' => 'Monto del pago (MXN)', 'required' => false],
+            ['key' => 'plan_pago', 'label' => 'Plan de pago', 'required' => false],
+            ['key' => 'id_transaccion', 'label' => 'ID de transacción', 'required' => false],
+            ['key' => 'referencia_oxxo', 'label' => 'Referencia OXXOPay', 'required' => false],
+            ['key' => 'total_preguntas', 'label' => 'Total de preguntas', 'required' => false],
+            ['key' => 'respuestas_correctas', 'label' => 'Respuestas correctas', 'required' => false],
+            ['key' => 'puntaje_final', 'label' => 'Puntaje final', 'required' => false],
+            ['key' => 'lecciones_pendientes', 'label' => 'Lecciones pendientes', 'required' => false],
+            ['key' => 'fecha_limite', 'label' => 'Fecha límite', 'required' => false],
+            ['key' => 'puntos_alerta', 'label' => 'Puntos de alerta antiplagio', 'required' => false],
+            ['key' => 'motivo_bloqueo', 'label' => 'Último motivo registrado', 'required' => false],
+        ];
+
+        $appendParagraphs = static function (array &$parts, string $text): void {
+            $paragraphs = preg_split('/\R{2,}/', trim($text)) ?: [];
+            foreach ($paragraphs as $paragraph) {
+                $paragraph = trim($paragraph);
+                if ($paragraph !== '') {
+                    $parts[] = '<p>'.(string) self::formatInlineHtml($paragraph).'</p>';
+                }
+            }
+        };
+
         foreach ($this->getCatalog() as $item) {
             $key = (string) $item['key'];
             $values = is_array($item['values'] ?? null) ? $item['values'] : [];
             $parts = [];
 
-            if (! empty($values['heading'])) {
-                $parts[] = '<h2>'.e((string) $values['heading']).'</h2>';
-            }
-
-            $parts[] = '<p>Hola <strong>{{nombre}}</strong>,</p>';
-
-            if (! empty($values['banner_quote'])) {
-                $parts[] = '<blockquote><strong>'.e((string) $values['banner_quote']).'</strong></blockquote>';
-            }
-
-            foreach (['intro_text', 'body_text'] as $textField) {
-                if (! empty($values[$textField])) {
-                    $paragraphs = preg_split('/\R{2,}/', trim((string) $values[$textField])) ?: [];
-                    foreach ($paragraphs as $paragraph) {
-                        $paragraph = trim($paragraph);
-                        if ($paragraph !== '') {
-                            $parts[] = '<p>'.(string) self::formatInlineHtml($paragraph).'</p>';
-                        }
+            if (in_array($key, ['auto_aceptacion_guia', 'auto_aceptacion_curso', 'auto_aceptacion_simulador'], true)) {
+                $parts[] = '<h2>{{curso}}</h2>';
+                if (! empty($values['banner_quote'])) {
+                    $parts[] = '<p style="text-align: center"><strong style="color: #E8553E;">'.e((string) $values['banner_quote']).'</strong></p>';
+                }
+                $parts[] = '<p>¡Buenos días, <strong>{{nombre}}</strong>!</p>';
+                if (! empty($values['intro_text'])) {
+                    $appendParagraphs($parts, (string) $values['intro_text']);
+                }
+                $parts[] = '<p><strong>Usuario:</strong> {{usuario}}</p>';
+                if (! empty($values['body_text'])) {
+                    $appendParagraphs($parts, (string) $values['body_text']);
+                }
+                $parts[] = '<blockquote><strong>Nota de vigencia:</strong> El acceso se abre el <strong>{{fecha_inicio}}</strong> y se cierra el <strong>{{fecha_fin}}</strong> a las 11:59 pm.</blockquote>';
+                if (! empty($values['rules_text'])) {
+                    $rules = array_values(array_filter(array_map('trim', explode("\n", (string) $values['rules_text']))));
+                    if ($rules !== []) {
+                        $lis = implode('', array_map(static fn (string $r): string => '<li>'.e($r).'</li>', $rules));
+                        $parts[] = '<h3>🔒 Normas importantes de la plataforma:</h3><ul>'.$lis.'</ul>';
                     }
                 }
-            }
-
-            if (! empty($values['rules_text'])) {
-                $rules = array_values(array_filter(array_map('trim', explode("\n", (string) $values['rules_text']))));
-                if ($rules !== []) {
-                    $lis = implode('', array_map(static fn (string $r): string => '<li>'.e($r).'</li>', $rules));
-                    $parts[] = '<h3>Normas importantes de la plataforma</h3><ul>'.$lis.'</ul>';
+                $parts[] = '<p><strong>Contacto:</strong><br>Correo: <a href="mailto:atencion@sapius.com.mx">atencion@sapius.com.mx</a><br>WhatsApp Soporte: 999 364 8594</p>';
+                if (! empty($values['cta_label'])) {
+                    $parts[] = '<p style="text-align: center"><a href="'.e($appUrl.'/login').'">'.e((string) $values['cta_label']).'</a></p>';
                 }
-            }
-
-            if (! empty($values['note_text'])) {
-                $parts[] = '<blockquote>'.(string) self::formatInlineHtml((string) $values['note_text']).'</blockquote>';
-            }
-
-            if (! empty($values['cta_label'])) {
-                $ctaUrl = $key === 'cuenta_bloqueada' ? 'https://wa.me/5219993648594' : $appUrl.'/login';
-                $parts[] = '<p style="text-align: center"><a href="'.e($ctaUrl).'">'.e((string) $values['cta_label']).'</a></p>';
-            }
-
-            if (! empty($values['closing_text'])) {
-                $parts[] = '<p>'.(string) self::formatInlineHtml((string) $values['closing_text']).'</p>';
+                if (! empty($values['closing_text'])) {
+                    $appendParagraphs($parts, (string) $values['closing_text']);
+                }
+            } elseif ($key === 'registro') {
+                if (! empty($values['heading'])) {
+                    $parts[] = '<h2>'.e((string) $values['heading']).'</h2>';
+                }
+                $parts[] = '<p>Hola <strong>{{nombre}}</strong>,</p>';
+                if (! empty($values['body_text'])) {
+                    $appendParagraphs($parts, (string) $values['body_text']);
+                }
+                if (! empty($values['cta_label'])) {
+                    $parts[] = '<p style="text-align: center"><a href="'.e($appUrl.'/login').'">'.e((string) $values['cta_label']).'</a></p>';
+                }
+            } elseif ($key === 'pago_tarjeta') {
+                $parts[] = '<h2>¡Hola {{nombre}}!</h2>';
+                if (! empty($values['intro_text'])) {
+                    $appendParagraphs($parts, (string) $values['intro_text']);
+                }
+                $parts[] = '<blockquote><strong>Curso:</strong> {{curso}}<br><strong>Monto:</strong> ${{monto_pago}} MXN<br><strong>Plan de Pago:</strong> {{plan_pago}}<br><strong>Id Transacción:</strong> {{id_transaccion}}</blockquote>';
+                $parts[] = '<p>Si tienes alguna duda, responde a este correo y te ayudaremos.</p>';
+                if (! empty($values['note_text'])) {
+                    $parts[] = '<blockquote><strong>Nota:</strong> '.(string) self::formatInlineHtml((string) $values['note_text']).'</blockquote>';
+                }
+            } elseif ($key === 'pago_oxxo') {
+                if (! empty($values['heading'])) {
+                    $parts[] = '<h2>'.e((string) $values['heading']).'</h2>';
+                }
+                $parts[] = '<p>Hola <strong>{{nombre}}</strong>, <strong>¡gracias por iniciar tu inscripción!</strong></p>';
+                if (! empty($values['intro_text'])) {
+                    $appendParagraphs($parts, (string) $values['intro_text']);
+                }
+                $parts[] = '<blockquote><h3>Ficha de Pago OXXOPay</h3><p><strong>Monto a pagar:</strong> ${{monto_pago}} MXN<br><em>OXXO cobrará una comisión adicional al momento de realizar el pago.</em></p><p><strong>Referencia:</strong> <strong style="color: #FF6B52;">{{referencia_oxxo}}</strong></p></blockquote>';
+                $parts[] = '<h3>Instrucciones</h3><ol><li>Acude a la tienda OXXO más cercana (<a href="https://www.google.com.mx/maps/search/oxxo/">Encuéntrala aquí</a>).</li><li>Indica en caja que quieres realizar un pago de <strong>OXXOPay</strong>.</li><li>Dicta al cajero el número de referencia en esta ficha para que tecleé directamente en la pantalla de venta.</li><li>Realiza el pago correspondiente con dinero en efectivo.</li><li>Al confirmar tu pago, el cajero te entregará un comprobante impreso. <strong>Conserva este comprobante de pago.</strong></li></ol>';
+                if (! empty($values['closing_text'])) {
+                    $appendParagraphs($parts, (string) $values['closing_text']);
+                }
+            } elseif ($key === 'examen_finalizado') {
+                if (! empty($values['heading'])) {
+                    $parts[] = '<h2>'.e((string) $values['heading']).'</h2>';
+                }
+                $parts[] = '<p>Hola <strong>{{nombre}}</strong>,</p>';
+                if (! empty($values['intro_text'])) {
+                    $appendParagraphs($parts, (string) $values['intro_text']);
+                }
+                $parts[] = '<table><thead><tr><th>Total preguntas</th><th>Respuestas correctas</th><th>Puntaje final</th></tr></thead><tbody><tr><td>{{total_preguntas}}</td><td>{{respuestas_correctas}}</td><td><strong>{{puntaje_final}}</strong></td></tr></tbody></table>';
+                if (! empty($values['cta_label'])) {
+                    $parts[] = '<p style="text-align: center"><a href="'.e($appUrl.'/alumno').'">'.e((string) $values['cta_label']).'</a></p>';
+                }
+            } elseif ($key === 'lecciones_atrasadas') {
+                $parts[] = '<h2>Hola {{nombre}},</h2>';
+                if (! empty($values['intro_text'])) {
+                    $appendParagraphs($parts, (string) $values['intro_text']);
+                }
+                $parts[] = '<h3>Lecciones pendientes de completar:</h3><blockquote><strong>Curso / Módulo:</strong> {{curso}}<br><strong>Lección pendiente:</strong> {{lecciones_pendientes}}<br><strong>Fecha límite:</strong> {{fecha_limite}}</blockquote>';
+                if (! empty($values['closing_text'])) {
+                    $appendParagraphs($parts, (string) $values['closing_text']);
+                }
+                if (! empty($values['cta_label'])) {
+                    $parts[] = '<p style="text-align: center"><a href="'.e($appUrl.'/alumno').'">'.e((string) $values['cta_label']).'</a></p>';
+                }
+                $parts[] = '<p>Si tienes alguna duda o necesitas apoyo técnico, no dudes en contactarnos.</p>';
+            } elseif ($key === 'recordatorio_datos') {
+                $parts[] = '<h2>¡Hola {{nombre}}!</h2>';
+                if (! empty($values['intro_text'])) {
+                    $appendParagraphs($parts, (string) $values['intro_text']);
+                }
+                $parts[] = '<blockquote><h3>⚠️ Acción requerida</h3><p>Para validar tu perfil necesitamos que completes la siguiente información:</p><ul><li>Documento de identidad</li><li>Pase de ingreso / ficha de pago</li></ul></blockquote>';
+                if (! empty($values['cta_label'])) {
+                    $parts[] = '<p style="text-align: center"><a href="'.e($appUrl.'/alumno').'">'.e((string) $values['cta_label']).'</a></p>';
+                }
+                $parts[] = '<p>Una vez subidos, revisaremos y te notificaremos cuando tu perfil esté validado. Si ya subiste alguno de estos archivos y consideras que hay un error, responde a este correo.</p>';
+            } elseif ($key === 'cuenta_bloqueada') {
+                if (! empty($values['heading'])) {
+                    $parts[] = '<h2>'.e((string) $values['heading']).'</h2>';
+                }
+                $parts[] = '<p>Hola <strong>{{nombre}}</strong>,</p>';
+                $parts[] = '<p>El sistema de monitoreo antiplagio de <strong>Sapius</strong> ha bloqueado temporalmente tu cuenta tras alcanzar <strong>{{puntos_alerta}} / 100 puntos</strong> de advertencia.</p>';
+                $parts[] = '<blockquote><strong>Último motivo registrado:</strong> {{motivo_bloqueo}}</blockquote>';
+                if (! empty($values['body_text'])) {
+                    $appendParagraphs($parts, (string) $values['body_text']);
+                }
+                if (! empty($values['cta_label'])) {
+                    $waPhone = (string) config('elearning.unlock_whatsapp', '529993648594');
+                    $parts[] = '<p style="text-align: center"><a href="'.e('https://wa.me/'.$waPhone).'">'.e((string) $values['cta_label']).'</a></p>';
+                }
+            } elseif ($key === 'cuenta_reactivada') {
+                if (! empty($values['heading'])) {
+                    $parts[] = '<h2>'.e((string) $values['heading']).'</h2>';
+                }
+                $parts[] = '<p>Hola <strong>{{nombre}}</strong>,</p>';
+                if (! empty($values['body_text'])) {
+                    $appendParagraphs($parts, (string) $values['body_text']);
+                }
+                if (! empty($values['cta_label'])) {
+                    $parts[] = '<p style="text-align: center"><a href="'.e($appUrl.'/login').'">'.e((string) $values['cta_label']).'</a></p>';
+                }
+                $parts[] = '<p>Si tienes alguna duda, por favor contacta a soporte técnico respondiendo a este correo.</p>';
             }
 
             $rawSubject = str_replace('{whatsapp_soporte}', '999 364 8594', (string) ($values['subject'] ?? $item['name']));
@@ -352,7 +465,7 @@ class EmailTemplateService
 
             $subject = $renderer->normalizePlaceholders($rawSubject);
             $bodyHtml = $renderer->normalizePlaceholders($rawBody);
-            $variables = $renderer->syncVariableDefinitions($subject, $bodyHtml);
+            $variables = $renderer->syncVariableDefinitions($subject, $bodyHtml, $optionalSystemVarDefs);
 
             $exportable[] = [
                 'system_key' => $key,
@@ -368,6 +481,82 @@ class EmailTemplateService
         }
 
         return $exportable;
+    }
+
+    /**
+     * Sincroniza las plantillas de Correos y Plantillas hacia Correos Predefinidos.
+     *
+     * @param  array<int, string>|null  $onlyKeys
+     */
+    public function syncToPredefinedCommunications(?array $onlyKeys = null, ?int $userId = null): int
+    {
+        try {
+            app(CommunicationsStorageService::class)->ensureStorageReady();
+            $renderer = app(EmailHtmlRendererService::class);
+            $allExportable = $this->getExportableTemplatesForCommunications($renderer);
+
+            $items = ($onlyKeys !== null && $onlyKeys !== [])
+                ? array_values(array_filter(
+                    $allExportable,
+                    static fn (array $item): bool => in_array($item['system_key'], $onlyKeys, true)
+                ))
+                : $allExportable;
+
+            $categoryColors = [
+                'Accesos e Inscripciones' => '#101E33',
+                'Cuenta y Seguridad' => '#FF6B52',
+                'Pagos' => '#06C156',
+                'Académico' => '#0A4DA6',
+            ];
+
+            $synced = 0;
+
+            foreach ($items as $item) {
+                $catName = (string) $item['category'];
+                $catSlug = Str::slug($catName);
+                $category = CommunicationCategory::firstOrCreate(
+                    ['slug' => $catSlug],
+                    [
+                        'name' => $catName,
+                        'color' => $categoryColors[$catName] ?? '#101E33',
+                        'sort_order' => (int) (CommunicationCategory::max('sort_order') ?? 0) + 1,
+                        'is_active' => true,
+                    ]
+                );
+
+                $existing = CommunicationTemplate::where('source_filename', $item['source_tag'])->first();
+                if ($existing) {
+                    $existing->update([
+                        'category_id' => $category->id,
+                        'name' => $item['name'],
+                        'subject' => $item['subject'],
+                        'body_html' => $item['body_html'],
+                        'variables_json' => $item['variables'],
+                        'notes' => $item['description'],
+                        'updated_by' => $userId,
+                    ]);
+                } else {
+                    CommunicationTemplate::create([
+                        'category_id' => $category->id,
+                        'name' => $item['name'],
+                        'subject' => $item['subject'],
+                        'body_html' => $item['body_html'],
+                        'variables_json' => $item['variables'],
+                        'notes' => $item['description'],
+                        'is_active' => true,
+                        'source_filename' => $item['source_tag'],
+                        'created_by' => $userId,
+                        'updated_by' => $userId,
+                    ]);
+                }
+
+                $synced++;
+            }
+
+            return $synced;
+        } catch (Throwable) {
+            return 0;
+        }
     }
 
     /**
