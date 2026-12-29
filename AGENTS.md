@@ -13,6 +13,7 @@ Guía compacta de referencia para agentes y subagentes. Leer aquí primero antes
 - **Layouts Inertia (`resources/js/app.tsx`)**: `AppLayout`, `AuthLayout` y `SettingsLayout` se inyectan automáticamente (`Welcome` y `Public/*` tienen `layout = null` y usan `LandingLayout`). **Nunca** envuelvas una página interna con `<AppLayout>`; usa `Page.layout = { breadcrumbs: [...] }`.
 - **Wayfinder autogenerado**: `resources/js/actions/` y `resources/js/routes/` se generan automáticamente; no editarlos a mano.
 - **Symlinks críticos en producción**: `v2.sapius.com.mx/storage/app/*` y `public/updates/detector` son enlaces simbólicos compartidos; nunca borrarlos ni reemplazarlos.
+- **Paridad Tri-Plataforma del Panel de Alumno**: Todo cambio o corrección en rutas/vistas de alumno (`routes/user.php`, `resources/js/pages/User/*`) debe evaluarse y sincronizarse a la par en el puente API (`ElectronPanelController` / `MobileAppController` / `AuthController`) y en los clientes nativos `F:\laragon\www\sapiusmacdetecter` (Electron/JSX) y `F:\laragon\www\sapiusmobile` (Expo/RN/TSX), manteniendo contratos JSON aditivos y retrocompatibles.
 - **Verificaciones obligatorias antes de cerrar cambios de código**:
   1. `php vendor/bin/pint --test` (o `composer lint:check`)
   2. `npm run types:check` (`tsc --noEmit`)
