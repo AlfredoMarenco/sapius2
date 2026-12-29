@@ -119,6 +119,16 @@ export function AppSidebar() {
             ],
         },
         {
+            label: 'Comunicaciones',
+            items: [
+                {
+                    title: 'Correos predefinidos',
+                    href: '/admin/comunicaciones/correos-predefinidos',
+                    icon: Mail,
+                },
+            ],
+        },
+        {
             label: 'Configuraciones',
             items: [
                 {

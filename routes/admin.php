@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\LandingConfigController;
 use App\Http\Controllers\Admin\ManageableController;
 use App\Http\Controllers\Admin\MaterialDeliveryController;
 use App\Http\Controllers\Admin\MiniTestConfigController;
+use App\Http\Controllers\Admin\PredefinedEmailController;
 use App\Http\Controllers\Admin\QaFeedbackBotController;
 use App\Http\Controllers\Admin\QuizImportController;
 use App\Http\Controllers\Admin\ReportController;
@@ -239,6 +240,29 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::post('/correos/{key}/send-test', [EmailTemplateController::class, 'sendTest'])
         ->middleware('throttle:5,1')
         ->name('emails.send-test');
+
+    // Módulo Comunicaciones -> Correos predefinidos (/admin/comunicaciones/correos-predefinidos)
+    Route::prefix('comunicaciones')->name('comunicaciones.')->group(function () {
+        Route::get('/correos-predefinidos', [PredefinedEmailController::class, 'index'])->name('correos.index');
+        Route::post('/categorias', [PredefinedEmailController::class, 'storeCategory'])->name('categorias.store');
+        Route::put('/categorias/{id}', [PredefinedEmailController::class, 'updateCategory'])->name('categorias.update');
+        Route::delete('/categorias/{id}', [PredefinedEmailController::class, 'destroyCategory'])->name('categorias.destroy');
+        Route::post('/plantillas', [PredefinedEmailController::class, 'storeTemplate'])->name('plantillas.store');
+        Route::put('/plantillas/{id}', [PredefinedEmailController::class, 'updateTemplate'])->name('plantillas.update');
+        Route::post('/plantillas/{id}/duplicar', [PredefinedEmailController::class, 'duplicateTemplate'])->name('plantillas.duplicate');
+        Route::patch('/plantillas/{id}/toggle', [PredefinedEmailController::class, 'toggleTemplate'])->name('plantillas.toggle');
+        Route::delete('/plantillas/{id}', [PredefinedEmailController::class, 'destroyTemplate'])->name('plantillas.destroy');
+        Route::post('/plantillas/importar-docx', [PredefinedEmailController::class, 'parseDocx'])->name('plantillas.import-docx');
+        Route::post('/plantillas/importar-docx/confirmar', [PredefinedEmailController::class, 'confirmDocxImport'])->name('plantillas.confirm-docx');
+        Route::put('/identidad-visual', [PredefinedEmailController::class, 'updateVisualIdentity'])->name('identidad.update');
+        Route::post('/imagenes', [PredefinedEmailController::class, 'uploadImage'])->name('imagenes.upload');
+        Route::get('/alumnos/buscar', [PredefinedEmailController::class, 'searchStudents'])->name('alumnos.search');
+        Route::post('/borradores', [PredefinedEmailController::class, 'saveDraft'])->name('borradores.store');
+        Route::delete('/borradores/{id}', [PredefinedEmailController::class, 'destroyDraft'])->name('borradores.destroy');
+        Route::post('/enviar', [PredefinedEmailController::class, 'sendEmail'])->middleware('throttle:30,1')->name('enviar');
+        Route::get('/historial', [PredefinedEmailController::class, 'listHistory'])->name('historial.index');
+        Route::get('/alumnos/{userId}/historial', [PredefinedEmailController::class, 'studentHistory'])->name('alumnos.historial');
+    });
 
     // Users Management & Verification (Legacy URLs)
     Route::get('/users/search', [UserController::class, 'search'])->name('users.search');
