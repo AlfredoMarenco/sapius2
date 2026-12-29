@@ -24,6 +24,7 @@ use App\Models\Registro\Inscripcion;
 use App\Models\Registro\LessonUnlock;
 use App\Models\Review;
 use App\Models\User;
+use App\Services\CourseCategoryService;
 use App\Services\DeviceLicenseService;
 use App\Services\EnrollmentAccessService;
 use App\Support\NotificationFormatter;
@@ -87,6 +88,115 @@ class ElectronPanelController extends Controller
         }
 
         return $this->parseDurationToSeconds($prueba->tiempo ?? null);
+    }
+
+    private function isGuiaCourse(?CursoProgramado $cp): bool
+    {
+        if (! $cp) {
+            return false;
+        }
+
+        $catName = $cp->category?->name
+            ?? ($cp->curso_id ? CourseCategoryService::getCategoryForCourse((int) $cp->curso_id)?->name : null);
+
+        $normalized = mb_strtolower(trim((string) $catName));
+
+        return in_array($normalized, ['guias', 'guías'], true);
+    }
+
+    /**
+     * @return array{0: float, 1: float}
+     */
+    private function resolvePruebaThresholds(?Prueba $prueba): array
+    {
+        $quizType = strtoupper((string) ($prueba?->tipo ?? 'EXANI'));
+        $rawAttrs = $prueba ? $prueba->getAttributes() : [];
+        $rawPassing = array_key_exists('passing_score', $rawAttrs) ? $rawAttrs['passing_score'] : null;
+
+        if (str_contains($quizType, 'ENARM')) {
+            $maxScore = isset($prueba->score) && (float) $prueba->score > 0 ? (float) $prueba->score : 100.0;
+            $minScore = $rawPassing !== null
+                ? round(((float) $rawPassing / 100.0) * $maxScore, 2)
+                : 60.0;
+
+            return [$minScore, $maxScore];
+        }
+
+        $maxScore = (isset($prueba->score) && (float) $prueba->score >= 700) ? (float) $prueba->score : 1300.0;
+        if ($rawPassing !== null) {
+            $minScore = round(700.0 + (((float) $rawPassing / 100.0) * 600.0), 2);
+        } else {
+            $minScore = (isset($prueba->min_score) && (float) $prueba->min_score >= 700) ? (float) $prueba->min_score : 1000.0;
+        }
+
+        return [$minScore, $maxScore];
+    }
+
+    /**
+     * @return array{available: bool, vigencia_seconds: int, vigencia_remaining_seconds: int|null}
+     */
+    private function computeExamFeedbackStatus(Examen $examen, ?Prueba $prueba): array
+    {
+        if ($examen->finalizado !== 'si' || (string) ($prueba?->feedback_scope ?? 'incorrect_only') === 'none') {
+            return [
+                'available' => false,
+                'vigencia_seconds' => 0,
+                'vigencia_remaining_seconds' => null,
+            ];
+        }
+
+        $vigenciaSeconds = $this->parseDurationToSeconds($prueba?->tiempo_vigencia ?? null);
+
+        if ($examen->retro_visualizado === 'si') {
+            if ($vigenciaSeconds <= 0 || ! $examen->updated_at) {
+                return [
+                    'available' => false,
+                    'vigencia_seconds' => $vigenciaSeconds,
+                    'vigencia_remaining_seconds' => 0,
+                ];
+            }
+
+            $elapsed = max(0, (int) Carbon::parse($examen->updated_at)->diffInSeconds(now(), false));
+            $remaining = max(0, $vigenciaSeconds - $elapsed);
+
+            return [
+                'available' => $elapsed <= $vigenciaSeconds,
+                'vigencia_seconds' => $vigenciaSeconds,
+                'vigencia_remaining_seconds' => $remaining,
+            ];
+        }
+
+        $caducidadRaw = $examen->tiempo_caducidad ?? ($prueba?->tiempo_caducidad ?? null);
+        $caducidadStr = trim((string) ($caducidadRaw ?? ''));
+        $expired = false;
+
+        if ($caducidadStr !== '') {
+            if (preg_match('/^\d{4}-\d{2}-\d{2}/', $caducidadStr)) {
+                try {
+                    if (now()->gt(Carbon::parse($caducidadStr))) {
+                        $expired = true;
+                    }
+                } catch (\Throwable $e) {
+                }
+            } elseif ($examen->updated_at) {
+                $caducidadSeconds = is_numeric($caducidadStr)
+                    ? ((int) $caducidadStr * 86400)
+                    : $this->parseDurationToSeconds($caducidadStr);
+                if ($caducidadSeconds > 0) {
+                    $effectiveWindow = max($caducidadSeconds, $vigenciaSeconds, 86400);
+                    $elapsedCaducidad = max(0, (int) Carbon::parse($examen->updated_at)->diffInSeconds(now(), false));
+                    if ($elapsedCaducidad > $effectiveWindow) {
+                        $expired = true;
+                    }
+                }
+            }
+        }
+
+        return [
+            'available' => ! $expired,
+            'vigencia_seconds' => $vigenciaSeconds,
+            'vigencia_remaining_seconds' => $vigenciaSeconds > 0 ? $vigenciaSeconds : null,
+        ];
     }
 
     private function isMaterialDownloadAllowed(MaterialPdf $material): bool
@@ -207,6 +317,12 @@ class ElectronPanelController extends Controller
                 });
         })->with(['CursoProgramado.Curso', 'CursoProgramado.category', 'CursoProgramado.instructor:id,nombre,apellido,foto'])->where('user_id', $user->id)->get();
 
+        $mis_cursos->each(function ($ins) {
+            if ($ins->CursoProgramado) {
+                $ins->CursoProgramado->setAttribute('is_guia', $this->isGuiaCourse($ins->CursoProgramado));
+            }
+        });
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -249,7 +365,8 @@ class ElectronPanelController extends Controller
 
         $contenido_programado = ContenidoProgramado::where('curso_programado_id', $cohortId)->first();
 
-        if ($curso->category && $curso->category->name == 'Guias') {
+        $isGuia = $this->isGuiaCourse($curso);
+        if ($isGuia) {
             $fileGuia = FileGuia::where('curso_programado_id', $cohortId)->first();
 
             return response()->json([
@@ -258,6 +375,8 @@ class ElectronPanelController extends Controller
                     'curso_programado' => $curso,
                     'inscrito' => $inscripcion,
                     'contenido_programado' => $contenido_programado,
+                    'is_guia' => true,
+                    'guia_id' => $fileGuia?->id,
                     'guia' => $fileGuia ? 'alumno/medias/archivo/'.$fileGuia->url : null,
                 ],
             ]);
@@ -297,6 +416,7 @@ class ElectronPanelController extends Controller
                 'curso_programado' => $curso,
                 'inscrito' => $inscripcion,
                 'contenido_programado' => $contenido_programado,
+                'is_guia' => false,
                 'completedLessons' => $completedLessons,
                 'globalProgress' => $globalProgress,
                 'unlockedLessonsData' => $unlockedLessonsData,
@@ -354,6 +474,21 @@ class ElectronPanelController extends Controller
         if ($leccion->materialPdfs) {
             $leccion->materialPdfs->each(function ($mat) {
                 $mat->setAttribute('allow_download', $this->isMaterialDownloadAllowed($mat));
+            });
+        }
+
+        if ($leccion->Pruebas) {
+            $leccion->Pruebas->each(function ($prueba) {
+                [$minScore, $maxScore] = $this->resolvePruebaThresholds($prueba);
+                $prueba->setAttribute('min_score', $minScore);
+                $prueba->setAttribute('max_score', $maxScore);
+                if ($prueba->Examenes) {
+                    $prueba->Examenes->each(function ($ex) use ($prueba) {
+                        $status = $this->computeExamFeedbackStatus($ex, $prueba);
+                        $ex->setAttribute('feedback_available', $status['available']);
+                        $ex->setAttribute('vigencia_remaining_seconds', $status['vigencia_remaining_seconds']);
+                    });
+                }
             });
         }
 
@@ -729,11 +864,15 @@ class ElectronPanelController extends Controller
             return response()->json(['success' => false, 'message' => 'Prueba no encontrada.'], 404);
         }
 
+        [$minScore, $maxScore] = $this->resolvePruebaThresholds($examen);
+
         return response()->json([
             'success' => true,
             'data' => [
                 'prueba' => $examen,
                 'oportunidades_restantes' => max(0, (int) $examen->oportunidades - (int) $examen->examenes_count),
+                'min_score' => $minScore,
+                'max_score' => $maxScore,
             ],
         ]);
     }
@@ -1246,6 +1385,9 @@ class ElectronPanelController extends Controller
             }
         }
 
+        [$minScore, $maxScore] = $this->resolvePruebaThresholds($examen->Prueba);
+        $fbStatus = $this->computeExamFeedbackStatus($examen, $examen->Prueba);
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -1254,6 +1396,11 @@ class ElectronPanelController extends Controller
                 'feedback_scope' => $feedbackScope,
                 'total_preguntas' => (int) ($examen->total_preguntas ?: $respuestas_db->count()),
                 'total_correctas' => (int) ($examen->total_correctas ?? 0),
+                'min_score' => $minScore,
+                'max_score' => $maxScore,
+                'is_passed' => (float) ($examen->score_total ?? 0) >= $minScore,
+                'vigencia_seconds' => $fbStatus['vigencia_seconds'],
+                'vigencia_remaining_seconds' => $fbStatus['vigencia_remaining_seconds'],
             ],
         ]);
     }
@@ -1309,10 +1456,14 @@ class ElectronPanelController extends Controller
                 return response()->json(['success' => false, 'message' => 'Guía no encontrada.'], 404);
             }
 
-            $path = $this->resolveSafePathInDirs((string) $fileGuia->url, [
+            $guiaDirs = [
                 storage_path('app/files/medias'),
                 storage_path('app/public/files/medias'),
-            ], true);
+                storage_path('app/public'),
+                storage_path('app/uploads'),
+            ];
+            $path = $this->resolveSafePathInDirs((string) $fileGuia->url, $guiaDirs, false)
+                ?? $this->resolveSafePathInDirs((string) $fileGuia->url, $guiaDirs, true);
         } else {
             $leccion = Leccion::where('id', (int) $leccion_id)->where('activo', 'si')->first();
             if (! $leccion || ! $leccion->archivo_pdf) {
@@ -1332,11 +1483,13 @@ class ElectronPanelController extends Controller
                 return response()->json(['success' => false, 'message' => 'Este material no está disponible según tu calendario programado.'], 403);
             }
 
-            $path = $this->resolveSafePathInDirs((string) $leccion->archivo_pdf, [
+            $lessonPdfDirs = [
                 storage_path('app/public'),
-            ], true) ?? $this->resolveSafePathInDirs((string) $leccion->archivo_pdf, [
-                storage_path('app/public'),
-            ], false);
+                storage_path('app/files/medias'),
+                storage_path('app/uploads'),
+            ];
+            $path = $this->resolveSafePathInDirs((string) $leccion->archivo_pdf, $lessonPdfDirs, true)
+                ?? $this->resolveSafePathInDirs((string) $leccion->archivo_pdf, $lessonPdfDirs, false);
         }
 
         if (! $path || ! file_exists($path)) {
@@ -1905,8 +2058,10 @@ class ElectronPanelController extends Controller
             ->whereHas('Prueba', function ($query) use ($curso) {
                 $query->where('curso_id', $curso->id);
             })
-            ->orderBy('id', 'asc')
+            ->orderByDesc('score_total')
+            ->orderByDesc('id')
             ->get()
+            ->unique('prueba_id')
             ->keyBy('prueba_id');
 
         $calificaciones = [];
@@ -1914,25 +2069,45 @@ class ElectronPanelController extends Controller
         foreach ($lecciones as $leccion) {
             foreach ($leccion->pruebas as $prueba) {
                 if ($prueba->activo === 'si') {
+                    [$minScore, $maxScore] = $this->resolvePruebaThresholds($prueba);
                     $examen = $examenes->get($prueba->id);
                     if ($examen) {
+                        $fbStatus = $this->computeExamFeedbackStatus($examen, $prueba);
                         $calificaciones[] = [
                             'prueba_id' => $prueba->id,
+                            'examen_id' => $examen->id,
                             'titulo' => $prueba->titulo,
                             'tipo' => $prueba->tipo,
                             'total_preguntas' => $examen->total_preguntas,
                             'total_correctas' => $examen->total_correctas,
                             'score_total' => $examen->score_total,
+                            'min_score' => $minScore,
+                            'max_score' => $maxScore,
+                            'passing_score' => $prueba->getAttributes()['passing_score'] ?? null,
+                            'is_passed' => (float) ($examen->score_total ?? 0) >= $minScore,
+                            'retro_visualizado' => $examen->retro_visualizado ?? 'no',
+                            'feedback_available' => $fbStatus['available'],
+                            'is_late' => (bool) ($examen->is_late ?? false),
+                            'fecha' => $examen->updated_at?->format('d/m/Y H:i'),
                             'presented' => true,
                         ];
                     } else {
                         $calificaciones[] = [
                             'prueba_id' => $prueba->id,
+                            'examen_id' => null,
                             'titulo' => $prueba->titulo,
                             'tipo' => $prueba->tipo,
                             'total_preguntas' => 0,
                             'total_correctas' => 0,
                             'score_total' => 0,
+                            'min_score' => $minScore,
+                            'max_score' => $maxScore,
+                            'passing_score' => $prueba->getAttributes()['passing_score'] ?? null,
+                            'is_passed' => false,
+                            'retro_visualizado' => 'no',
+                            'feedback_available' => false,
+                            'is_late' => false,
+                            'fecha' => null,
                             'presented' => false,
                         ];
                     }
@@ -1940,11 +2115,46 @@ class ElectronPanelController extends Controller
             }
         }
 
+        $homeworkGrades = collect();
+        $evaluableLessons = Lesson::withoutGlobalScopes()
+            ->where('curso_id', $curso->id)
+            ->where('activo', 'si')
+            ->where('leccion_id', '>', 0)
+            ->whereNotNull('homework_points')
+            ->where('homework_points', '>', 0)
+            ->orderBy('posicion')
+            ->orderBy('id')
+            ->get(['id', 'titulo', 'homework_title', 'homework_points']);
+
+        if ($evaluableLessons->isNotEmpty()) {
+            $userHomeworks = Homework::where('user_id', $user->id)
+                ->whereIn('leccion_id', $evaluableLessons->pluck('id')->all())
+                ->get()
+                ->keyBy('leccion_id');
+
+            $homeworkGrades = $evaluableLessons->map(function (Lesson $l) use ($userHomeworks) {
+                $hw = $userHomeworks->get($l->id);
+
+                return [
+                    'lesson_id' => $l->id,
+                    'lesson_title' => $l->titulo,
+                    'homework_title' => $l->homework_title ?: ('Tarea: '.$l->titulo),
+                    'max_points' => (int) $l->homework_points,
+                    'submitted' => (bool) $hw,
+                    'is_late' => (bool) ($hw?->is_late ?? false),
+                    'score' => $hw && $hw->score !== null ? (float) $hw->score : null,
+                    'teacher_feedback' => $hw?->teacher_feedback ?? null,
+                    'submitted_at' => $hw?->created_at?->format('d/m/Y H:i'),
+                ];
+            })->values();
+        }
+
         return response()->json([
             'success' => true,
             'data' => [
                 'inscripcion' => $inscripcion,
                 'calificaciones' => $calificaciones,
+                'homework_grades' => $homeworkGrades,
             ],
         ]);
     }
