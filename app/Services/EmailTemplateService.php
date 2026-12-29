@@ -126,7 +126,7 @@ class EmailTemplateService
                 'defaults' => [
                     'subject' => 'Bienvenido a SAPIUS',
                     'heading' => '¡Bienvenido a la familia SAPIUS!',
-                    'body_text' => 'Nos alegra mucho que te unas a nuestra plataforma. Aquí encontrarás las herramientas necesarias para tu preparación académica y profesional.',
+                    'body_text' => "Nos alegra mucho que te unas a nuestra plataforma. Aquí encontrarás las herramientas necesarias para tu preparación académica y profesional.\n\n**Importante — Marca nuestro correo como remitente seguro:** Todos nuestros avisos oficiales se envían desde **atencion@sapius.com.mx**, que es una cuenta verificada y segura de Sapius. Para asegurarte de recibir sin contratiempos tus confirmaciones de acceso, fechas de examen y notificaciones académicas, te recomendamos agregar este correo a tus contactos y marcarlo como **correo seguro (no es spam)** desde este primer mensaje.",
                     'cta_label' => 'Acceder a mi cuenta',
                 ],
             ],

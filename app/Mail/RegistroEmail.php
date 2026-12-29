@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Services\EmailTemplateService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Attachment;
@@ -28,8 +29,15 @@ class RegistroEmail extends Mailable
      */
     public function envelope(): Envelope
     {
+        $tpl = app(EmailTemplateService::class)->getTemplate('registro');
+        $studentName = trim(($this->user->nombre ?? $this->user['nombre'] ?? '').' '.($this->user->apellido ?? $this->user['apellido'] ?? '')) ?: 'Estudiante';
+        $subject = EmailTemplateService::replacePlaceholders(
+            $tpl['subject'] ?? 'Bienvenido a SAPIUS',
+            ['{alumno}' => $studentName],
+        );
+
         return new Envelope(
-            subject: '¡Bienvenido a la familia SAPIUS!',
+            subject: $subject,
         );
     }
 
