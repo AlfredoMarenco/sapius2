@@ -10,9 +10,10 @@ interface Props {
     discount: any;
     charge: any;
     openpayError: string | null;
+    openpayErrorHint?: string | null;
 }
 
-export default function ShowEnrollment({ enrollment, discount, charge, openpayError }: Props) {
+export default function ShowEnrollment({ enrollment, discount, charge, openpayError, openpayErrorHint }: Props) {
     const isAccepted = (enrollment.aceptado ?? enrollment.status) === 'si';
     const isUserActive =
         enrollment.user?.activo !== undefined
@@ -33,7 +34,7 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                         Detalles de la Inscripción
                     </h1>
                     <p className="text-sm text-neutral-500 mt-1">
-                        Información del alumno, curso y desglose del pago vía OpenPay.
+                        Información del alumno, curso y desglose del registro de pago.
                     </p>
                 </div>
 
@@ -43,7 +44,7 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                         <div>
                             <h3 className="text-red-800 font-medium">Atención con OpenPay</h3>
                             <p className="text-red-700 text-sm mt-1">{openpayError}</p>
-                            <p className="text-red-700 text-xs mt-1">Para visualizar estos datos en local, asegúrate de tener <code className="bg-red-100 px-1 rounded">OPENPAY_MERCHANT_ID</code> y <code className="bg-red-100 px-1 rounded">OPENPAY_PRIVATE_KEY</code> configurados.</p>
+                            {openpayErrorHint && <p className="text-red-700 text-xs mt-1">{openpayErrorHint}</p>}
                         </div>
                     </div>
                 )}
@@ -109,12 +110,19 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
 
                     {/* Detalles de Pago / OpenPay */}
                     <Card className="border-neutral-200/80 shadow-sm md:col-span-2">
-                        <CardHeader className="bg-neutral-50/50 pb-4 border-b">
-                            <CardTitle className="text-lg flex items-center gap-2">
-                                <CreditCard className="w-5 h-5 text-amber-600" /> 
-                                Transacción de Pago
-                            </CardTitle>
-                            <CardDescription>Detalles recuperados de la pasarela de pago o sistema de cupones.</CardDescription>
+                        <CardHeader className="bg-neutral-50/50 pb-4 border-b flex flex-row items-center justify-between gap-4">
+                            <div>
+                                <CardTitle className="text-lg flex items-center gap-2">
+                                    <CreditCard className="w-5 h-5 text-amber-600" />
+                                    Transacción de Pago
+                                </CardTitle>
+                                <CardDescription>Detalles recuperados de la pasarela de pago, registros históricos o sistema de cupones.</CardDescription>
+                            </div>
+                            {charge?.provider_label && (
+                                <Badge variant="outline" className="bg-white text-neutral-700 border-neutral-200 shrink-0">
+                                    {charge.provider_label}
+                                </Badge>
+                            )}
                         </CardHeader>
                         <CardContent className="pt-6">
                             {charge ? (
@@ -131,9 +139,18 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                                     </div>
                                     <div>
                                         <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">Monto Cobrado</p>
-                                        <p className="text-2xl font-bold text-neutral-900">
-                                            ${typeof charge.amount === 'number' ? charge.amount.toFixed(2) : charge.amount} <span className="text-sm font-normal text-neutral-500">{charge.currency || 'MXN'}</span>
-                                        </p>
+                                        {charge.amount === null || charge.amount === undefined ? (
+                                            <p className="text-sm font-medium text-neutral-700">Sin cargo en pasarela</p>
+                                        ) : (
+                                            <>
+                                                <p className="text-2xl font-bold text-neutral-900">
+                                                    ${typeof charge.amount === 'number' ? charge.amount.toFixed(2) : charge.amount} <span className="text-sm font-normal text-neutral-500">{charge.currency || 'MXN'}</span>
+                                                </p>
+                                                {charge.is_estimated_amount && (
+                                                    <p className="text-xs text-neutral-500 mt-1">Monto registrado de la cohorte</p>
+                                                )}
+                                            </>
+                                        )}
                                     </div>
                                     <div>
                                         <p className="text-xs text-neutral-500 font-semibold uppercase tracking-wider mb-1">Método</p>
@@ -163,7 +180,7 @@ export default function ShowEnrollment({ enrollment, discount, charge, openpayEr
                                         <Info className="w-6 h-6 text-neutral-400" />
                                     </div>
                                     <p className="text-neutral-500 font-medium">Información de cobro no disponible.</p>
-                                    <p className="text-sm text-neutral-400 mt-1">Si la referencia es un ID de OpenPay, es probable que no existan las credenciales para acceder a ella en este entorno.</p>
+                                    <p className="text-sm text-neutral-400 mt-1">Esta inscripción no cuenta con un cargo de pasarela asociado.</p>
                                 </div>
                             )}
 
