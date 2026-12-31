@@ -295,7 +295,7 @@ class ElectronPanelController extends Controller
             }
         }
 
-        return true;
+        return $user;
     }
 
     // === Dashboard, Cursos y Lecciones ===
@@ -1436,7 +1436,7 @@ class ElectronPanelController extends Controller
                 $qIdA = $a['correct_answer']?->pregunta_id ?? $a['correct_answer']?->pregunta?->id ?? 0;
                 $qIdB = $b['correct_answer']?->pregunta_id ?? $b['correct_answer']?->pregunta?->id ?? 0;
 
-                return ($orderIndexMap->get($qIdA, PHP_INT_MAX)) <=> ($orderIndexMap->get($qIdB, PHP_INT_MAX));
+                return $orderIndexMap->get($qIdA, PHP_INT_MAX) <=> ($orderIndexMap->get($qIdB, PHP_INT_MAX));
             });
         }
 
@@ -1560,7 +1560,8 @@ class ElectronPanelController extends Controller
 
     public function streamMedia(Request $request, string $path)
     {
-        $user = $this->validateMacAddress($request);
+        $this->validateMacAddress($request);
+        $user = $request->user();
 
         $decodedPath = ltrim(str_replace('\\', '/', urldecode($path)), '/');
         if ($decodedPath === '' || str_contains($decodedPath, '..') || str_contains($decodedPath, "\0")) {
@@ -1574,6 +1575,7 @@ class ElectronPanelController extends Controller
             storage_path('app/uploads'),
             storage_path('app/public/files/medias'),
             storage_path('app/public/medias'),
+            storage_path('app/public'),
         ];
 
         $isGuiaFile = FileGuia::where(function ($q) use ($decodedPath, $basename) {
@@ -1648,6 +1650,10 @@ class ElectronPanelController extends Controller
             return response()->json(['success' => false, 'message' => 'Tipo de archivo no permitido.'], 403);
         }
         $mime = $mimeMap[$ext];
+
+        if (session_id()) {
+            @session_write_close();
+        }
 
         return Response::file($resolved, [
             'Content-Type' => $mime,

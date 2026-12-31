@@ -1271,6 +1271,7 @@ class CourseLearningController extends Controller
             storage_path('app/images/medias'),
             storage_path('app/public/files/medias'),
             storage_path('app/public/medias'),
+            storage_path('app/public'),
         ];
 
         $candidatePaths = [
@@ -1284,6 +1285,8 @@ class CourseLearningController extends Controller
             storage_path('app/public/files/medias/'.$basename),
             storage_path('app/public/medias/'.$cleanFilename),
             storage_path('app/public/medias/'.$basename),
+            storage_path('app/public/'.$cleanFilename),
+            storage_path('app/public/'.$basename),
         ];
 
         foreach ($this->getReadOnlyProductionBasePaths() as $prodBase) {
@@ -1292,6 +1295,7 @@ class CourseLearningController extends Controller
             $allowedRoots[] = $prodBase.'/storage/app/images/medias';
             $allowedRoots[] = $prodBase.'/storage/app/public/files/medias';
             $allowedRoots[] = $prodBase.'/storage/app/public/medias';
+            $allowedRoots[] = $prodBase.'/storage/app/public';
 
             $candidatePaths[] = $prodBase.'/storage/app/uploads/'.$cleanFilename;
             $candidatePaths[] = $prodBase.'/storage/app/uploads/'.$basename;
@@ -1303,6 +1307,8 @@ class CourseLearningController extends Controller
             $candidatePaths[] = $prodBase.'/storage/app/public/files/medias/'.$basename;
             $candidatePaths[] = $prodBase.'/storage/app/public/medias/'.$cleanFilename;
             $candidatePaths[] = $prodBase.'/storage/app/public/medias/'.$basename;
+            $candidatePaths[] = $prodBase.'/storage/app/public/'.$cleanFilename;
+            $candidatePaths[] = $prodBase.'/storage/app/public/'.$basename;
         }
 
         $resolved = $this->resolveSafeFile($candidatePaths, $allowedRoots);
