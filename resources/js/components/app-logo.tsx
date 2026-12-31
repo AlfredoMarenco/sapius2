@@ -1,13 +1,26 @@
-export default function AppLogo() {
+import { SapiusIsotype, SapiusWordmark } from '@/components/public/SapiusLogo';
+
+interface AppLogoProps {
+    variant?: 'sidebar' | 'header';
+}
+
+export default function AppLogo({ variant = 'sidebar' }: AppLogoProps) {
+    if (variant === 'header') {
+        return (
+            <div className="flex items-center">
+                <SapiusWordmark variant="dark" size="md" className="h-7 dark:hidden" />
+                <SapiusWordmark variant="light" size="md" className="hidden h-7 dark:block" />
+            </div>
+        );
+    }
+
     return (
         <>
-            <div className="flex aspect-square size-8 items-center justify-center rounded-md bg-transparent">
-                <img src="/img/brand/logo.png" alt="Sapius Logo" className="size-8 object-contain" />
+            <div className="flex items-center px-1 group-data-[collapsible=icon]:hidden">
+                <SapiusWordmark variant="light" size="md" className="h-7" />
             </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-tight font-black text-lg tracking-tight text-white">
-                    Sapius<span className="text-brand-orange">2</span>
-                </span>
+            <div className="hidden size-8 items-center justify-center group-data-[collapsible=icon]:flex">
+                <SapiusIsotype variant="light" size="sm" className="h-5" />
             </div>
         </>
     );
