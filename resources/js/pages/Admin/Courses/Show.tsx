@@ -24,6 +24,11 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import {
+    GuiaStatusBadge,
+    isGuidesCategoryName,
+    type GuiaInfo,
+} from '@/components/admin/GuiaFileField';
 import MathHtml from '@/components/MathHtml';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -57,6 +62,7 @@ interface ScheduledCourse {
     price: number;
     internal_id: string | null;
     is_active: boolean;
+    guia_info?: GuiaInfo | null;
     msi_config?: {
         enabled: boolean;
         allowed_months?: number[] | null;
@@ -93,7 +99,12 @@ interface Props {
 
 export default function Show({ course, instructors }: Props) {
     const [isModalOpen, setIsModalOpen] = useState(false);
-    const [editingSchedule, setEditingSchedule] = useState<ScheduledCourse | null>(null);
+    const [editingScheduleId, setEditingScheduleId] = useState<number | null>(null);
+    const isGuidesCategory = isGuidesCategoryName(course.category?.name);
+    const editingSchedule =
+        editingScheduleId !== null
+            ? (course.scheduled_courses.find((s) => s.id === editingScheduleId) ?? null)
+            : null;
 
     const handleToggle = (id: number) => {
         router.patch(`/admin/schedules/${id}/toggle`, {}, {
@@ -171,7 +182,7 @@ export default function Show({ course, instructors }: Props) {
                     <Button
                         size="sm"
                         onClick={() => {
-                            setEditingSchedule(null);
+                            setEditingScheduleId(null);
                             setIsModalOpen(true);
                         }}
                         className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white px-4 text-xs sm:text-sm font-semibold shadow-xs gap-1.5"
@@ -242,6 +253,10 @@ export default function Show({ course, instructors }: Props) {
                                                                     MSI: {schedule.msi_config.allowed_months.join(', ')}m
                                                                 </Badge>
                                                             )}
+                                                            <GuiaStatusBadge
+                                                                guiaInfo={schedule.guia_info}
+                                                                isGuidesCategory={isGuidesCategory}
+                                                            />
                                                         </div>
                                                         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
                                                             <span className="flex items-center gap-1.5">
@@ -332,7 +347,7 @@ export default function Show({ course, instructors }: Props) {
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem
                                                             onClick={() => {
-                                                                setEditingSchedule(schedule);
+                                                                setEditingScheduleId(schedule.id);
                                                                 setIsModalOpen(true);
                                                             }}
                                                             className="text-xs font-medium cursor-pointer gap-2"
@@ -437,7 +452,7 @@ export default function Show({ course, instructors }: Props) {
                 isOpen={isModalOpen}
                 onClose={() => {
                     setIsModalOpen(false);
-                    setEditingSchedule(null);
+                    setEditingScheduleId(null);
                 }}
                 course={course}
                 instructors={instructors}

@@ -7,6 +7,7 @@ use App\Models\Answer;
 use App\Models\Category;
 use App\Models\Course;
 use App\Models\CourseDefaultSetting;
+use App\Models\FileGuia;
 use App\Models\InteractivePdf;
 use App\Models\Lesson;
 use App\Models\Media;
@@ -120,7 +121,10 @@ class CourseController extends Controller
 
     public function show($id)
     {
-        $relations = ['category', 'modules.lessons', 'scheduledCourses.instructor'];
+        $relations = ['category', 'modules.lessons', 'scheduledCourses.instructor', 'scheduledCourses.fileGuia'];
+        if (FileGuia::hasMetadataColumns()) {
+            $relations[] = 'scheduledCourses.fileGuia.uploader';
+        }
         if (Schema::hasTable('course_default_settings')) {
             $relations[] = 'defaultSetting';
         }
@@ -139,6 +143,13 @@ class CourseController extends Controller
             if ($fallbackCat) {
                 $course->setRelation('category', $fallbackCat);
             }
+        }
+
+        foreach ($course->scheduledCourses as $schedule) {
+            $schedule->setAttribute(
+                'guia_info',
+                $schedule->fileGuia ? $schedule->fileGuia->toAdminPayload() : null
+            );
         }
 
         $instructors = User::where('activo', 'si')

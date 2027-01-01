@@ -5,10 +5,14 @@ import {
     User as UserIcon,
     Tag,
     X,
-    FileUp,
 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import GuiaFileField, {
+    isGuidesCategoryName,
+    type GuiaInfo,
+    type GuiaUploadProgress,
+} from '@/components/admin/GuiaFileField';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -45,6 +49,7 @@ interface ScheduledCourse {
     price: number;
     internal_id: string | null;
     is_active: boolean;
+    guia_info?: GuiaInfo | null;
     msi_config?: {
         enabled: boolean;
         allowed_months?: number[] | null;
@@ -140,6 +145,9 @@ function ScheduleModalForm({
             : true,
     );
     const [guiaFile, setGuiaFile] = useState<File | null>(null);
+    const [uploadProgress, setUploadProgress] = useState<GuiaUploadProgress | null>(null);
+    const [networkError, setNetworkError] = useState<string | null>(null);
+    const [guiaRemovedLocally, setGuiaRemovedLocally] = useState(false);
     const [modality, setModality] = useState<'synchronous' | 'asynchronous'>(
         initialData?.setting
             ? initialData.setting.modality === 'asynchronous'
@@ -162,16 +170,15 @@ function ScheduleModalForm({
     const [processing, setProcessing] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    const normalizedCategory = (course.category?.name || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-    const isGuidesCategory = normalizedCategory.includes('guia');
+    const isGuidesCategory = isGuidesCategoryName(course.category?.name);
+    const activeGuia = guiaRemovedLocally ? null : (initialData?.guia_info ?? null);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setProcessing(true);
         setErrors({});
+        setNetworkError(null);
+        setUploadProgress(null);
 
         const formData = new FormData();
         formData.append('instructor_id', instructorId);
@@ -195,34 +202,70 @@ function ScheduleModalForm({
             formData.append('guia_file', guiaFile);
         }
 
+        const handleProgress = (progress?: { percentage?: number; loaded?: number; total?: number }) => {
+            if (!progress || !guiaFile) {
+                return;
+            }
+            const loaded = Number(progress.loaded ?? 0);
+            const total = Number(progress.total ?? guiaFile.size ?? 0);
+            const percentage =
+                progress.percentage !== undefined
+                    ? Math.round(progress.percentage)
+                    : total > 0
+                      ? Math.round((loaded / total) * 100)
+                      : 0;
+            setUploadProgress({ percentage, loaded, total });
+        };
+
+        const handleFailure = (message: string) => {
+            setNetworkError(message);
+            toast.error(message);
+        };
+
+        const targetUrl = initialData
+            ? `/admin/schedules/${initialData.id}`
+            : `/admin/courses/${course.id}/schedules`;
+
         if (initialData) {
             formData.append('_method', 'PUT');
-            router.post(`/admin/schedules/${initialData.id}`, formData, {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => {
-                    toast.success('Programación actualizada correctamente');
-                    onClose();
-                },
-                onError: (errs) => {
-                    setErrors(errs as Record<string, string>);
-                },
-                onFinish: () => setProcessing(false),
-            });
-        } else {
-            router.post(`/admin/courses/${course.id}/schedules`, formData, {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => {
-                    toast.success('Nueva programación activada');
-                    onClose();
-                },
-                onError: (errs) => {
-                    setErrors(errs as Record<string, string>);
-                },
-                onFinish: () => setProcessing(false),
-            });
         }
+
+        router.post(targetUrl, formData, {
+            forceFormData: true,
+            preserveScroll: true,
+            onProgress: handleProgress,
+            onSuccess: () => {
+                toast.success(
+                    initialData
+                        ? 'Programación actualizada correctamente'
+                        : 'Nueva programación activada',
+                );
+                onClose();
+            },
+            onError: (errs) => {
+                const typedErrors = errs as Record<string, string>;
+                setErrors(typedErrors);
+                if (typedErrors.guia_file) {
+                    toast.error(typedErrors.guia_file);
+                }
+            },
+            onHttpException: (response) => {
+                const status = response?.status;
+                if (status === 413) {
+                    handleFailure('El PDF supera el límite de tamaño permitido por el servidor (413). No se guardaron los cambios.');
+                } else {
+                    handleFailure(`El servidor devolvió un error inesperado (${status || 'HTTP'}) al subir el archivo. Verifica tu conexión y vuelve a intentar.`);
+                }
+                return false;
+            },
+            onNetworkError: () => {
+                handleFailure('Se perdió la conexión o se agotó el tiempo de espera durante la subida. La programación NO se actualizó con el nuevo PDF; intenta nuevamente.');
+            },
+            onFinish: () => {
+                setProcessing(false);
+                setUploadProgress(null);
+            },
+        });
     };
 
     return (
@@ -366,33 +409,21 @@ function ScheduleModalForm({
                 </div>
 
                 {/* Optional Guia File when category is Guias */}
-                {isGuidesCategory && (
-                    <div className="col-span-2 space-y-2 rounded-2xl border-2 border-dashed border-brand-blue/25 bg-brand-blue/5 p-4">
-                        <Label
-                            htmlFor="guia_file"
-                            className="flex items-center gap-2 text-[10px] font-black tracking-widest text-brand-navy uppercase"
-                        >
-                            <FileUp className="h-4 w-4 text-brand-blue" /> Archivo de Guía
-                            (Opcional — Categoría Guías)
-                        </Label>
-                        <Input
-                            id="guia_file"
-                            type="file"
-                            accept=".pdf,application/pdf"
-                            onChange={(e) => setGuiaFile(e.target.files?.[0] || null)}
-                            className="rounded-xl bg-white"
-                        />
-                        {guiaFile && (
-                            <p className="text-xs font-semibold text-brand-blue">
-                                Archivo seleccionado: {guiaFile.name}
-                            </p>
-                        )}
-                        {errors.guia_file && (
-                            <p className="text-[10px] font-black tracking-widest text-destructive uppercase">
-                                {errors.guia_file}
-                            </p>
-                        )}
-                    </div>
+                {(isGuidesCategory || activeGuia) && (
+                    <GuiaFileField
+                        currentGuia={activeGuia}
+                        selectedFile={guiaFile}
+                        onSelectFile={(file) => {
+                            setGuiaFile(file);
+                            setNetworkError(null);
+                            setErrors((prev) => ({ ...prev, guia_file: '' }));
+                        }}
+                        onGuiaRemoved={() => setGuiaRemovedLocally(true)}
+                        uploadProgress={uploadProgress}
+                        isUploading={processing}
+                        error={errors.guia_file || networkError}
+                        inputId="schedule_modal_guia_file"
+                    />
                 )}
 
                 {/* Active Toggle */}
@@ -552,12 +583,18 @@ function ScheduleModalForm({
                         </div>
                     )}
                 </div>
+                {networkError && !isGuidesCategory && !activeGuia && (
+                    <div className="col-span-2 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                        {networkError}
+                    </div>
+                )}
             </div>
 
             <DialogFooter className="pt-2">
                 <Button
                     type="button"
                     variant="ghost"
+                    disabled={processing}
                     onClick={onClose}
                     className="rounded-2xl text-[10px] font-black tracking-widest uppercase"
                 >
@@ -569,7 +606,9 @@ function ScheduleModalForm({
                     className="h-12 rounded-2xl bg-brand-navy px-8 text-[10px] font-black tracking-widest uppercase shadow-xl shadow-brand-navy/10 hover:bg-brand-blue"
                 >
                     {processing
-                        ? 'Guardando...'
+                        ? uploadProgress && guiaFile
+                            ? `Subiendo ${uploadProgress.percentage}%...`
+                            : 'Guardando...'
                         : initialData
                           ? 'Actualizar Programación'
                           : 'Publicar Programación'}

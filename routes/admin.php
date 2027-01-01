@@ -180,6 +180,8 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::patch('/schedules/{schedule}/review', [ScheduledCourseController::class, 'toggleReview'])->name('schedules.review');
     Route::patch('/schedules/{schedule}/msi', [ScheduledCourseController::class, 'updateMsi'])->name('schedules.msi');
     Route::patch('/schedules/{schedule}/settings', [ScheduledCourseController::class, 'updateSettings'])->name('schedules.settings');
+    Route::get('/schedules/{schedule}/guia/preview', [ScheduledCourseController::class, 'previewGuia'])->name('schedules.guia.preview');
+    Route::delete('/schedules/{schedule}/guia', [ScheduledCourseController::class, 'destroyGuia'])->name('schedules.guia.destroy');
     Route::resource('categories', CategoryController::class);
 
     // Clases en Vivo Zoom por Cohorte

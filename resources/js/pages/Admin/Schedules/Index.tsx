@@ -6,6 +6,12 @@
 import AppLayout from '@/layouts/app-layout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import GuiaFileField, {
+    GuiaStatusBadge,
+    type GuiaInfo,
+    type GuiaUploadProgress,
+} from '@/components/admin/GuiaFileField';
 import { 
     CalendarDays, 
     Plus, 
@@ -44,6 +50,9 @@ interface Schedule {
     course_id: number;
     course_title: string;
     course_image: string | null;
+    course_category_name?: string | null;
+    is_guides_category?: boolean;
+    guia_info?: GuiaInfo | null;
     internal_id: string | null;
     instructor_name: string;
     start_date: string | null;
@@ -113,7 +122,12 @@ interface SchedulesIndexProps {
         current_page?: number;
         last_page?: number;
     };
-    courses: Array<{ id: number; title: string }>;
+    courses: Array<{
+        id: number;
+        title: string;
+        category_name?: string | null;
+        is_guides_category?: boolean;
+    }>;
     instructors: Array<{ id: number; name: string }>;
     selectedCourseId: number | null;
     globalMsiEnabled?: boolean;
@@ -176,7 +190,16 @@ export default function SchedulesIndex({
                 : '',
         physical_material_notes: initialDefaults?.default_physical_material_notes ?? '',
     });
-    const [editingSettingsItem, setEditingSettingsItem] = useState<Schedule | null>(null);
+    const [createGuiaFile, setCreateGuiaFile] = useState<File | null>(null);
+    const [createSaving, setCreateSaving] = useState(false);
+    const [createUploadProgress, setCreateUploadProgress] = useState<GuiaUploadProgress | null>(null);
+    const [createError, setCreateError] = useState<string | null>(null);
+
+    const [editingSettingsItemId, setEditingSettingsItemId] = useState<number | null>(null);
+    const editingSettingsItem =
+        editingSettingsItemId !== null
+            ? (schedules.data.find((s) => s.id === editingSettingsItemId) ?? null)
+            : null;
     const [settingsForm, setSettingsForm] = useState({
         modality: 'synchronous' as 'synchronous' | 'asynchronous',
         includes_physical_material: false,
@@ -188,6 +211,11 @@ export default function SchedulesIndex({
         delivery_rounds: [] as DeliveryRound[],
     });
     const [savingSettings, setSavingSettings] = useState(false);
+    const [settingsGuiaFile, setSettingsGuiaFile] = useState<File | null>(null);
+    const [settingsUploadProgress, setSettingsUploadProgress] = useState<GuiaUploadProgress | null>(null);
+    const [settingsError, setSettingsError] = useState<string | null>(null);
+    const selectedCreateCourse = courses.find((c) => Number(c.id) === Number(createForm.course_id));
+    const isCreateGuidesCategory = Boolean(selectedCreateCourse?.is_guides_category);
     const [editingMsiItem, setEditingMsiItem] = useState<Schedule | null>(null);
     const [msiForm, setMsiForm] = useState({
         msi_enabled: false,
@@ -227,7 +255,10 @@ export default function SchedulesIndex({
     };
 
     const openSettingsModal = (item: Schedule) => {
-        setEditingSettingsItem(item);
+        setEditingSettingsItemId(item.id);
+        setSettingsGuiaFile(null);
+        setSettingsUploadProgress(null);
+        setSettingsError(null);
         setSettingsForm({
             modality: item.is_asynchronous ? 'asynchronous' : 'synchronous',
             includes_physical_material: Boolean(item.includes_physical_material),
@@ -255,32 +286,87 @@ export default function SchedulesIndex({
         e.preventDefault();
         if (!editingSettingsItem) return;
         setSavingSettings(true);
-        router.patch(
-            `/admin/schedules/${editingSettingsItem.id}/settings`,
-            {
-                modality: settingsForm.modality,
-                includes_physical_material: settingsForm.includes_physical_material,
-                default_package_preset_id:
-                    settingsForm.includes_physical_material && settingsForm.default_package_preset_id !== ''
-                        ? Number(settingsForm.default_package_preset_id)
-                        : null,
-                allowed_delivery_modes: settingsForm.allowed_delivery_modes,
-                shipping_payment_mode: settingsForm.shipping_payment_mode,
-                shipping_max_covered_amount:
-                    settingsForm.shipping_payment_mode === 'capped' && settingsForm.shipping_max_covered_amount !== ''
-                        ? Number(settingsForm.shipping_max_covered_amount)
-                        : null,
-                physical_material_notes: settingsForm.includes_physical_material
-                    ? settingsForm.physical_material_notes.trim() || null
-                    : null,
-                delivery_rounds: settingsForm.includes_physical_material ? settingsForm.delivery_rounds : [],
+        setSettingsError(null);
+        setSettingsUploadProgress(null);
+
+        const formData = new FormData();
+        formData.append('_method', 'PATCH');
+        formData.append('modality', settingsForm.modality);
+        formData.append('includes_physical_material', settingsForm.includes_physical_material ? '1' : '0');
+        if (settingsForm.includes_physical_material && settingsForm.default_package_preset_id !== '') {
+            formData.append('default_package_preset_id', String(settingsForm.default_package_preset_id));
+        }
+        formData.append('allowed_delivery_modes', settingsForm.allowed_delivery_modes);
+        formData.append('shipping_payment_mode', settingsForm.shipping_payment_mode);
+        if (settingsForm.shipping_payment_mode === 'capped' && settingsForm.shipping_max_covered_amount !== '') {
+            formData.append('shipping_max_covered_amount', settingsForm.shipping_max_covered_amount);
+        }
+        if (settingsForm.includes_physical_material && settingsForm.physical_material_notes.trim() !== '') {
+            formData.append('physical_material_notes', settingsForm.physical_material_notes.trim());
+        }
+        if (settingsForm.includes_physical_material) {
+            settingsForm.delivery_rounds.forEach((round, idx) => {
+                Object.entries(round).forEach(([key, value]) => {
+                    if (value !== undefined && value !== null && value !== '') {
+                        formData.append(`delivery_rounds[${idx}][${key}]`, String(value));
+                    }
+                });
+            });
+        }
+        if (settingsGuiaFile) {
+            formData.append('guia_file', settingsGuiaFile);
+        }
+
+        const handleFailure = (message: string) => {
+            setSettingsError(message);
+            toast.error(message);
+        };
+
+        router.post(`/admin/schedules/${editingSettingsItem.id}/settings`, formData, {
+            forceFormData: true,
+            preserveScroll: true,
+            onProgress: (progress?: { percentage?: number; loaded?: number; total?: number }) => {
+                if (!progress || !settingsGuiaFile) return;
+                const loaded = Number(progress.loaded ?? 0);
+                const total = Number(progress.total ?? settingsGuiaFile.size ?? 0);
+                const percentage =
+                    progress.percentage !== undefined
+                        ? Math.round(progress.percentage)
+                        : total > 0
+                          ? Math.round((loaded / total) * 100)
+                          : 0;
+                setSettingsUploadProgress({ percentage, loaded, total });
             },
-            {
-                preserveScroll: true,
-                onSuccess: () => setEditingSettingsItem(null),
-                onFinish: () => setSavingSettings(false),
+            onSuccess: () => {
+                toast.success('Configuración actualizada correctamente.');
+                setEditingSettingsItemId(null);
+                setSettingsGuiaFile(null);
             },
-        );
+            onError: (errs) => {
+                const typedErrors = errs as Record<string, string>;
+                const firstErr =
+                    typedErrors.guia_file ||
+                    Object.values(typedErrors)[0] ||
+                    'No se pudo guardar la configuración.';
+                handleFailure(firstErr);
+            },
+            onHttpException: (response) => {
+                const status = response?.status;
+                if (status === 413) {
+                    handleFailure('El PDF supera el límite permitido por el servidor (413). No se guardaron los cambios.');
+                } else {
+                    handleFailure(`El servidor devolvió un error inesperado (${status || 'HTTP'}) al guardar. Intenta nuevamente.`);
+                }
+                return false;
+            },
+            onNetworkError: () => {
+                handleFailure('Se perdió la conexión o se agotó el tiempo de espera al subir el archivo. Verifica tu red e intenta de nuevo.');
+            },
+            onFinish: () => {
+                setSavingSettings(false);
+                setSettingsUploadProgress(null);
+            },
+        });
     };
 
     // === Filtros y Acciones de Cohorte ===
@@ -338,9 +424,88 @@ export default function SchedulesIndex({
 
     const handleCreateSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        router.post(`/admin/courses/${createForm.course_id}/schedules`, createForm, {
+        setCreateSaving(true);
+        setCreateError(null);
+        setCreateUploadProgress(null);
+
+        const formData = new FormData();
+        formData.append('course_id', String(createForm.course_id));
+        formData.append('instructor_id', String(createForm.instructor_id));
+        formData.append('start_date', createForm.start_date);
+        formData.append('end_date', createForm.end_date);
+        formData.append('price', String(createForm.price));
+        formData.append('internal_id', createForm.internal_id);
+        formData.append('is_active', createForm.is_active ? '1' : '0');
+        formData.append('msi_enabled', createForm.msi_enabled ? '1' : '0');
+        formData.append('msi_allow_with_coupons', createForm.msi_allow_with_coupons ? '1' : '0');
+        if (createForm.msi_enabled) {
+            createForm.msi_months.forEach((m) => formData.append('msi_months[]', String(m)));
+        }
+        formData.append('modality', createForm.modality);
+        formData.append('includes_physical_material', createForm.includes_physical_material ? '1' : '0');
+        if (createForm.default_package_preset_id !== '') {
+            formData.append('default_package_preset_id', String(createForm.default_package_preset_id));
+        }
+        formData.append('allowed_delivery_modes', createForm.allowed_delivery_modes);
+        formData.append('shipping_payment_mode', createForm.shipping_payment_mode);
+        if (createForm.shipping_max_covered_amount !== '') {
+            formData.append('shipping_max_covered_amount', createForm.shipping_max_covered_amount);
+        }
+        if (createForm.physical_material_notes !== '') {
+            formData.append('physical_material_notes', createForm.physical_material_notes);
+        }
+        if (isCreateGuidesCategory && createGuiaFile) {
+            formData.append('guia_file', createGuiaFile);
+        }
+
+        const handleFailure = (message: string) => {
+            setCreateError(message);
+            toast.error(message);
+        };
+
+        router.post(`/admin/courses/${createForm.course_id}/schedules`, formData, {
+            forceFormData: true,
+            preserveScroll: true,
+            onProgress: (progress?: { percentage?: number; loaded?: number; total?: number }) => {
+                if (!progress || !createGuiaFile) return;
+                const loaded = Number(progress.loaded ?? 0);
+                const total = Number(progress.total ?? createGuiaFile.size ?? 0);
+                const percentage =
+                    progress.percentage !== undefined
+                        ? Math.round(progress.percentage)
+                        : total > 0
+                          ? Math.round((loaded / total) * 100)
+                          : 0;
+                setCreateUploadProgress({ percentage, loaded, total });
+            },
             onSuccess: () => {
+                toast.success('Programación creada correctamente.');
                 setIsCreateOpen(false);
+                setCreateGuiaFile(null);
+            },
+            onError: (errs) => {
+                const typedErrors = errs as Record<string, string>;
+                const firstErr =
+                    typedErrors.guia_file ||
+                    Object.values(typedErrors)[0] ||
+                    'No se pudo crear la programación.';
+                handleFailure(firstErr);
+            },
+            onHttpException: (response) => {
+                const status = response?.status;
+                if (status === 413) {
+                    handleFailure('El PDF supera el límite permitido por el servidor (413). No se guardó la programación.');
+                } else {
+                    handleFailure(`El servidor devolvió un error inesperado (${status || 'HTTP'}) al guardar. Intenta nuevamente.`);
+                }
+                return false;
+            },
+            onNetworkError: () => {
+                handleFailure('Se perdió la conexión o se agotó el tiempo de espera durante la subida. La cohorte NO se creó.');
+            },
+            onFinish: () => {
+                setCreateSaving(false);
+                setCreateUploadProgress(null);
             },
         });
     };
@@ -498,6 +663,10 @@ export default function SchedulesIndex({
                                         <h3 className="font-semibold text-sm text-[#101E33] dark:text-neutral-100">
                                             {item.course_title}
                                         </h3>
+                                        <GuiaStatusBadge
+                                            guiaInfo={item.guia_info}
+                                            isGuidesCategory={item.is_guides_category}
+                                        />
                                     </div>
                                     <Badge
                                         variant={!item.is_active ? 'destructive' : item.is_expired ? 'secondary' : 'outline'}
@@ -537,7 +706,8 @@ export default function SchedulesIndex({
                                         className="h-8 rounded-lg px-2.5 text-xs text-teal-700 border-teal-200"
                                         onClick={() => openSettingsModal(item)}
                                     >
-                                        <SlidersHorizontal className="w-3.5 h-3.5 mr-1" /> Modalidad
+                                        <SlidersHorizontal className="w-3.5 h-3.5 mr-1" />{' '}
+                                        {item.is_guides_category || item.guia_info ? 'Modalidad / Guía' : 'Modalidad'}
                                     </Button>
                                     <Button asChild size="sm" variant="outline" className="h-8 rounded-lg px-2.5 text-xs text-blue-600 border-blue-200">
                                         <Link href={`/admin/curso/${item.id}`}>
@@ -628,6 +798,10 @@ export default function SchedulesIndex({
                                                             <Package className="h-2.5 w-2.5" /> Material físico
                                                         </Badge>
                                                     )}
+                                                    <GuiaStatusBadge
+                                                        guiaInfo={item.guia_info}
+                                                        isGuidesCategory={item.is_guides_category}
+                                                    />
                                                 </div>
                                             </div>
                                         </TableCell>
@@ -705,7 +879,9 @@ export default function SchedulesIndex({
                                                         )}
                                                         <DropdownMenuItem onClick={() => openSettingsModal(item)}>
                                                             <SlidersHorizontal className="w-4 h-4 mr-2 text-teal-600" />
-                                                            Modalidad y material
+                                                            {item.is_guides_category || item.guia_info
+                                                                ? 'Modalidad, material y guía'
+                                                                : 'Modalidad y material'}
                                                         </DropdownMenuItem>
                                                         <DropdownMenuItem onClick={() => openMsiModal(item)}>
                                                             <CreditCard className="w-4 h-4 mr-2 text-purple-600" />
@@ -814,6 +990,11 @@ export default function SchedulesIndex({
                                         onChange={(e) => {
                                             const cid = Number(e.target.value);
                                             const defaults = courseDefaults[cid];
+                                            const nextCourse = courses.find((c) => Number(c.id) === cid);
+                                            if (!nextCourse?.is_guides_category) {
+                                                setCreateGuiaFile(null);
+                                            }
+                                            setCreateError(null);
                                             setCreateForm({
                                                 ...createForm,
                                                 course_id: cid,
@@ -898,6 +1079,21 @@ export default function SchedulesIndex({
                                         onChange={(e) => setCreateForm({ ...createForm, price: parseFloat(e.target.value) || 0 })}
                                     />
                                 </div>
+
+                                {isCreateGuidesCategory && (
+                                    <GuiaFileField
+                                        selectedFile={createGuiaFile}
+                                        onSelectFile={(file) => {
+                                            setCreateGuiaFile(file);
+                                            setCreateError(null);
+                                        }}
+                                        uploadProgress={createUploadProgress}
+                                        isUploading={createSaving}
+                                        error={createError}
+                                        inputId="schedules_create_guia_file"
+                                        compact
+                                    />
+                                )}
 
                                 <div className="space-y-3 rounded-xl border border-teal-100 bg-teal-50/40 p-3.5">
                                     <div className="grid grid-cols-2 gap-2">
@@ -991,12 +1187,23 @@ export default function SchedulesIndex({
                                     )}
                                 </div>
 
+                                {createError && !isCreateGuidesCategory && (
+                                    <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                                        {createError}
+                                    </div>
+                                )}
+
                                 <div className="flex justify-end gap-2 pt-2">
-                                    <Button type="button" variant="outline" size="sm" onClick={() => setIsCreateOpen(false)}>
+                                    <Button type="button" variant="outline" size="sm" disabled={createSaving} onClick={() => setIsCreateOpen(false)}>
                                         Cancelar
                                     </Button>
-                                    <Button type="submit" size="sm" className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white font-semibold">
-                                        <Save className="w-4 h-4 mr-1.5" /> Guardar Programación
+                                    <Button type="submit" size="sm" disabled={createSaving} className="h-9 rounded-lg bg-[#FF6B52] hover:bg-[#F0563C] text-white font-semibold">
+                                        <Save className="w-4 h-4 mr-1.5" />{' '}
+                                        {createSaving
+                                            ? createUploadProgress && createGuiaFile
+                                                ? `Subiendo ${createUploadProgress.percentage}%...`
+                                                : 'Guardando...'
+                                            : 'Guardar Programación'}
                                     </Button>
                                 </div>
                             </form>
@@ -1010,12 +1217,21 @@ export default function SchedulesIndex({
                         <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl border border-neutral-200 dark:border-neutral-800">
                             <div className="flex items-center justify-between">
                                 <div>
-                                    <h3 className="text-base font-bold">Modalidad y Material Físico</h3>
+                                    <h3 className="text-base font-bold">
+                                        {editingSettingsItem.is_guides_category || editingSettingsItem.guia_info
+                                            ? 'Modalidad, Material y Guía PDF'
+                                            : 'Modalidad y Material Físico'}
+                                    </h3>
                                     <p className="text-xs text-neutral-500 truncate max-w-[280px]">
                                         {editingSettingsItem.course_title} · {editingSettingsItem.internal_id || `#${editingSettingsItem.id}`}
                                     </p>
                                 </div>
-                                <button onClick={() => setEditingSettingsItem(null)} className="text-neutral-400 hover:text-neutral-600">
+                                <button
+                                    type="button"
+                                    disabled={savingSettings}
+                                    onClick={() => setEditingSettingsItemId(null)}
+                                    className="text-neutral-400 hover:text-neutral-600 disabled:opacity-40"
+                                >
                                     <X className="w-5 h-5" />
                                 </button>
                             </div>
@@ -1286,12 +1502,40 @@ export default function SchedulesIndex({
                                     </div>
                                 )}
 
+                                {(editingSettingsItem.is_guides_category || editingSettingsItem.guia_info) && (
+                                    <GuiaFileField
+                                        currentGuia={editingSettingsItem.guia_info}
+                                        selectedFile={settingsGuiaFile}
+                                        onSelectFile={(file) => {
+                                            setSettingsGuiaFile(file);
+                                            setSettingsError(null);
+                                        }}
+                                        uploadProgress={settingsUploadProgress}
+                                        isUploading={savingSettings}
+                                        error={settingsError}
+                                        inputId="schedules_settings_guia_file"
+                                        compact
+                                    />
+                                )}
+
+                                {settingsError &&
+                                    !editingSettingsItem.is_guides_category &&
+                                    !editingSettingsItem.guia_info && (
+                                        <div className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                                            {settingsError}
+                                        </div>
+                                    )}
+
                                 <div className="flex justify-end gap-2 pt-2">
-                                    <Button type="button" variant="outline" size="sm" onClick={() => setEditingSettingsItem(null)}>
+                                    <Button type="button" variant="outline" size="sm" disabled={savingSettings} onClick={() => setEditingSettingsItemId(null)}>
                                         Cancelar
                                     </Button>
                                     <Button type="submit" size="sm" disabled={savingSettings} className="bg-teal-600 hover:bg-teal-700 text-white">
-                                        {savingSettings ? 'Guardando...' : 'Guardar Configuración'}
+                                        {savingSettings
+                                            ? settingsUploadProgress && settingsGuiaFile
+                                                ? `Subiendo ${settingsUploadProgress.percentage}%...`
+                                                : 'Guardando...'
+                                            : 'Guardar Configuración'}
                                     </Button>
                                 </div>
                             </form>

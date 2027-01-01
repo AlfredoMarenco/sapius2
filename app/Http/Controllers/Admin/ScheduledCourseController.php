@@ -36,7 +36,11 @@ class ScheduledCourseController extends Controller
         $modality = (string) $request->input('modality', '');
         $now = now();
 
-        $query = ScheduledCourse::with(['course', 'instructor'])->withCount('enrollments');
+        $query = ScheduledCourse::with(['course.category', 'category', 'instructor', 'fileGuia'])->withCount('enrollments');
+
+        if (FileGuia::hasMetadataColumns()) {
+            $query->with('fileGuia.uploader');
+        }
 
         if (Schema::hasTable('course_default_settings')) {
             $query->with('course.defaultSetting');
@@ -134,12 +138,20 @@ class ScheduledCourseController extends Controller
             $msiConfig = $s->relationLoaded('msiConfig') ? $s->msiConfig : null;
             $settingModel = $s->relationLoaded('setting') ? $s->getRelation('setting') : null;
             $resolvedSetting = $s->resolvedSetting();
+            $categoryName = $s->course?->category?->name
+                ?? $s->category?->name
+                ?? CourseCategoryService::getCategoryForCourse($s->curso_id)?->name;
+            $isGuidesCategory = $this->isGuidesCategoryName($categoryName);
+            $guiaModel = $s->relationLoaded('fileGuia') ? $s->getRelation('fileGuia') : null;
 
             return [
                 'id' => $s->id,
                 'course_id' => $s->curso_id,
                 'course_title' => $s->course ? $s->course->title : 'Sin curso asignado',
                 'course_image' => $s->course ? $s->course->image : null,
+                'course_category_name' => $categoryName,
+                'is_guides_category' => $isGuidesCategory,
+                'guia_info' => $guiaModel ? $guiaModel->toAdminPayload() : null,
                 'internal_id' => $s->identificador,
                 'instructor_name' => $s->instructor ? $s->instructor->name : 'No asignado',
                 'start_date' => $s->fecha_inicio ? $s->fecha_inicio->format('d/m/Y') : null,
@@ -172,16 +184,24 @@ class ScheduledCourseController extends Controller
             ];
         });
 
-        $courses = Course::where(function ($q) {
-            $q->where('activo', 'si')->orWhereHas('scheduledCourses');
-        })
+        $courses = Course::with('category')
+            ->where(function ($q) {
+                $q->where('activo', 'si')->orWhereHas('scheduledCourses');
+            })
             ->orderBy('titulo', 'asc')
             ->select('id', 'titulo')
             ->get()
-            ->map(fn ($c) => [
-                'id' => $c->id,
-                'title' => $c->titulo,
-            ]);
+            ->map(function ($c) {
+                $categoryName = $c->category?->name
+                    ?? CourseCategoryService::getCategoryForCourse($c->id)?->name;
+
+                return [
+                    'id' => $c->id,
+                    'title' => $c->titulo,
+                    'category_name' => $categoryName,
+                    'is_guides_category' => $this->isGuidesCategoryName($categoryName),
+                ];
+            });
 
         $instructors = User::where('activo', 'si')
             ->whereHas('roles', function ($q) {
@@ -444,11 +464,64 @@ class ScheduledCourseController extends Controller
             'shipping_payment_mode' => 'nullable|in:included,student_pays,capped',
             'shipping_max_covered_amount' => 'nullable|numeric|min:0',
             'physical_material_notes' => 'nullable|string|max:255',
+            'guia_file' => 'nullable|file|mimes:pdf|max:51200',
         ]);
 
-        $this->syncCourseSetting($request, $schedule);
+        DB::transaction(function () use ($request, $schedule) {
+            $this->syncCourseSetting($request, $schedule);
+            $this->storeGuiaFileIfPresent($request, $schedule);
+        });
 
-        return redirect()->back()->with('success', 'Configuración de modalidad y material físico actualizada.');
+        return redirect()->back()->with('success', 'Configuración de modalidad, material y guía actualizada.');
+    }
+
+    public function previewGuia(ScheduledCourse $schedule)
+    {
+        $fileGuia = FileGuia::where('curso_programado_id', $schedule->id)->first();
+        if (! $fileGuia || ! $fileGuia->url) {
+            abort(404, 'Esta cohorte no tiene una guía PDF cargada.');
+        }
+
+        $resolved = $fileGuia->resolveDiskPath();
+        if (! $resolved) {
+            abort(404, 'El archivo físico de la guía no fue encontrado en el servidor.');
+        }
+
+        $rawName = $fileGuia->original_name ?: "guia-cohorte-{$schedule->id}.pdf";
+        if (! str_ends_with(strtolower($rawName), '.pdf')) {
+            $rawName .= '.pdf';
+        }
+        $asciiName = preg_replace('/[^A-Za-z0-9._\- ]+/', '_', Str::ascii($rawName)) ?: "guia-cohorte-{$schedule->id}.pdf";
+
+        return response()->file($resolved, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'inline; filename="'.$asciiName.'"; filename*=UTF-8\'\''.rawurlencode($rawName),
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function destroyGuia(ScheduledCourse $schedule)
+    {
+        $fileGuia = FileGuia::where('curso_programado_id', $schedule->id)->first();
+        if (! $fileGuia) {
+            return redirect()->back()->with('error', 'Esta cohorte no tiene una guía PDF asignada.');
+        }
+
+        $oldUrl = (string) $fileGuia->url;
+        $oldId = (int) $fileGuia->id;
+
+        DB::transaction(function () use ($fileGuia, $oldUrl, $oldId) {
+            $fileGuia->delete();
+
+            // Eliminar el PDF del disco solo tras confirmar el commit y si nadie más lo usa.
+            DB::afterCommit(function () use ($oldUrl, $oldId) {
+                FileGuia::deleteFileIfUnreferenced($oldUrl, $oldId);
+            });
+        });
+
+        return redirect()->back()->with('success', 'Guía PDF eliminada de esta cohorte.');
     }
 
     protected function syncCourseSetting(Request $request, ScheduledCourse $schedule): void
@@ -621,12 +694,43 @@ class ScheduledCourseController extends Controller
             mkdir($destDir, 0750, true);
         }
 
+        // Capturar metadatos antes de move() porque el archivo temporal se elimina al moverlo.
+        $originalName = Str::limit(trim((string) $file->getClientOriginalName()), 250, '');
+        $sizeBytes = $file->getSize();
         $filename = Str::random(40).'.'.strtolower($file->getClientOriginalExtension() ?: 'pdf');
         $file->move($destDir, $filename);
 
-        FileGuia::updateOrCreate(
+        $existing = FileGuia::where('curso_programado_id', $schedule->id)->first();
+        $previousUrl = $existing?->url;
+
+        $payload = ['url' => basename($filename)];
+        if (FileGuia::hasMetadataColumns()) {
+            $payload['original_name'] = $originalName !== '' ? $originalName : null;
+            $payload['size_bytes'] = $sizeBytes !== false ? (int) $sizeBytes : null;
+            $payload['uploaded_by'] = $request->user()?->id;
+        }
+
+        $guia = FileGuia::updateOrCreate(
             ['curso_programado_id' => $schedule->id],
-            ['url' => basename($filename)]
+            $payload
         );
+
+        if ($previousUrl && $previousUrl !== $guia->url) {
+            $guiaId = (int) $guia->id;
+            DB::afterCommit(function () use ($previousUrl, $guiaId) {
+                FileGuia::deleteFileIfUnreferenced($previousUrl, $guiaId);
+            });
+        }
+    }
+
+    protected function isGuidesCategoryName(?string $categoryName): bool
+    {
+        if (! $categoryName) {
+            return false;
+        }
+
+        $normalized = Str::of($categoryName)->ascii()->lower()->toString();
+
+        return str_contains($normalized, 'guia');
     }
 }
