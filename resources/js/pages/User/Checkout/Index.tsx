@@ -644,15 +644,24 @@ return;
                     {/* Right Column: Order Summary */}
                     <div className="lg:col-span-5 space-y-6" data-tour="checkout-summary">
                         <Card className="border-neutral-200/80 dark:border-neutral-800 shadow-sm overflow-hidden">
-                            <div className="relative aspect-video w-full bg-neutral-100 dark:bg-neutral-800 overflow-hidden">
+                            <div className="relative aspect-video w-full bg-brand-navy overflow-hidden">
+                                {course.image && (
+                                    <div
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-30 blur-xl"
+                                        style={{
+                                            backgroundImage: `url(${course.image.startsWith('http') ? course.image : `/media/stream/${course.image}`})`,
+                                        }}
+                                    />
+                                )}
                                 {course.image ? (
                                     <img
                                         src={course.image.startsWith('http') ? course.image : `/media/stream/${course.image}`}
                                         alt={course.title}
-                                        className="w-full h-full object-cover"
+                                        className="relative z-10 w-full h-full object-contain"
                                         onError={(e) => {
                                             const target = e.target as HTMLImageElement;
-                                            const fallback = 'https://images.unsplash.com/photo-1576091160550-217359f42f8c?auto=format&fit=crop&q=80&w=2070';
+                                            const fallback = '/img/brand2026/card-simuladores.png';
 
                                             if (target.src !== fallback && !target.dataset.fallbackApplied) {
                                                 target.dataset.fallbackApplied = 'true';
@@ -665,7 +674,7 @@ return;
                                         <BookOpen className="w-12 h-12 text-blue-500/40" />
                                     </div>
                                 )}
-                                <Badge className="absolute top-3 left-3 bg-black/60 text-white border-none backdrop-blur-sm">
+                                <Badge className="absolute top-3 right-3 z-20 bg-white/95 text-brand-navy hover:bg-white border-none shadow-sm backdrop-blur-sm">
                                     {course.category}
                                 </Badge>
                             </div>

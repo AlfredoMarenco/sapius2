@@ -11,10 +11,13 @@ import {
     CheckCircle,
     FileText,
     Gamepad2,
+    ChevronDown,
+    ChevronUp,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { GuidedTour } from '@/components/GuidedTour';
+import MathHtml from '@/components/MathHtml';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
@@ -100,6 +103,14 @@ export default function Catalog({
 }: Props) {
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('all');
+    const [expandedCards, setExpandedCards] = useState<Record<number, boolean>>({});
+
+    const toggleCardDescription = (courseId: number) => {
+        setExpandedCards((prev) => ({
+            ...prev,
+            [courseId]: !prev[courseId],
+        }));
+    };
 
     const tabMeta = TAB_CONFIG[activeTab] || TAB_CONFIG.cursos;
 
@@ -265,114 +276,181 @@ export default function Catalog({
 
                 {/* Catalog Grid */}
                 {filteredCourses.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-3">
-                        {filteredCourses.map((course, index) => (
-                            <motion.div
-                                key={course.id}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: index * 0.05 }}
-                                className="group flex flex-col overflow-hidden rounded-[2.5rem] border-2 border-gray-50 bg-white shadow-xl shadow-gray-200/50 transition-all duration-500 hover:border-brand-navy/5 hover:shadow-2xl hover:shadow-brand-navy/10"
-                            >
-                                {/* Course Image */}
-                                <div className="relative aspect-[16/10] overflow-hidden bg-gray-100">
-                                    <div className="absolute inset-0 z-10 bg-brand-navy/20 transition-colors duration-500 group-hover:bg-brand-navy/0" />
-                                    <img
-                                        src={
-                                            course.image
-                                                ? course.image.startsWith('http')
-                                                    ? course.image
-                                                    : `/media/stream/${course.image}`
-                                                : 'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&q=80&w=2073'
-                                        }
-                                        alt={course.title}
-                                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                        onError={(e) => {
-                                            e.currentTarget.src =
-                                                'https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&q=80&w=2073';
-                                        }}
-                                    />
-                                    <div className="absolute top-4 left-4 z-20">
-                                        <span className="rounded-full bg-white/90 px-4 py-2 text-[9px] font-black tracking-widest text-brand-navy uppercase shadow-lg backdrop-blur-md">
-                                            {course.category}
-                                        </span>
-                                    </div>
-                                    <div className="absolute right-4 bottom-4 z-20">
-                                        <div className="rounded-xl bg-brand-coral px-4 py-2 shadow-lg ring-2 ring-white/50">
-                                            <span className="text-lg font-black text-white">
-                                                ${course.price}
+                    <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+                        {filteredCourses.map((course, index) => {
+                            const plainDesc = stripHtml(course.description);
+                            const isLongDescription = plainDesc.length > 210;
+                            const isExpanded = Boolean(expandedCards[course.id]);
+                            const formattedPrice = Number(course.price).toLocaleString('es-MX', {
+                                minimumFractionDigits: Number(course.price) % 1 === 0 ? 0 : 2,
+                                maximumFractionDigits: 2,
+                            });
+
+                            return (
+                                <motion.div
+                                    key={course.id}
+                                    initial={{ opacity: 0, y: 20 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: index * 0.05 }}
+                                    className="group flex flex-col overflow-hidden rounded-[2rem] border border-neutral-200/80 bg-white shadow-lg shadow-neutral-200/40 transition-all duration-300 hover:border-brand-navy/15 hover:shadow-xl hover:shadow-brand-navy/10 dark:border-neutral-800 dark:bg-neutral-900 dark:shadow-none"
+                                >
+                                    {/* Course Image: aspect-video (16:9) sin capa oscura para mostrar el arte completo y badges en esquinas derechas libres */}
+                                    <div className="relative aspect-video w-full overflow-hidden bg-brand-navy">
+                                        {course.image && (
+                                            <div
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-30 blur-xl"
+                                                style={{
+                                                    backgroundImage: `url(${
+                                                        course.image.startsWith('http')
+                                                            ? course.image
+                                                            : `/media/stream/${course.image}`
+                                                    })`,
+                                                }}
+                                            />
+                                        )}
+                                        <img
+                                            src={
+                                                course.image
+                                                    ? course.image.startsWith('http')
+                                                        ? course.image
+                                                        : `/media/stream/${course.image}`
+                                                    : '/img/brand2026/card-simuladores.png'
+                                            }
+                                            alt={course.title}
+                                            draggable={false}
+                                            className="relative z-10 h-full w-full object-contain select-none transition-transform duration-500 group-hover:scale-[1.015]"
+                                            onError={(e) => {
+                                                const target = e.currentTarget;
+                                                target.onerror = null;
+                                                target.src = '/img/brand2026/card-simuladores.png';
+                                            }}
+                                        />
+                                        <div className="absolute top-3 right-3 z-20">
+                                            <span className="inline-flex items-center rounded-full border border-white/25 bg-white/95 px-3 py-1 text-[9px] font-black tracking-widest text-brand-navy uppercase shadow-md backdrop-blur-md">
+                                                {course.category}
                                             </span>
                                         </div>
-                                    </div>
-                                </div>
-
-                                {/* Course Content */}
-                                <div className="flex flex-1 flex-col space-y-6 p-8">
-                                    <div className="space-y-4">
-                                        <h3 className="text-2xl leading-tight font-black tracking-tight text-brand-navy uppercase transition-colors group-hover:text-brand-coral">
-                                            {course.title}
-                                        </h3>
-                                        <p className="text-sm font-medium text-gray-500 italic">
-                                            {stripHtml(course.description) ||
-                                                'Sin descripción disponible por el momento.'}
-                                        </p>
-                                        <div className="flex flex-wrap items-center gap-1.5">
-                                            {course.is_asynchronous ? (
-                                                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
-                                                    100% Asincrónico
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold text-sky-700">
-                                                    Asesorías Zoom en vivo
-                                                </span>
-                                            )}
-                                            {course.includes_physical_material && (
-                                                <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold text-teal-700">
-                                                    Incluye material físico
-                                                </span>
-                                            )}
-                                        </div>
-                                        {course.msi?.enabled && (
-                                            <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700">
-                                                <span>
-                                                    Hasta {course.msi.maxMonths} MSI · desde $
-                                                    {course.msi.minMonthlyAmount.toLocaleString('es-MX', {
-                                                        minimumFractionDigits: 2,
-                                                    })}
-                                                    /mes
+                                        <div className="absolute right-3 bottom-3 z-20">
+                                            <div className="rounded-xl bg-brand-coral px-3.5 py-1.5 shadow-lg ring-2 ring-white/50">
+                                                <span className="text-base font-black tracking-tight text-white">
+                                                    ${formattedPrice}
                                                 </span>
                                             </div>
-                                        )}
-                                    </div>
-
-                                    {/* Stats */}
-                                    <div className="mt-auto flex items-center gap-6 border-t border-gray-100 pt-6">
-                                        <div className="flex items-center gap-2">
-                                            <Layers className="h-4 w-4 text-brand-blue" />
-                                            <span className="text-[10px] font-black tracking-widest text-gray-400 uppercase">
-                                                {course.modules_count} Módulos
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <BookOpen className="h-4 w-4 text-brand-blue" />
-                                            <span className="text-[10px] font-black tracking-widest text-gray-400 uppercase">
-                                                {course.lessons_count} Lecciones
-                                            </span>
                                         </div>
                                     </div>
 
-                                    <Link
-                                        href={`/alumno/checkout/${course.id}`}
-                                        className="w-full"
-                                    >
-                                        <Button className="group/btn h-14 w-full rounded-2xl bg-brand-navy text-xs font-black tracking-widest uppercase shadow-xl shadow-brand-navy/10 hover:bg-brand-navy/90">
-                                            Inscribirme Ahora
-                                            <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
-                                        </Button>
-                                    </Link>
-                                </div>
-                            </motion.div>
-                        ))}
+                                    {/* Course Content */}
+                                    <div className="flex flex-1 flex-col space-y-5 p-6 sm:p-7">
+                                        <div className="space-y-3.5">
+                                            <h3 className="text-lg leading-snug font-black tracking-tight text-brand-navy uppercase transition-colors group-hover:text-brand-coral sm:text-xl dark:text-neutral-100">
+                                                {course.title}
+                                            </h3>
+
+                                            {/* Rich formatted description with Ver más / Ver menos */}
+                                            <div>
+                                                {course.description && plainDesc.length > 0 ? (
+                                                    <>
+                                                        <div
+                                                            className={`relative overflow-hidden transition-all duration-300 ${
+                                                                !isExpanded && isLongDescription
+                                                                    ? 'max-h-36'
+                                                                    : 'max-h-none'
+                                                            }`}
+                                                        >
+                                                            <MathHtml
+                                                                html={course.description}
+                                                                className="text-xs leading-relaxed text-slate-600 dark:text-neutral-300 [&>p]:mb-2 [&>p:last-child]:mb-0 [&>ul]:my-2 [&>ul]:ml-4 [&>ul]:list-disc [&>ul]:space-y-1 [&>ol]:my-2 [&>ol]:ml-4 [&>ol]:list-decimal [&>ol]:space-y-1 [&_li>p]:mb-0 [&>strong]:font-bold [&>strong]:text-slate-800 dark:[&>strong]:text-neutral-100 [&_strong]:font-bold [&_strong]:text-slate-800 dark:[&_strong]:text-neutral-100 [&>b]:font-bold [&_b]:font-bold [&>a]:text-brand-coral [&>a]:underline"
+                                                            />
+                                                            {!isExpanded && isLongDescription && (
+                                                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-white to-transparent dark:from-neutral-900" />
+                                                            )}
+                                                        </div>
+                                                        {isLongDescription && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => toggleCardDescription(course.id)}
+                                                                className="mt-2 inline-flex cursor-pointer items-center gap-1 text-xs font-extrabold text-brand-coral transition-colors hover:text-brand-navy dark:hover:text-white"
+                                                            >
+                                                                {isExpanded ? (
+                                                                    <>
+                                                                        Ver menos
+                                                                        <ChevronUp className="h-3.5 w-3.5" />
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        Ver más detalles
+                                                                        <ChevronDown className="h-3.5 w-3.5" />
+                                                                    </>
+                                                                )}
+                                                            </button>
+                                                        )}
+                                                    </>
+                                                ) : (
+                                                    <p className="text-xs text-slate-400">
+                                                        Sin descripción disponible por el momento.
+                                                    </p>
+                                                )}
+                                            </div>
+
+                                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                                {course.is_asynchronous ? (
+                                                    <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                                        100% Asincrónico
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold text-sky-700">
+                                                        Asesorías Zoom en vivo
+                                                    </span>
+                                                )}
+                                                {course.includes_physical_material && (
+                                                    <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-[10px] font-bold text-teal-700">
+                                                        Incluye material físico
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {course.msi?.enabled && (
+                                                <div className="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[11px] font-bold text-indigo-700">
+                                                    <span>
+                                                        Hasta {course.msi.maxMonths} MSI · desde $
+                                                        {course.msi.minMonthlyAmount.toLocaleString('es-MX', {
+                                                            minimumFractionDigits: 2,
+                                                        })}
+                                                        /mes
+                                                    </span>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        {/* Stats */}
+                                        <div className="mt-auto flex items-center gap-6 border-t border-gray-100 pt-5 dark:border-neutral-800">
+                                            <div className="flex items-center gap-2">
+                                                <Layers className="h-4 w-4 text-brand-blue" />
+                                                <span className="text-[10px] font-black tracking-widest text-gray-400 uppercase">
+                                                    {course.modules_count} Módulos
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <BookOpen className="h-4 w-4 text-brand-blue" />
+                                                <span className="text-[10px] font-black tracking-widest text-gray-400 uppercase">
+                                                    {course.lessons_count} Lecciones
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <Link
+                                            href={`/alumno/checkout/${course.id}`}
+                                            className="w-full"
+                                        >
+                                            <Button className="group/btn h-12 w-full rounded-2xl bg-brand-navy text-xs font-black tracking-widest uppercase shadow-lg shadow-brand-navy/10 hover:bg-brand-navy/90">
+                                                Inscribirme Ahora
+                                                <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
+                                            </Button>
+                                        </Link>
+                                    </div>
+                                </motion.div>
+                            );
+                        })}
                     </div>
                 ) : (
                     <div className="space-y-6 py-24 text-center">

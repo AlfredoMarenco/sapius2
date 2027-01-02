@@ -185,7 +185,20 @@ export default function Dashboard({ enrolledCourses = [], appsSummary = null }: 
                                     key={item.enrollment_id}
                                     className="flex flex-col overflow-hidden border-neutral-200/80 shadow-sm transition-all duration-200 hover:shadow-md dark:border-neutral-800"
                                 >
-                                    <div className="relative aspect-video w-full overflow-hidden bg-neutral-100 dark:bg-neutral-800">
+                                    <div className="relative aspect-video w-full overflow-hidden bg-brand-navy">
+                                        {item.image && (
+                                            <div
+                                                aria-hidden="true"
+                                                className="pointer-events-none absolute inset-0 scale-110 bg-cover bg-center opacity-30 blur-xl"
+                                                style={{
+                                                    backgroundImage: `url(${
+                                                        item.image.startsWith('http')
+                                                            ? item.image
+                                                            : `/media/stream/${item.image}`
+                                                    })`,
+                                                }}
+                                            />
+                                        )}
                                         {item.image ? (
                                             <img
                                                 src={
@@ -195,7 +208,7 @@ export default function Dashboard({ enrolledCourses = [], appsSummary = null }: 
                                                 }
                                                 alt={item.title}
                                                 draggable={false}
-                                                className="h-full w-full object-cover select-none"
+                                                className="relative z-10 h-full w-full object-contain select-none"
                                                 onError={(e) => {
                                                     const target = e.currentTarget;
                                                     target.onerror = null;
@@ -208,7 +221,7 @@ export default function Dashboard({ enrolledCourses = [], appsSummary = null }: 
                                                 <BookOpen className="h-12 w-12 text-blue-500/40" />
                                             </div>
                                         )}
-                                        <div className="absolute top-3 left-3 flex gap-2">
+                                        <div className="absolute top-3 right-3 z-20 flex flex-wrap justify-end gap-1.5">
                                             <Badge className="bg-blue-600/90 text-white shadow-sm backdrop-blur-sm hover:bg-blue-600">
                                                 {item.category}
                                             </Badge>
