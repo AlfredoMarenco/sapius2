@@ -95,3 +95,74 @@ return '';
 
     return trimmed;
 }
+
+const PRESERVED_LESSON_TERMS: Record<string, string> = {
+    nom: 'NOM',
+    nmx: 'NMX',
+    normex: 'NORMEX',
+    ssa: 'SSA',
+    ssa1: 'SSA1',
+    ssa2: 'SSA2',
+    ssa3: 'SSA3',
+    ecol: 'ECOL',
+    egel: 'EGEL',
+    exani: 'EXANI',
+    ceneval: 'CENEVAL',
+    enarm: 'ENARM',
+    foda: 'FODA',
+    smart: 'SMART',
+    pes: 'PES',
+    ncpt: 'NCPT',
+    vih: 'VIH',
+    sida: 'SIDA',
+    imc: 'IMC',
+    adn: 'ADN',
+    arn: 'ARN',
+    atp: 'ATP',
+    oms: 'OMS',
+    ops: 'OPS',
+    fao: 'FAO',
+    unicef: 'UNICEF',
+    ensanut: 'ENSANUT',
+    issste: 'ISSSTE',
+    imss: 'IMSS',
+    unam: 'UNAM',
+    ipn: 'IPN',
+    uvm: 'UVM',
+    edn: 'EDN',
+    pdf: 'PDF',
+    sat: 'SAT',
+    cfdi: 'CFDI',
+    msi: 'MSI',
+    ia: 'IA',
+    sapius: 'Sapius',
+};
+
+/**
+ * Normaliza títulos de módulos, lecciones y clases a formato oración (Sentence case):
+ * primera letra alfabética en mayúscula y el resto en minúsculas, preservando siglas oficiales.
+ */
+export function formatLessonTitle(title: string | null | undefined): string {
+    if (!title) {
+        return '';
+    }
+
+    const normalized = title.trim().replace(/\s+/g, ' ');
+    if (!normalized) {
+        return '';
+    }
+
+    const lower = normalized.toLowerCase();
+    let formatted = lower.replace(/\p{L}/u, (ch) => ch.toUpperCase());
+
+    formatted = formatted.replace(/[\p{L}\p{N}]+/gu, (word) => {
+        const key = word.toLowerCase();
+
+        return PRESERVED_LESSON_TERMS[key] ?? word;
+    });
+
+    formatted = formatted.replace(/\bNMX(\s*[-–—]\s*)f(?=\s*[-–—])/gu, (_, sep: string) => `NMX${sep}F`);
+    formatted = formatted.replace(/\b(distintivo\s+)h\b/giu, (_, prefix: string) => `${prefix}H`);
+
+    return formatted;
+}

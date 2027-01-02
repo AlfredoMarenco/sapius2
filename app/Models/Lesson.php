@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\FormatsLessonTitle;
 use App\Concerns\MapsLegacyAttributes;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['course_id', 'module_id', 'title', 'slug', 'image', 'content', 'summary', 'position', 'is_active', 'homework_title', 'homework_points'])]
 class Lesson extends Model
 {
+    use FormatsLessonTitle;
     use MapsLegacyAttributes;
 
     protected $table = 'lecciones'; // In legacy DB, lessons are stored here with leccion_id > 0

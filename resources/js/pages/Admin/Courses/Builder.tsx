@@ -90,6 +90,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import AppLayout from '@/layouts/app-layout';
 import {
     cn,
+    formatLessonTitle,
     getEmbedVideoUrl,
     isEmptyRichHtml,
     normalizeOptionalRichHtml,
@@ -322,8 +323,8 @@ function SortableBuilderLessonItem({
                         )}
                     />
                 )}
-                <span className="min-w-0 flex-1 break-words whitespace-normal text-[11px] leading-snug font-bold tracking-wide uppercase">
-                    {lesson.title}
+                <span className="min-w-0 flex-1 break-words whitespace-normal text-xs leading-snug font-bold tracking-normal">
+                    {formatLessonTitle(lesson.title)}
                 </span>
             </div>
             <div className="absolute top-1/2 right-4 flex -translate-y-1/2 items-center gap-1 opacity-0 transition-opacity group-hover/lesson:opacity-100">
@@ -1940,8 +1941,8 @@ return;
                                                                                 <Layout className="h-4 w-4 shrink-0 text-brand-navy/40" />
                                                                             )}
                                                                             <div className="min-w-0 flex-1">
-                                                                                <span className="block break-words whitespace-normal text-xs leading-snug font-black tracking-wide text-brand-navy uppercase">
-                                                                                    {module.title}
+                                                                                <span className="block break-words whitespace-normal text-xs leading-snug font-black tracking-normal text-brand-navy">
+                                                                                    {formatLessonTitle(module.title)}
                                                                                 </span>
                                                                                 {!module.is_active && (
                                                                                     <Badge
@@ -2177,8 +2178,8 @@ return;
                                                     setIsEditingLessonTitle(true)
                                                 }
                                             >
-                                                <h2 className="text-4xl leading-none font-black tracking-tighter text-brand-navy uppercase">
-                                                    {activeNode.title}
+                                                <h2 className="text-3xl sm:text-4xl leading-tight font-black tracking-tight text-brand-navy">
+                                                    {formatLessonTitle(activeNode.title)}
                                                 </h2>
                                                 <Pencil className="h-5 w-5 text-brand-blue opacity-0 transition-opacity group-hover/title:opacity-100" />
                                             </div>
@@ -4390,9 +4391,9 @@ return;
                 <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto rounded-[2.5rem] border-2 p-0 shadow-2xl">
                     <div className="sticky top-0 z-20 flex items-center justify-between bg-brand-navy p-6 text-white">
                         <DialogHeader>
-                            <DialogTitle className="flex items-center gap-3 text-lg font-black tracking-tight uppercase">
+                            <DialogTitle className="flex items-center gap-3 text-lg font-black tracking-tight">
                                 <Eye className="h-5 w-5 text-brand-blue" />
-                                Vista Previa de Alumno: {activeLesson?.title}
+                                Vista Previa de Alumno: {formatLessonTitle(activeLesson?.title)}
                             </DialogTitle>
                         </DialogHeader>
                         <Badge className="border border-brand-blue/40 bg-brand-blue/20 px-3 py-1 text-[9px] font-black tracking-widest text-brand-blue uppercase">

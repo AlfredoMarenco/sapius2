@@ -2,6 +2,7 @@
 
 namespace App\Models\Cursos;
 
+use App\Concerns\FormatsLessonTitle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Leccion extends Model
 {
+    use FormatsLessonTitle;
+
     protected $table = 'lecciones';
 
     public function Pruebas()

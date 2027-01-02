@@ -182,7 +182,7 @@ class CourseBuilderModuleCrudTest extends TestCase
 
         $module = Module::where('curso_id', $course->id)->first();
         $this->assertNotNull($module);
-        $this->assertSame('Atención Nutricia', $module->title);
+        $this->assertSame('Atención nutricia', $module->title);
         $this->assertStringContainsString('<strong>enriquecida</strong>', (string) $module->content);
         $this->assertStringNotContainsString('<script>', (string) $module->content);
         $this->assertTrue($module->is_active);
@@ -216,7 +216,7 @@ class CourseBuilderModuleCrudTest extends TestCase
         $response->assertRedirect();
 
         $module->refresh();
-        $this->assertSame('Módulo Actualizado', $module->title);
+        $this->assertSame('Módulo actualizado', $module->title);
         $this->assertSame('<p>Nuevo contenido</p>', $module->content);
         $this->assertFalse($module->is_active);
         $this->assertNull($module->image);
@@ -284,7 +284,7 @@ class CourseBuilderModuleCrudTest extends TestCase
 
         $lessons = $module->lessons()->get();
         $this->assertCount(3, $lessons);
-        $this->assertSame(['Clase Uno', 'Clase Dos', 'Clase Tres'], $lessons->pluck('title')->all());
+        $this->assertSame(['Clase uno', 'Clase dos', 'Clase tres'], $lessons->pluck('title')->all());
         $this->assertSame([1, 2, 3], $lessons->pluck('posicion')->map(fn ($p) => (int) $p)->all());
 
         $reversedIds = $lessons->reverse()->values();
@@ -293,7 +293,7 @@ class CourseBuilderModuleCrudTest extends TestCase
         ])->assertRedirect();
 
         $reordered = $module->lessons()->get();
-        $this->assertSame(['Clase Tres', 'Clase Dos', 'Clase Uno'], $reordered->pluck('title')->all());
+        $this->assertSame(['Clase tres', 'Clase dos', 'Clase uno'], $reordered->pluck('title')->all());
         $this->assertSame([1, 2, 3], $reordered->pluck('posicion')->map(fn ($p) => (int) $p)->all());
     }
 
