@@ -93,9 +93,103 @@ class ContenidoProgramadoController extends Controller
                 'instructor_name' => $scheduledCourse->instructor ? $scheduledCourse->instructor->name : 'No asignado',
                 'start_date' => $scheduledCourse->fecha_inicio ? $scheduledCourse->fecha_inicio->format('d/m/Y') : null,
                 'end_date' => $scheduledCourse->fecha_fin ? $scheduledCourse->fecha_fin->format('d/m/Y') : null,
+                'start_date_ymd' => $scheduledCourse->fecha_inicio ? $scheduledCourse->fecha_inicio->format('Y-m-d') : null,
+                'end_date_ymd' => $scheduledCourse->fecha_fin ? $scheduledCourse->fecha_fin->format('Y-m-d') : null,
             ],
             'modules' => $formattedModules,
+            'sourceCohorts' => $this->buildSourceCohorts($scheduledCourse->id, $toYmd),
         ]);
+    }
+
+    /**
+     * Construye una lista ligera de otras cohortes que ya tienen fechas programadas
+     * para poder copiar sus fechas en 1 clic sin alterar títulos ni estructura.
+     */
+    protected function buildSourceCohorts(int $excludeCohortId, callable $toYmd): array
+    {
+        $records = ContenidoProgramado::query()
+            ->where('curso_programado_id', '!=', $excludeCohortId)
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->limit(60)
+            ->get();
+
+        if ($records->isEmpty()) {
+            return [];
+        }
+
+        $cohortIds = $records->pluck('curso_programado_id')->filter()->unique()->values();
+        $cohorts = ScheduledCourse::with(['course:id,titulo'])
+            ->whereIn('id', $cohortIds)
+            ->get()
+            ->keyBy('id');
+
+        $courseIds = $cohorts->pluck('curso_id')->filter()->unique()->values();
+        $modulesByCourse = Module::with(['lessons' => function ($q) {
+            $q->orderBy('posicion', 'asc')->orderBy('id', 'asc');
+        }])
+            ->whereIn('curso_id', $courseIds)
+            ->orderBy('posicion', 'asc')
+            ->orderBy('id', 'asc')
+            ->get()
+            ->groupBy('curso_id');
+
+        $result = [];
+
+        foreach ($records as $rec) {
+            $srcCohort = $cohorts->get($rec->curso_programado_id);
+            if (! $srcCohort || ! is_array($rec->contenido) || empty($rec->contenido)) {
+                continue;
+            }
+
+            $savedMap = collect($rec->contenido)->keyBy('id');
+            $courseModules = $modulesByCourse->get($srcCohort->curso_id, collect());
+            $entries = [];
+
+            foreach ($courseModules as $modIdx => $mod) {
+                foreach ($mod->lessons as $lesIdx => $lesson) {
+                    $saved = $savedMap->get($lesson->id);
+                    if (! is_array($saved)) {
+                        continue;
+                    }
+
+                    $openYmd = $toYmd($saved['fecha_inicial'] ?? null);
+                    $closeYmd = $toYmd($saved['fecha_final'] ?? null);
+                    if (! $openYmd && ! $closeYmd) {
+                        continue;
+                    }
+
+                    $entries[] = [
+                        'lesson_id' => $lesson->id,
+                        'lesson_title' => $lesson->title,
+                        'module_title' => $mod->title,
+                        'module_index' => $modIdx,
+                        'lesson_index' => $lesIdx,
+                        'fecha_inicial' => $openYmd,
+                        'fecha_final' => $closeYmd,
+                        'hora_inicial' => substr($saved['hora_inicial'] ?? '00:00', 0, 5),
+                        'hora_final' => substr($saved['hora_final'] ?? '23:59', 0, 5),
+                    ];
+                }
+            }
+
+            if ($entries === []) {
+                continue;
+            }
+
+            $result[] = [
+                'id' => $srcCohort->id,
+                'course_id' => $srcCohort->curso_id,
+                'course_title' => $srcCohort->course?->title ?? 'Curso',
+                'internal_id' => $srcCohort->identificador ?: "Cohorte #{$srcCohort->id}",
+                'start_date' => $srcCohort->fecha_inicio?->format('d/m/Y'),
+                'end_date' => $srcCohort->fecha_fin?->format('d/m/Y'),
+                'scheduled_lessons_count' => count($entries),
+                'entries' => $entries,
+            ];
+        }
+
+        return $result;
     }
 
     /**

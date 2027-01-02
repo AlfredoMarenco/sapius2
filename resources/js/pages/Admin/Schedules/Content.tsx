@@ -12,6 +12,8 @@ import {
     Layers, 
     BookOpen, 
     GripVertical,
+    FileUp,
+    Wand2,
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -19,6 +21,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+    recalculateParentModuleDates,
+    type LessonDateProposal,
+    type SourceCohortSchedule,
+} from '@/lib/pdfScheduleParser';
+import {
+    CopyCohortScheduleModal,
+    PdfScheduleImportModal,
+    SequentialScheduleModal,
+} from './Partials/AutoScheduleModals';
 import { toast } from 'sonner';
 
 import {
@@ -68,11 +80,14 @@ interface Cohort {
     instructor_name: string;
     start_date: string | null;
     end_date: string | null;
+    start_date_ymd?: string | null;
+    end_date_ymd?: string | null;
 }
 
 interface Props {
     cohort: Cohort;
     modules: ModuleItem[];
+    sourceCohorts?: SourceCohortSchedule[];
 }
 
 // Helper to guarantee YYYY-MM-DD for native HTML5 date input calendar picker
@@ -452,10 +467,42 @@ function SortableModuleCard({
     );
 }
 
-export default function ScheduleContent({ cohort, modules: initialModules }: Props) {
+export default function ScheduleContent({ cohort, modules: initialModules, sourceCohorts = [] }: Props) {
     const [modules, setModules] = useState<ModuleItem[]>(initialModules);
     const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
     const [isSaving, setIsSaving] = useState(false);
+    const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
+    const [isSequentialModalOpen, setIsSequentialModalOpen] = useState(false);
+    const [isCopyModalOpen, setIsCopyModalOpen] = useState(false);
+
+    const applyDateProposals = (proposals: LessonDateProposal[]) => {
+        const byLessonId = new Map(proposals.map((p) => [p.lessonId, p]));
+        let updatedCount = 0;
+
+        setModules((prev) => {
+            const next = prev.map((m) => ({
+                ...m,
+                lessons: m.lessons.map((l) => {
+                    const p = byLessonId.get(l.id);
+                    if (!p || (!p.openDateYmd && !p.closeDateYmd)) {
+                        return l;
+                    }
+                    updatedCount++;
+                    return {
+                        ...l,
+                        fecha_inicial: p.openDateYmd ?? l.fecha_inicial,
+                        fecha_final: p.closeDateYmd ?? l.fecha_final,
+                        hora_inicial: l.hora_inicial || '00:00',
+                        hora_final: l.hora_final || '23:59',
+                    };
+                }),
+            }));
+
+            return recalculateParentModuleDates(next);
+        });
+
+        toast.success(`Fechas aplicadas a ${updatedCount} clases. Revisa y haz clic en "Guardar Programación".`);
+    };
 
     // DND Sensors with 5px movement constraint so regular clicks aren't intercepted as drags
     const sensors = useSensors(
@@ -650,7 +697,38 @@ export default function ScheduleContent({ cohort, modules: initialModules }: Pro
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-3 w-full md:w-auto">
+                    <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setIsPdfModalOpen(true)}
+                            disabled={modules.length === 0}
+                            className="gap-2 border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-100 dark:border-blue-900 dark:bg-blue-950/30 dark:text-blue-300"
+                        >
+                            <FileUp className="w-4 h-4" />
+                            Importar fechas desde PDF
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setIsSequentialModalOpen(true)}
+                            disabled={modules.length === 0}
+                            className="gap-2"
+                        >
+                            <Wand2 className="w-4 h-4 text-indigo-600" />
+                            Autoprogramar por días
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setIsCopyModalOpen(true)}
+                            disabled={modules.length === 0 || sourceCohorts.length === 0}
+                            className="gap-2"
+                            title={sourceCohorts.length === 0 ? 'Aún no hay otras cohortes con fechas guardadas' : 'Copiar fechas de otra cohorte'}
+                        >
+                            <Copy className="w-4 h-4 text-emerald-600" />
+                            Copiar de cohorte
+                        </Button>
                         <Button
                             onClick={handleSave}
                             disabled={isSaving}
@@ -753,6 +831,32 @@ export default function ScheduleContent({ cohort, modules: initialModules }: Pro
                     </div>
                 )}
             </div>
+
+            <PdfScheduleImportModal
+                isOpen={isPdfModalOpen}
+                onClose={() => setIsPdfModalOpen(false)}
+                modules={modules}
+                defaultStartYmd={cohort.start_date_ymd || ''}
+                defaultEndYmd={cohort.end_date_ymd || ''}
+                onApply={applyDateProposals}
+            />
+
+            <SequentialScheduleModal
+                isOpen={isSequentialModalOpen}
+                onClose={() => setIsSequentialModalOpen(false)}
+                modules={modules}
+                defaultStartYmd={cohort.start_date_ymd || ''}
+                defaultEndYmd={cohort.end_date_ymd || ''}
+                onApply={applyDateProposals}
+            />
+
+            <CopyCohortScheduleModal
+                isOpen={isCopyModalOpen}
+                onClose={() => setIsCopyModalOpen(false)}
+                modules={modules}
+                sourceCohorts={sourceCohorts}
+                onApply={applyDateProposals}
+            />
         </>
     );
 }
